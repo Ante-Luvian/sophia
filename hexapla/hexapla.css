@@ -85,6 +85,19 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .pair p { margin: 0; }
 .pair .arrow { color: var(--red); margin: .1rem 0 .1rem .5rem; }
 
+/* NET notes */
+.netv { margin: 0 0 .8rem; color: var(--soft); }
+.netv .nm, .netn .nn { font-size: .68em; color: var(--red); font-variant-numeric: lining-nums; }
+.netv .nm { vertical-align: .5em; line-height: 0; margin-left: .05em; }
+.netn { margin: 0; padding: 0; list-style: none; }
+.netn li { margin: 0 0 .7rem; padding-left: 1.6rem; position: relative; }
+.netn .nn { position: absolute; left: 0; top: .25em; }
+.hexapla .nk { font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--red); margin-right: .2em; }
+.netn .nh { font-style: italic; }
+.netn .sc { font-variant: small-caps; }
+.netn [lang=grc] { font-family: "EB Garamond", "Gentium Plus", "Times New Roman", serif; }
+.netn [lang=he] { font-family: "SBL Hebrew", "Ezra SIL", "Taamey Frank CLM", "Times New Roman", serif; font-size: 1.1em; unicode-bidi: isolate; }
+
 /* commentary */
 .cpick { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .9rem; }
 .cpick button { font: inherit; font-size: .82rem; color: var(--ink); background: var(--field); border: 1px solid var(--rule);

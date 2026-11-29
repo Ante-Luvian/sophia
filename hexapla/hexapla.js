@@ -26,7 +26,7 @@
   }
   var $ = function (id) { return document.getElementById(id); };
 
-  var BOOKS = [], BY_SLUG = {}, BY_NAME = {}, HAVE = {}, PAR = {};
+  var BOOKS = [], BY_SLUG = {}, BY_NAME = {}, HAVE = {}, PAR = {}, NETH = {};
   var cur = { book: null, ch: 1 };
   /* the reading options (the menu under the book picker), remembered in this browser */
   /* all: every verse's study panel open; tab: the panel's tab that opens first */
@@ -310,6 +310,8 @@
     if (HAVE[b.slug] && HAVE[b.slug][ch] && HAVE[b.slug][ch].indexOf(v) >= 0)
       list.push(['Commentary', function () { return commPane(b, ch, v); }]);
     list.push(['Quoted', function () { return quotesPane(ref); }]);
+    if (NETH[b.slug] && NETH[b.slug][ch] && NETH[b.slug][ch].indexOf(v) >= 0)
+      list.push(['NET notes', function () { return netPane(b, ch, v); }]);
     var first = null, want = opt.tab;
     list.forEach(function (t, i) {
       var key = t[0] === 'Hebrew' || t[0] === 'Greek' ? 'words' : t[0];
@@ -420,6 +422,27 @@
       });
       box.appendChild(pick); box.appendChild(body);
       return box;
+    });
+  }
+
+  /* the NET Bible's notes (make_netnotes.py): the NET's verse with its note numbers, then the notes */
+  var NET_KIND = { tn: 'Translator’s note', sn: 'Study note', tc: 'Text-critical note', map: 'Map note' };
+  function netPane(b, ch, v) {
+    return get('net/' + b.slug + '/' + ch + '.json').then(function (d) {
+      var e = d.v[v];
+      if (!e) return '<p class="none">No NET notes for this verse.</p>';
+      var h = '';
+      var note = function (n, title) {
+        return '<li><span class="nn">' + n + '</span>' + (title ? '<span class="nh">' + esc(title) + '</span> ' : '')
+          + (d.t[n] || []).map(function (p) { return '<span class="nk">' + (NET_KIND[p[0]] || esc(p[0])) + '</span> ' + p[1]; }).join('<br>') + '</li>';
+      };
+      var list = (e.h || []).map(function (n) { return note(n, (d.hd || {})[n]); });
+      var vt = e.s.map(function (s, i) { return esc(s) + (i < e.n.length ? '<sup class="nm">' + e.n[i] + '</sup>' : ''); }).join('');
+      list = list.concat(e.n.map(function (n) { return note(n); }));
+      h += '<p class="netv"><span class="nk">NET</span> ' + vt + '</p><ol class="netn">' + list.join('') + '</ol>';
+      var url = 'https://netbible.org/bible/' + encodeURIComponent(b.name + ' ' + ch).replace(/%20/g, '+');
+      return h + '<p class="src">NET Bible® text and notes copyright ©1996, 2019 by Biblical Studies Press, L.L.C. All rights reserved. '
+        + '<a href="' + url + '" target="_blank" rel="noopener">' + esc(b.name + ' ' + ch) + ' on netbible.org</a></p>';
     });
   }
 
@@ -593,7 +616,8 @@
     syncOpts();
     Promise.all([
       get('comm/have.json').then(function (h) { HAVE = h; }).catch(function () {}),
-      get('par/books.json').then(function (p) { PAR = p; }).catch(function () {})
+      get('par/books.json').then(function (p) { PAR = p; }).catch(function () {}),
+      get('net/have.json').then(function (p) { NETH = p; }).catch(function () {})
     ]).then(function () {
       window.addEventListener('hashchange', route);
       route();

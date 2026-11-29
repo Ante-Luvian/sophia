@@ -46,13 +46,6 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .study::after { content: "\00a0\25BE"; letter-spacing: 0; }
 .study[aria-expanded=true]::after { content: "\00a0\25B4"; }
 .study:hover, .study[aria-expanded=true] { border-color: var(--red); background: color-mix(in srgb, var(--red) 7%, transparent); }
-/* studies opened under every verse */
-.under:empty { display: none; }
-.under { margin: .3rem 0 .9rem; font-size: .95rem; }
-.par .verse > .under { grid-column: 1 / -1; }
-.usec { padding: .4rem 0 .5rem; border-top: 1px dotted var(--rule); }
-.usec h4 { margin: 0 0 .4rem; font-weight: 400; font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
-.usec .src { display: none; }
 .tag { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
   border-bottom: 1px dotted var(--leader); }
 .tag:hover { color: var(--red); border-bottom-color: var(--red); }

@@ -29,7 +29,8 @@
   var BOOKS = [], BY_SLUG = {}, BY_NAME = {}, HAVE = {}, PAR = {};
   var cur = { book: null, ch: 1 };
   /* the reading options (the menu under the book picker), remembered in this browser */
-  var DEF = { tagged: true, side: true, refs: true, accents: true, cols: 'ogsl', under: '', lay: 'cols', size: 'm' };
+  /* all: every verse's study panel open; tab: the panel's tab that opens first */
+  var DEF = { tagged: true, side: true, refs: true, accents: true, cols: 'ogsl', all: false, tab: 'words', lay: 'cols', size: 'm' };
   var opt = {};
   function setOpts(o) { for (var k in DEF) opt[k] = (o && k in o) ? o[k] : DEF[k]; }
   try { setOpts(JSON.parse(localStorage.getItem('hexapla-opts') || '{}')); } catch (e) { setOpts(); }
@@ -178,9 +179,9 @@
       lab.classList.toggle('off', i.disabled);
       lab.title = have.indexOf(c) < 0 && b ? 'Not for ' + b.name : '';
     });
-    box.querySelectorAll('[data-u]').forEach(function (i) {
-      i.checked = opt.under.indexOf(i.dataset.u) >= 0;
-      if (i.dataset.u === 'words') i.closest('label').lastChild.textContent = ' ' + (b && b.t === 'nt' ? 'Greek' : 'Hebrew') + ' word by word';
+    box.querySelectorAll('[data-tab]').forEach(function (i) {
+      i.checked = opt.tab === i.value;
+      if (i.value === 'words') i.closest('label').lastChild.textContent = ' ' + (b && b.t === 'nt' ? 'Greek' : 'Hebrew') + ' word by word';
     });
     box.querySelectorAll('[data-lay]').forEach(function (i) { i.checked = opt.lay === i.value; i.disabled = !opt.side; });
     box.querySelectorAll('[data-size]').forEach(function (i) { i.checked = opt.size === i.value; });
@@ -230,7 +231,7 @@
         body.appendChild(d);
       });
       box.appendChild(body);
-      underAll(body, b, ch);
+      openAll(body);
       if (pr) box.appendChild(el('p', 'src', 'Each text is set beside the KJV verse it translates; a small reference gives the text’s own numbering where it differs. '
         + (b.slug === 'sirach' ? 'Hebrew: David Kahana’s edition of the Cairo Genizah manuscripts; where they are lost, his restoration, in square brackets. '
           : 'Hebrew and Greek: MACULA. ') + 'Septuagint: Swete, <i>The Old Testament in Greek</i> (1909–30). Peshitta: Peshitta Institute, Leiden, and SEDRA. '
@@ -289,7 +290,7 @@
       var o = n.querySelector('.tools'); if (o) o.remove();
       var s = n.querySelector('.study'); if (s) { s.setAttribute('aria-expanded', 'false'); s.textContent = 'Study'; }
     }
-    if (open && open !== node) shut(open);
+    if (open && open !== node && !opt.all) shut(open);
     if (node.classList.contains('open')) {
       if (keep) return;
       shut(node); return;
@@ -302,26 +303,25 @@
     var tabs = el('div', 'tabs'), pane = el('div', 'pane');
     tabs.setAttribute('role', 'tablist');
     tools.appendChild(tabs); tools.appendChild(pane);
-    node.insertBefore(tools, node.querySelector(':scope > .under'));
+    node.appendChild(tools);
     var list = [];
     if (b.il) list.push([b.t === 'ot' ? 'Hebrew' : 'Greek', function () { return wordsPane(b, ch, v); }]);
     list.push(['Cross-references', function () { return xrefPane(b, ch, v); }]);
     if (HAVE[b.slug] && HAVE[b.slug][ch] && HAVE[b.slug][ch].indexOf(v) >= 0)
       list.push(['Commentary', function () { return commPane(b, ch, v); }]);
     list.push(['Quoted', function () { return quotesPane(ref); }]);
-    var first = null, want = 'words';
-    try { want = localStorage.getItem('hexapla-tab') || 'words'; } catch (e) {}
+    var first = null, want = opt.tab;
     list.forEach(function (t, i) {
       var key = t[0] === 'Hebrew' || t[0] === 'Greek' ? 'words' : t[0];
       var btn = el('button', null, esc(t[0]));
       btn.type = 'button'; btn.setAttribute('role', 'tab');
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', function (e) {
         tabs.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-selected', 'false'); });
+        if (e.isTrusted) { opt.tab = key; saveOpts(); syncOpts(); }       // (the reader's pick opens first from now on)
         btn.setAttribute('aria-selected', 'true');
         pane.innerHTML = '<p class="wait">Loading…</p>';
         t[1]().then(function (h) { pane.innerHTML = ''; if (typeof h === 'string') pane.innerHTML = h; else pane.appendChild(h); })
           .catch(function () { pane.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
-        try { localStorage.setItem('hexapla-tab', key); } catch (e) {}
       });
       tabs.appendChild(btn);
       if (key === want) first = btn;
@@ -356,37 +356,17 @@
     });
   }
 
-  /* the options' "open under every verse": each chosen study under each verse, filled as it nears the screen */
-  var UNDER = {
-    words: function (b) { return b.il ? (b.t === 'nt' ? 'Greek' : 'Hebrew') + ' word by word' : null; },
-    xref: function () { return 'Cross-references'; },
-    comm: function () { return 'The Fathers’ commentary'; },
-    quoted: function () { return 'Quotations'; }
-  };
+  /* the option "open the study panel under every verse": each verse's panel opens as it nears the screen */
   var watcher = null;
-  function underAll(body, b, ch) {
+  function openAll(body) {
     if (watcher) { watcher.disconnect(); watcher = null; }
-    var keys = ['words', 'xref', 'comm', 'quoted'].filter(function (k) { return opt.under.indexOf(k) >= 0 && UNDER[k](b); });
-    if (!keys.length || !('IntersectionObserver' in window)) return;
+    if (!opt.all) return;
+    var verses = body.querySelectorAll('.verse');
+    if (!('IntersectionObserver' in window)) { verses.forEach(function (n) { openVerse(n, true); }); return; }
     watcher = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { watcher.unobserve(e.target); fillUnder(e.target, b, ch, keys); } });
+      es.forEach(function (e) { if (e.isIntersecting) { watcher.unobserve(e.target); openVerse(e.target, true); } });
     }, { rootMargin: '900px 0px' });
-    body.querySelectorAll('.verse').forEach(function (n) { n.appendChild(el('div', 'under')); watcher.observe(n); });
-  }
-  function fillUnder(n, b, ch, keys) {
-    var v = +n.dataset.v, u = n.querySelector(':scope > .under');
-    keys.forEach(function (k) {
-      if (k === 'comm' && !(HAVE[b.slug] && HAVE[b.slug][ch] && HAVE[b.slug][ch].indexOf(v) >= 0)) return;
-      var sec = el('section', 'usec', '<h4>' + esc(UNDER[k](b)) + '</h4>');
-      u.appendChild(sec);
-      var p = k === 'words' ? wordsPane(b, ch, v) : k === 'xref' ? xrefPane(b, ch, v) : k === 'comm' ? commPane(b, ch, v) : quotesPane(refText(b, ch, v));
-      p.then(function (h) {
-        if (typeof h === 'string') {
-          if (/class="none"/.test(h)) { sec.remove(); return; }     // (nothing for this verse: say nothing)
-          sec.insertAdjacentHTML('beforeend', h);
-        } else sec.appendChild(h);
-      }).catch(function () { sec.remove(); });
-    });
+    verses.forEach(function (n) { watcher.observe(n); });
   }
 
   function xrefPane(b, ch, v) {
@@ -600,9 +580,9 @@
       var i = e.target, d = i.dataset;
       if (d.o) opt[d.o] = i.checked;
       else if (d.col) opt.cols = i.checked ? opt.cols + d.col : opt.cols.replace(d.col, '');
-      else if (d.u) opt.under = i.checked ? opt.under + ' ' + d.u : opt.under.replace(d.u, '').replace(/\s+/g, ' ').trim();
-      else if (d.lay) opt.lay = i.value;
-      else if (d.size) { opt.size = i.value; saveOpts(); applySize(); return; }
+      else if ('tab' in d) opt.tab = i.value;
+      else if ('lay' in d) opt.lay = i.value;
+      else if ('size' in d) { opt.size = i.value; saveOpts(); applySize(); return; }
       else return;
       saveOpts();
       rerender();

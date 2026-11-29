@@ -16,7 +16,7 @@
 <link rel="preload" href="/fonts/eb-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/eb-garamond-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/sophia.css?v=1c815e46">
-<link rel="stylesheet" href="/hexapla/hexapla.css?v=11d1303c">
+<link rel="stylesheet" href="/hexapla/hexapla.css?v=383015a5">
 <meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -44,11 +44,13 @@
 <label><input type="checkbox" data-col="s"> Peshitta (Syriac)</label>
 <label><input type="checkbox" data-col="l"> Vulgate (Latin)</label>
 </fieldset>
-<fieldset><legend>Open under every verse</legend>
-<label><input type="checkbox" data-u="words"> Hebrew word by word</label>
-<label><input type="checkbox" data-u="xref"> Cross-references</label>
-<label><input type="checkbox" data-u="comm"> The Fathers&#8217; commentary</label>
-<label><input type="checkbox" data-u="quoted"> Quotations between the Testaments</label>
+<fieldset><legend>Study panel</legend>
+<label><input type="checkbox" data-o="all"> Open the study panel under every verse</label>
+<span class="osize"><span class="olg">Opens on</span></span>
+<label><input type="radio" name="o-tab" data-tab value="words"> Hebrew word by word</label>
+<label><input type="radio" name="o-tab" data-tab value="Cross-references"> Cross-references</label>
+<label><input type="radio" name="o-tab" data-tab value="Commentary"> Commentary (where there is one)</label>
+<label><input type="radio" name="o-tab" data-tab value="Quoted"> Quoted</label>
 </fieldset>
 <fieldset><legend>Layout</legend>
 <label><input type="radio" name="o-lay" data-lay value="cols"> Texts in columns</label>
@@ -67,6 +69,6 @@
 <aside class="sheet" id="sheet" hidden aria-label="Strong&#8217;s dictionary"><div class="shead"><button type="button" class="back" hidden>&#8592; Back</button><button type="button" class="x" aria-label="Close">&#215;</button></div><div class="sbody"></div></aside>
 <footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
 <script src="/sophia.js?v=260c7ac7" defer></script>
-<script src="/hexapla/hexapla.js?v=372b3f8d" defer></script>
+<script src="/hexapla/hexapla.js?v=2a42497a" defer></script>
 </body>
 </html>

@@ -16,7 +16,7 @@
 <link rel="preload" href="/fonts/eb-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/eb-garamond-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/sophia.css?v=1c815e46">
-<link rel="stylesheet" href="/hexapla/hexapla.css?v=38b0db03">
+<link rel="stylesheet" href="/hexapla/hexapla.css?v=11d1303c">
 <meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -25,20 +25,48 @@
 <header class="top"><a class="home" href="/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav aria-label="Tools"><a href="/hexapla/" aria-current="page">Hexapla</a></nav><button type="button" class="theme">Dark</button></header>
 <main class="hexapla" id="hexapla">
 <header class="rhead"><p class="kicker">Hexapla</p><h1>The Holy Bible</h1>
-<p class="from">The King James Version with the Apocrypha. Tap a verse number for the Hebrew or Greek word by word, cross-references, the Fathers&#8217; commentary, and where the New Testament quotes the Old. Tap any Strong&#8217;s number for its dictionary entry and every verse that uses the word.</p></header>
+<p class="from">The King James Version with the Apocrypha, beside the Hebrew, Septuagint, Peshitta and Vulgate. Tap <i>Study</i> after a verse for its Hebrew or Greek word by word, cross-references, the Fathers&#8217; commentary, and where the New Testament quotes the Old. Tap any word for its Strong&#8217;s dictionary entry and every verse that uses it.</p></header>
 <div class="sbar">
 <select id="s-book" aria-label="Book"></select>
 <select id="s-ch" aria-label="Chapter"></select>
 <form id="s-go"><input type="text" id="s-ref" placeholder="John 3:16 or G26" aria-label="Go to a reference or Strong&#8217;s number" autocomplete="off"><button type="submit">Go</button></form>
-<label class="tg"><input type="checkbox" id="s-tagged"> Strong&#8217;s in the text</label>
-<label class="tg"><input type="checkbox" id="s-side"> Side by side</label>
-<div class="scols" id="s-cols" hidden aria-label="Texts shown side by side"></div>
+<details class="opts" id="opts"><summary>Reading options</summary>
+<div class="opanel">
+<fieldset><legend>The text</legend>
+<label><input type="checkbox" data-o="side"> The ancient texts beside the King James</label>
+<label><input type="checkbox" data-o="tagged"> Tap a Hebrew, Greek or English word for its Strong&#8217;s entry</label>
+<label><input type="checkbox" data-o="refs"> Each text&#8217;s own verse numbers, where they differ</label>
+<label><input type="checkbox" data-o="accents"> Hebrew accents (cantillation marks)</label>
+</fieldset>
+<fieldset><legend>Ancient texts</legend>
+<label><input type="checkbox" data-col="o"> Hebrew, or Greek in the New Testament</label>
+<label><input type="checkbox" data-col="g"> Septuagint (Greek Old Testament)</label>
+<label><input type="checkbox" data-col="s"> Peshitta (Syriac)</label>
+<label><input type="checkbox" data-col="l"> Vulgate (Latin)</label>
+</fieldset>
+<fieldset><legend>Open under every verse</legend>
+<label><input type="checkbox" data-u="words"> Hebrew word by word</label>
+<label><input type="checkbox" data-u="xref"> Cross-references</label>
+<label><input type="checkbox" data-u="comm"> The Fathers&#8217; commentary</label>
+<label><input type="checkbox" data-u="quoted"> Quotations between the Testaments</label>
+</fieldset>
+<fieldset><legend>Layout</legend>
+<label><input type="radio" name="o-lay" data-lay value="cols"> Texts in columns</label>
+<label><input type="radio" name="o-lay" data-lay value="stack"> Texts one under another</label>
+<span class="osize" role="radiogroup" aria-label="Text size"><span class="olg">Text size</span>
+<label><input type="radio" name="o-size" data-size value="s"> Smaller</label>
+<label><input type="radio" name="o-size" data-size value="m"> Usual</label>
+<label><input type="radio" name="o-size" data-size value="l"> Larger</label>
+<label><input type="radio" name="o-size" data-size value="xl"> Largest</label></span>
+</fieldset>
+<button type="button" class="oreset">Restore the defaults</button>
+</div></details>
 </div>
 <div id="chapter"><p class="wait">Loading&#8230;</p></div>
 </main>
 <aside class="sheet" id="sheet" hidden aria-label="Strong&#8217;s dictionary"><div class="shead"><button type="button" class="back" hidden>&#8592; Back</button><button type="button" class="x" aria-label="Close">&#215;</button></div><div class="sbody"></div></aside>
 <footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
 <script src="/sophia.js?v=260c7ac7" defer></script>
-<script src="/hexapla/hexapla.js?v=fce6a402" defer></script>
+<script src="/hexapla/hexapla.js?v=372b3f8d" defer></script>
 </body>
 </html>

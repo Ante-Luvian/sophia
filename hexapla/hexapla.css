@@ -11,8 +11,25 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .sbar form { display: flex; gap: .4rem; }
 .sbar input[type=text] { width: 11rem; }
 .sbar button, .hexapla .more { font: inherit; font-size: .85rem; color: var(--on-red); background: var(--red); border: 0; padding: .3rem .75rem; cursor: pointer; }
-.sbar label.tg { font-size: .9rem; font-style: italic; display: flex; gap: .35rem; align-items: center; cursor: pointer; }
-.sbar label.tg input { accent-color: var(--red); }
+
+/* reading options: a disclosure in the bar, opening to the bar's full width */
+.opts summary { font-size: .9rem; font-style: italic; color: var(--red); cursor: pointer; list-style: none; padding: .25rem .2rem; }
+.opts summary::-webkit-details-marker { display: none; }
+.opts summary::before { content: "\2630\00a0"; font-style: normal; font-size: .85em; }
+.opts[open] { flex-basis: 100%; }
+.opts[open] summary { text-align: center; }
+.opanel { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .4rem 1.6rem; padding: .8rem 0 .2rem; text-align: left; }
+.opanel fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.opanel legend { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--red); padding: 0; margin-bottom: .3rem; }
+.opanel label { display: flex; gap: .45rem; align-items: baseline; font-size: .9rem; line-height: 1.35; margin: 0 0 .3rem; cursor: pointer; }
+.opanel label.off, .opanel fieldset :disabled + * { color: var(--faint); cursor: default; }
+.opanel input { accent-color: var(--red); flex: none; }
+.opanel .osize { display: block; font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--red); margin-top: .6rem; }
+.opanel .osize .olg { display: block; }
+.opanel .osize label { display: inline-flex; letter-spacing: 0; text-transform: none; color: var(--ink); margin: .3rem .8rem 0 0; }
+.sbar .oreset { grid-column: 1 / -1; justify-self: center; background: none; color: var(--red); font-style: italic; font-size: .85rem; padding: .2rem; }
+.sbar .oreset:hover { text-decoration: underline; }
+#chapter { zoom: var(--hx-zoom, 1); }
 
 .chead h1 { margin: 0 0 1.2rem; text-align: center; font-weight: 400; font-size: 1.9rem; text-transform: uppercase; letter-spacing: .12em; }
 .chead h1 span { color: var(--red); letter-spacing: 0; }
@@ -22,6 +39,20 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
   vertical-align: .35em; line-height: 1; font-variant-numeric: lining-nums; }
 .verse .vn:hover, .verse.open .vn { text-decoration: underline; }
 .verse.open > .vt { background: color-mix(in srgb, var(--red) 7%, transparent); }
+/* the plain way into a verse's studies */
+.study { font: inherit; font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--red); background: none;
+  border: 1px solid color-mix(in srgb, var(--red) 35%, transparent); padding: .05rem .35rem .02rem; margin-left: .25em; cursor: pointer;
+  vertical-align: .15em; line-height: 1.3; white-space: nowrap; }
+.study::after { content: "\00a0\25BE"; letter-spacing: 0; }
+.study[aria-expanded=true]::after { content: "\00a0\25B4"; }
+.study:hover, .study[aria-expanded=true] { border-color: var(--red); background: color-mix(in srgb, var(--red) 7%, transparent); }
+/* studies opened under every verse */
+.under:empty { display: none; }
+.under { margin: .3rem 0 .9rem; font-size: .95rem; }
+.par .verse > .under { grid-column: 1 / -1; }
+.usec { padding: .4rem 0 .5rem; border-top: 1px dotted var(--rule); }
+.usec h4 { margin: 0 0 .4rem; font-weight: 400; font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+.usec .src { display: none; }
 .tag { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
   border-bottom: 1px dotted var(--leader); }
 .tag:hover { color: var(--red); border-bottom-color: var(--red); }
@@ -74,12 +105,6 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .cbody .douay { margin: 0 0 1rem; padding-left: .8rem; border-left: 2px solid var(--rule); color: var(--soft); }
 
 /* side by side: the KJV and the ancient texts in columns, a row to a verse */
-.scols { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
-.scols[hidden] { display: none; }
-.scols button { font: inherit; font-size: .82rem; color: var(--muted); background: var(--field); border: 1px solid var(--rule);
-  padding: .15rem .6rem; cursor: pointer; }
-.scols button[aria-pressed=true] { color: var(--red); border-color: var(--red); }
-.scols .none { font-size: .85rem; font-style: italic; color: var(--muted); }
 body.side main.hexapla { max-width: min(96vw, 110rem); }
 body.side .hexapla .rhead, body.side .sbar { max-width: var(--measure); margin-left: auto; margin-right: auto; }
 .par .phead, .par .verse { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0 1.4rem; }
@@ -99,7 +124,14 @@ body.side .hexapla .rhead, body.side .sbar { max-width: var(--measure); margin-l
 .par .pr { font-family: "EB Garamond", serif; font-size: .7rem; letter-spacing: .03em; color: var(--red); white-space: nowrap;
   font-variant-numeric: lining-nums; unicode-bidi: isolate; }
 .par .nil { color: var(--faint); }
-/* too narrow for columns: each verse's texts one under another, each named */
+.par.norefs .pr { display: none; }
+/* too narrow for columns, or chosen: each verse's texts one under another, each named */
+.par.stack .phead { display: none; }
+.par.stack .verse { display: block; padding: .6rem 0; }
+.par.stack .pc { margin-top: .35rem; }
+.par.stack .pc::before { content: attr(data-name); display: block; font-family: "EB Garamond", serif; font-size: .66rem;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--red); direction: ltr; text-align: left; }
+body.side main.hexapla:has(.par.stack) { max-width: var(--measure); }
 @media (max-width: 56rem) {
   .par .phead { display: none; }
   .par .verse { display: block; padding: .6rem 0; }
@@ -148,4 +180,4 @@ body.sheet-drag { cursor: ew-resize; user-select: none; }
   body.sheet-open { padding-bottom: 60vh; }
   .sbar input[type=text] { width: 9rem; }
 }
-@media print { .sbar, .tools, .sheet, .cnav { display: none; } }
+@media print { .sbar, .tools, .sheet, .cnav, .study { display: none; } }

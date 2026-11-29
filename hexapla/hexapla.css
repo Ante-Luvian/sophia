@@ -31,6 +31,9 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .sbar .oreset:hover { text-decoration: underline; }
 #chapter { zoom: var(--hx-zoom, 1); }
 
+.chead .work { margin: 0 0 .3rem; text-align: center; font-size: .78rem; letter-spacing: .2em; text-transform: uppercase; color: var(--red); }
+.chead .work span { color: var(--muted); }
+.chead .work span::before { content: "\00b7"; margin: 0 .7em; color: var(--red); }
 .chead h1 { margin: 0 0 1.2rem; text-align: center; font-weight: 400; font-size: 1.9rem; text-transform: uppercase; letter-spacing: .12em; }
 .chead h1 span { color: var(--red); letter-spacing: 0; }
 .verses { line-height: 1.6; }

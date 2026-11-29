@@ -202,7 +202,7 @@
       var t = res[0][ch] || [], l = res[1], pr = res[2];
       box.innerHTML = '';
       var head = el('div', 'chead');
-      head.innerHTML = '<h1>' + esc(b.name) + ' <span>' + (b.chapters > 1 ? ch : '') + '</span></h1>';
+      head.innerHTML = '<p class="work">The Holy Bible <span>King James Version</span></p><h1>' + esc(b.name) + ' <span>' + (b.chapters > 1 ? ch : '') + '</span></h1>';
       box.appendChild(head);
       var body = el('div', 'verses' + (pr ? ' par' + (opt.lay === 'stack' ? ' stack' : '') + (opt.refs ? '' : ' norefs') : ''));
       if (pr) {

@@ -26,10 +26,22 @@
   }
   var $ = function (id) { return document.getElementById(id); };
 
-  var BOOKS = [], BY_SLUG = {}, BY_NAME = {}, HAVE = {};
+  var BOOKS = [], BY_SLUG = {}, BY_NAME = {}, HAVE = {}, PAR = {};
   var cur = { book: null, ch: 1 };
-  var tagged = false;
-  try { tagged = localStorage.getItem('hexapla-tagged') === '1'; } catch (e) {}
+  var tagged = false, side = false, cols = 'ogsl';
+  try {
+    tagged = localStorage.getItem('hexapla-tagged') === '1';
+    side = localStorage.getItem('hexapla-side') === '1';
+    cols = localStorage.getItem('hexapla-cols') || cols;
+  } catch (e) {}
+  /* the side-by-side columns (make_parallel.py): o is the Hebrew, or the Greek in the New Testament */
+  var COLS = {
+    o: { name: function (b) { return b.t === 'nt' ? 'Greek' : 'Hebrew'; }, lang: function (b) { return b.t === 'nt' ? 'grc' : 'he'; },
+      rtl: function (b) { return b.t !== 'nt'; } },
+    g: { name: function () { return 'Septuagint'; }, lang: function () { return 'grc'; }, rtl: function () { return false; } },
+    s: { name: function () { return 'Peshitta'; }, lang: function () { return 'syc'; }, rtl: function () { return true; } },
+    l: { name: function () { return 'Vulgate'; }, lang: function () { return 'la'; }, rtl: function () { return false; } }
+  };
 
   // ── references ────────────────────────────────────────────────────────────
   var ALIAS = {
@@ -143,28 +155,90 @@
     });
   }
 
+  /* the columns this book has, in the reader's choice */
+  function shown(b) {
+    var have = PAR[b.slug] || [];
+    return have.filter(function (c) { return cols.indexOf(c) >= 0; });
+  }
+  function colPicker() {
+    var box = $('s-cols'), b = cur.book;
+    box.hidden = !side;
+    if (!side || !b) return;
+    var have = PAR[b.slug] || [];
+    box.innerHTML = '';
+    'ogsl'.split('').forEach(function (c) {
+      if (have.indexOf(c) < 0) return;
+      var btn = el('button', null, esc(COLS[c].name(b)));
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', cols.indexOf(c) >= 0 ? 'true' : 'false');
+      btn.addEventListener('click', function () {
+        cols = cols.indexOf(c) >= 0 ? cols.replace(c, '') : cols + c;
+        try { localStorage.setItem('hexapla-cols', cols); } catch (e) {}
+        rerender();
+      });
+      box.appendChild(btn);
+    });
+    if (!have.length) box.innerHTML = '<span class="none">No ancient texts for this book.</span>';
+  }
+
   function render() {
     var b = cur.book, ch = cur.ch, box = $('chapter');
     box.innerHTML = '<p class="wait">Loading…</p>';
+    colPicker();
     var il = b.il ? get('il/' + b.slug + '/' + ch + '.json').catch(function () { return null; }) : Promise.resolve(null);
-    return Promise.all([text(b), il]).then(function (res) {
-      var t = res[0][ch] || [], l = res[1];
+    var use = side ? shown(b) : [];
+    var par = use.length ? get('par/' + b.slug + '/' + ch + '.json').catch(function () { return {}; }) : Promise.resolve(null);
+    document.body.classList.toggle('side', !!use.length);
+    return Promise.all([text(b), il, par]).then(function (res) {
+      var t = res[0][ch] || [], l = res[1], pr = res[2];
       box.innerHTML = '';
       var head = el('div', 'chead');
       head.innerHTML = '<h1>' + esc(b.name) + ' <span>' + (b.chapters > 1 ? ch : '') + '</span></h1>';
       box.appendChild(head);
-      var body = el('div', 'verses');
+      var body = el('div', 'verses' + (pr ? ' par' : ''));
+      if (pr) {
+        body.style.setProperty('--cols', use.length + 1);
+        var hr = el('div', 'phead');
+        hr.innerHTML = '<span>King James</span>' + use.map(function (c) { return '<span>' + esc(COLS[c].name(b)) + '</span>'; }).join('');
+        body.appendChild(hr);
+      }
       t.forEach(function (p) {
         var d = el('div', 'verse');
         d.dataset.v = p[0];
         var words = (tagged && l && l.k[p[0]] && l.k[p[0]].length) ? taggedHtml(l.k[p[0]]) : esc(p[1]);
-        d.innerHTML = '<a class="vn" href="#' + esc(encodeURIComponent(refText(b, ch, p[0]))) + '" aria-label="Study verse ' + p[0] + '">' + p[0] + '</a> <span class="vt">' + words + '</span>';
+        var kjv = '<a class="vn" href="#' + esc(encodeURIComponent(refText(b, ch, p[0]))) + '" aria-label="Study verse ' + p[0] + '">' + p[0] + '</a> <span class="vt">' + words + '</span>';
+        if (!pr) {
+          d.innerHTML = kjv;
+        } else {
+          var h = '<div class="pk">' + kjv + '</div>';
+          use.forEach(function (c) {
+            var s = (pr[c] || {})[p[0]], ref = ((pr.r || {})[c] || {})[p[0]];
+            var rtl = COLS[c].rtl(b);
+            h += '<div class="pc pc-' + c + '" lang="' + COLS[c].lang(b) + '" data-name="' + esc(COLS[c].name(b)) + '"' + (rtl ? ' dir="rtl"' : '') + '>'
+              + (ref ? '<span class="pr" dir="ltr">' + esc(ref) + '</span> ' : '')
+              + (s ? esc(s) : '<span class="nil" dir="ltr" title="Nothing here: the ' + esc(COLS[c].name(b)) + ' has this verse with another, or not at all">·</span>')
+              + '</div>';
+          });
+          d.innerHTML = h;
+        }
         body.appendChild(d);
       });
       box.appendChild(body);
+      if (pr) box.appendChild(el('p', 'src', 'Each text is set beside the KJV verse it translates; a small reference gives the text’s own numbering where it differs. '
+        + (b.slug === 'sirach' ? 'Hebrew: David Kahana’s edition of the Cairo Genizah manuscripts; where they are lost, his restoration, in square brackets. '
+          : 'Hebrew and Greek: MACULA. ') + 'Septuagint: Swete, <i>The Old Testament in Greek</i> (1909–30). Peshitta: Peshitta Institute, Leiden, and SEDRA. '
+        + 'Vulgate: the Clementine edition (1592).'));
       box.appendChild(nav());
     }).catch(function () {
       box.innerHTML = '<p class="wait">This chapter could not be loaded. Check your connection and try again.</p>';
+    });
+  }
+  /* the chapter again (a switch changed), keeping the verse being studied open */
+  function rerender() {
+    var open = document.querySelector('.verse.open');
+    var v = open && open.dataset.v;
+    return render().then(function () {
+      if (v) { var n = document.querySelector('.verse[data-v="' + v + '"]'); if (n) { openVerse(n, true); n.scrollIntoView({ block: 'nearest' }); } }
     });
   }
   function taggedHtml(k) {
@@ -458,13 +532,19 @@
     tg.addEventListener('change', function () {
       tagged = tg.checked;
       try { localStorage.setItem('hexapla-tagged', tagged ? '1' : '0'); } catch (e) {}
-      var open = document.querySelector('.verse.open');
-      var v = open && open.dataset.v;
-      render().then(function () {
-        if (v) { var n = document.querySelector('.verse[data-v="' + v + '"]'); if (n) openVerse(n, true); }
-      });
+      rerender();
     });
-    get('comm/have.json').then(function (h) { HAVE = h; }).catch(function () {}).then(function () {
+    var sd = $('s-side');
+    sd.checked = side;
+    sd.addEventListener('change', function () {
+      side = sd.checked;
+      try { localStorage.setItem('hexapla-side', side ? '1' : '0'); } catch (e) {}
+      rerender();
+    });
+    Promise.all([
+      get('comm/have.json').then(function (h) { HAVE = h; }).catch(function () {}),
+      get('par/books.json').then(function (p) { PAR = p; }).catch(function () {})
+    ]).then(function () {
       window.addEventListener('hashchange', route);
       route();
     });

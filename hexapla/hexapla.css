@@ -73,6 +73,41 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .cbody hr::after { content: "\2767"; color: var(--red); }
 .cbody .douay { margin: 0 0 1rem; padding-left: .8rem; border-left: 2px solid var(--rule); color: var(--soft); }
 
+/* side by side: the KJV and the ancient texts in columns, a row to a verse */
+.scols { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
+.scols[hidden] { display: none; }
+.scols button { font: inherit; font-size: .82rem; color: var(--muted); background: var(--field); border: 1px solid var(--rule);
+  padding: .15rem .6rem; cursor: pointer; }
+.scols button[aria-pressed=true] { color: var(--red); border-color: var(--red); }
+.scols .none { font-size: .85rem; font-style: italic; color: var(--muted); }
+body.side main.hexapla { max-width: min(96vw, 110rem); }
+body.side .hexapla .rhead, body.side .sbar { max-width: var(--measure); margin-left: auto; margin-right: auto; }
+.par .phead, .par .verse { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0 1.4rem; }
+.par .phead { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--red);
+  padding: .4rem 0; margin-bottom: .6rem; }
+.par .phead span { font-size: .74rem; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+.par .verse { padding: .35rem 0; margin: 0; border-bottom: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); }
+.par .verse > .tools { grid-column: 1 / -1; }
+.par .verse.open > .pk .vt { background: color-mix(in srgb, var(--red) 7%, transparent); }
+.par .pc { line-height: 1.55; }
+.par .pc[lang=he] { font-family: "SBL Hebrew", "Ezra SIL", "Taamey Frank CLM", "Times New Roman", serif; font-size: 1.2rem; line-height: 1.6; }
+.par .pc[lang=syc] { font-family: "Estrangelo Edessa", "Noto Sans Syriac", "Noto Sans Syriac Estrangela", "Serto Jerusalem", "Segoe UI Historic", serif;
+  font-size: 1.15rem; line-height: 1.7; }
+.par .pc[lang=grc] { font-family: "EB Garamond", "Gentium Plus", "Times New Roman", serif; }
+/* (EB Garamond's Latin forms print u as v, "Svper aqvam": keep the edition's spelling) */
+.par .pc[lang=la] { font-feature-settings: "locl" 0; }
+.par .pr { font-family: "EB Garamond", serif; font-size: .7rem; letter-spacing: .03em; color: var(--red); white-space: nowrap;
+  font-variant-numeric: lining-nums; unicode-bidi: isolate; }
+.par .nil { color: var(--faint); }
+/* too narrow for columns: each verse's texts one under another, each named */
+@media (max-width: 56rem) {
+  .par .phead { display: none; }
+  .par .verse { display: block; padding: .6rem 0; }
+  .par .pc { margin-top: .35rem; }
+  .par .pc::before { content: attr(data-name); display: block; font-family: "EB Garamond", serif; font-size: .66rem;
+    letter-spacing: .16em; text-transform: uppercase; color: var(--red); direction: ltr; text-align: left; }
+}
+
 /* chapter to chapter */
 .cnav { display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: .95rem; }
 .cnav a { text-decoration: none; color: var(--red); font-style: italic; }

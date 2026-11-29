@@ -32,7 +32,10 @@
   /* all: every verse's study panel open; tab: the panel's tab that opens first */
   var DEF = { tagged: true, side: true, refs: true, accents: true, cols: 'ogsl', all: false, tab: 'words', lay: 'cols', size: 'm' };
   var opt = {};
-  function setOpts(o) { for (var k in DEF) opt[k] = (o && k in o) ? o[k] : DEF[k]; }
+  function setOpts(o) {
+    for (var k in DEF) opt[k] = (o && k in o) ? o[k] : DEF[k];
+    if (['words', 'Cross-references', 'Quoted'].indexOf(opt.tab) < 0) opt.tab = 'words';   // (NET notes and Commentary were tabs once)
+  }
   try { setOpts(JSON.parse(localStorage.getItem('hexapla-opts') || '{}')); } catch (e) { setOpts(); }
   function saveOpts() { try { localStorage.setItem('hexapla-opts', JSON.stringify(opt)); } catch (e) {} }
   var SIZES = { s: 0.88, m: 1, l: 1.15, xl: 1.3 };
@@ -181,7 +184,7 @@
     });
     box.querySelectorAll('[data-tab]').forEach(function (i) {
       i.checked = opt.tab === i.value;
-      if (i.value === 'words') i.closest('label').lastChild.textContent = ' ' + (b && b.t === 'nt' ? 'Greek' : 'Hebrew') + ' word by word';
+      if (i.value === 'words') i.closest('label').lastChild.textContent = ' ' + (b && b.t === 'nt' ? 'Greek' : 'Hebrew') + ' word by word, with the NET notes';
     });
     box.querySelectorAll('[data-lay]').forEach(function (i) { i.checked = opt.lay === i.value; i.disabled = !opt.side; });
     box.querySelectorAll('[data-size]').forEach(function (i) { i.checked = opt.size === i.value; });
@@ -305,16 +308,13 @@
     tools.appendChild(tabs); tools.appendChild(pane);
     node.appendChild(tools);
     var list = [];
-    if (b.il) list.push([b.t === 'ot' ? 'Hebrew' : 'Greek', function () { return wordsPane(b, ch, v); }]);
+    var net = hasNet(b, ch, v), lang = b.t === 'ot' ? 'Hebrew' : 'Greek';
+    if (b.il || net) list.push([b.il ? lang + (net ? ' & notes' : '') : 'NET notes', function () { return langPane(b, ch, v, net); }, 'words']);
     list.push(['Cross-references', function () { return xrefPane(b, ch, v); }]);
-    if (HAVE[b.slug] && HAVE[b.slug][ch] && HAVE[b.slug][ch].indexOf(v) >= 0)
-      list.push(['Commentary', function () { return commPane(b, ch, v); }]);
     list.push(['Quoted', function () { return quotesPane(ref); }]);
-    if (NETH[b.slug] && NETH[b.slug][ch] && NETH[b.slug][ch].indexOf(v) >= 0)
-      list.push(['NET notes', function () { return netPane(b, ch, v); }]);
     var first = null, want = opt.tab;
     list.forEach(function (t, i) {
-      var key = t[0] === 'Hebrew' || t[0] === 'Greek' ? 'words' : t[0];
+      var key = t[2] || t[0];
       var btn = el('button', null, esc(t[0]));
       btn.type = 'button'; btn.setAttribute('role', 'tab');
       btn.addEventListener('click', function (e) {
@@ -328,6 +328,12 @@
       tabs.appendChild(btn);
       if (key === want) first = btn;
     });
+    if (hasComm(b, ch, v)) {           // the Fathers (and later more) open in the sidebar, beside the verse
+      var cb = el('button', 'cside', 'Commentary');
+      cb.type = 'button'; cb.title = 'Open the commentary on ' + ref + ' in the sidebar';
+      cb.addEventListener('click', function () { commentary(b, ch, v); });
+      tabs.appendChild(cb);
+    }
     var close = el('button', 'close', '×');
     close.type = 'button'; close.setAttribute('aria-label', 'Close');
     close.addEventListener('click', function (e) { e.stopPropagation(); openVerse(node); history.replaceState(null, '', '#' + encodeURIComponent(refText(b, ch))); });
@@ -404,21 +410,33 @@
       return h ? '<p>' + h + '</p>' : '';
     }).join('');
   }
+  function hasNet(b, ch, v) { return !!(NETH[b.slug] && NETH[b.slug][ch] && NETH[b.slug][ch].indexOf(v) >= 0); }
+  function hasComm(b, ch, v) { return !!(HAVE[b.slug] && HAVE[b.slug][ch] && HAVE[b.slug][ch].indexOf(v) >= 0); }
+  /* the study panel's first tab: the Hebrew or Greek word by word, then the NET's notes on the verse */
+  function langPane(b, ch, v, net) {
+    var fail = function () { return '<p class="wait">Could not be loaded.</p>'; };
+    return Promise.all([b.il ? wordsPane(b, ch, v).catch(fail) : '', net ? netPane(b, ch, v).catch(fail) : '']).then(function (r) {
+      return r[0] + (r[1] ? (b.il ? '<h3 class="psec">NET notes</h3>' : '') + r[1] : '');
+    });
+  }
+  var commPick = null;      // the commentator last chosen: shown first on the next verse too, where he comments
   function commPane(b, ch, v) {
     return get('comm/' + b.slug + '/' + ch + '/' + v + '.json').then(function (groups) {
       var box = el('div', 'comm');
       var pick = el('div', 'cpick');
       var body = el('div', 'cbody');
+      var start = Math.max(0, groups.map(function (g) { return g[0]; }).indexOf(commPick));
       groups.forEach(function (g, i) {
         var btn = el('button', null, esc(g[0]));
         btn.type = 'button'; btn.title = g[1];
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', function (e) {
+          if (e.isTrusted) commPick = g[0];
           pick.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
           btn.setAttribute('aria-pressed', 'true');
           body.innerHTML = (g[3] ? '<blockquote class="douay">' + md(g[3]) + '</blockquote>' : '') + g[2].map(md).join('<hr>');
         });
         pick.appendChild(btn);
-        if (i === 0) setTimeout(function () { btn.click(); });
+        if (i === start) setTimeout(function () { btn.click(); });
       });
       box.appendChild(pick); box.appendChild(body);
       return box;
@@ -472,18 +490,37 @@
     });
   }
 
-  // ── Strong's: a sheet over the page ───────────────────────────────────────
-  var stack = [];
+  // ── the sidebar: Strong's entries and commentaries, with Back ─────────────
+  var stack = [];           // what the sidebar has shown: a Strong's number, or "c|slug|chapter|verse" for a commentary
   function bucket(n) { return n[0] + Math.floor(+n.slice(1) / 100); }
-  function strongs(n, push) {
-    var sheet = $('sheet'), body = sheet.querySelector('.sbody');
-    if (push !== false) stack.push(n);
+  function openSheet(key, push) {
+    var sheet = $('sheet');
+    if (push === 'replace' && stack.length) stack[stack.length - 1] = key;
+    else if (push !== false) stack.push(key);
     var was = !sheet.hidden;
     sheet.hidden = false;
     document.body.classList.add('sheet-open');
     if (!was) keepInView();
     sheet.querySelector('.back').hidden = stack.length < 2;
+    var body = sheet.querySelector('.sbody');
     body.innerHTML = '<p class="wait">Loading…</p>';
+    return body;
+  }
+  function showSheet(key, push) {
+    if (key.indexOf('c|') === 0) { var p = key.split('|'); commentary(BY_SLUG[p[1]], +p[2], +p[3], push); }
+    else strongs(key, push);
+  }
+  function sheetIsComm() { return !$('sheet').hidden && stack.length && stack[stack.length - 1].indexOf('c|') === 0; }
+  function commentary(b, ch, v, push) {
+    var body = openSheet('c|' + b.slug + '|' + ch + '|' + v, push), ref = refText(b, ch, v);
+    commPane(b, ch, v).then(function (box) {
+      body.innerHTML = '<p class="num">Commentary</p><h2 class="cref">' + esc(ref) + '</h2>';
+      body.appendChild(box);
+      body.scrollTop = 0;
+    }).catch(function () { body.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
+  }
+  function strongs(n, push) {
+    var body = openSheet(n, push);
     Promise.all([get('strongs/' + bucket(n) + '.json'), get('conc/' + bucket(n) + '.json').catch(function () { return {}; })]).then(function (r) {
       var e = r[0][n], refs = r[1][n] || [];
       if (!e) { body.innerHTML = '<h2>' + n + '</h2><p class="none">Not in Strong’s dictionary.</p>'; return; }
@@ -559,6 +596,12 @@
     });
   })();
 
+  /* a commentary in the sidebar follows the reader to the next verse they study, where there is one */
+  function follow(node) {
+    var b = cur.book, ch = cur.ch, v = +node.dataset.v;
+    if (node.classList.contains('open') && sheetIsComm() && hasComm(b, ch, v)) commentary(b, ch, v, 'replace');
+  }
+
   // ── wiring ────────────────────────────────────────────────────────────────
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-s]');
@@ -567,6 +610,7 @@
     if (st) {
       var sn = st.closest('.verse');
       openVerse(sn);
+      follow(sn);
       history.replaceState(null, '', '#' + encodeURIComponent(refText(cur.book, cur.ch, sn.classList.contains('open') ? +sn.dataset.v : null)));
       return;
     }
@@ -576,6 +620,7 @@
       e.preventDefault();
       var node = a.closest('.verse');
       openVerse(node);
+      follow(node);
       history.replaceState(null, '', node.classList.contains('open') ? a.getAttribute('href') : '#' + encodeURIComponent(refText(cur.book, cur.ch)));
     }
   });
@@ -587,7 +632,7 @@
     fillPickers();
     var sheet = $('sheet');
     sheet.querySelector('.x').addEventListener('click', closeSheet);
-    sheet.querySelector('.back').addEventListener('click', function () { stack.pop(); strongs(stack[stack.length - 1], false); });
+    sheet.querySelector('.back').addEventListener('click', function () { stack.pop(); showSheet(stack[stack.length - 1], false); });
     $('s-go').addEventListener('submit', function (e) {
       e.preventDefault();
       var q = $('s-ref').value.trim(), m = q.match(/^([GHgh])\s*0*(\d+)$/);

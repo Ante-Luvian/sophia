@@ -56,6 +56,9 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
   background: none; border: 0; padding: .15rem 0; cursor: pointer; }
 .tabs button:hover, .tabs button[aria-selected=true] { color: var(--red); }
 .tabs button[aria-selected=true] { border-bottom: 1px solid var(--red); }
+.tabs .cside::after { content: "\2009\2192"; letter-spacing: 0; }
+.pane .psec { margin: 1.4rem 0 .7rem; padding-top: .8rem; border-top: 1px solid var(--rule); font-weight: 400; font-size: .76rem;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
 .tabs .close { margin-left: auto; font-size: 1.2rem; letter-spacing: 0; line-height: 1; color: var(--faint); }
 .pane { font-size: .95rem; }
 .pane .wait, .pane .none, .sheet .wait, .sheet .none { font-style: italic; color: var(--muted); margin: .4rem 0; }
@@ -174,6 +177,7 @@ body.sheet-drag { cursor: ew-resize; user-select: none; }
 .sheet .num { margin: 0; font-size: .78rem; letter-spacing: .16em; color: var(--red); }
 .sheet h2 { margin: .1rem 0 0; font-weight: 400; font-size: 2rem; line-height: 1.2; }
 .sheet h2[dir=rtl] { text-align: left; }
+.sheet h2.cref { font-size: 1.5rem; margin-bottom: .8rem; }
 .sheet .tl { margin: 0 0 .8rem; color: var(--muted); }
 .sheet .deriv { font-size: .88rem; color: var(--muted); }
 .sheet .kjv span { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--red); margin-right: .3em; }

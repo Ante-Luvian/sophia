@@ -16,7 +16,7 @@
 <link rel="preload" href="/fonts/eb-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/eb-garamond-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/sophia.css?v=1c815e46">
-<link rel="stylesheet" href="/hexapla/hexapla.css?v=fee813f1">
+<link rel="stylesheet" href="/hexapla/hexapla.css?v=09b270e6">
 <meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -25,7 +25,7 @@
 <header class="top"><a class="home" href="/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav aria-label="Tools"><a href="/hexapla/" aria-current="page">Hexapla</a></nav><button type="button" class="theme">Dark</button></header>
 <main class="hexapla" id="hexapla">
 <header class="rhead"><p class="kicker">Hexapla</p><h1>The Holy Bible</h1>
-<p class="from">The King James Version with the Apocrypha, beside the Hebrew, Septuagint, Peshitta and Vulgate. Tap <i>Study</i> after a verse for its Hebrew or Greek word by word, cross-references, the Fathers&#8217; commentary, and where the New Testament quotes the Old. Tap any word for its Strong&#8217;s dictionary entry and every verse that uses it.</p></header>
+<p class="from">The King James Version with the Apocrypha, beside the Hebrew, Septuagint, Peshitta and Vulgate. Tap <i>Study</i> after a verse for its Hebrew or Greek word by word with the NET Bible&#8217;s notes, cross-references, and where the New Testament quotes the Old; where the Fathers comment on the verse, <i>Commentary</i> opens them in the sidebar. Tap any word for its Strong&#8217;s dictionary entry and every verse that uses it.</p></header>
 <div class="sbar">
 <select id="s-book" aria-label="Book"></select>
 <select id="s-ch" aria-label="Chapter"></select>
@@ -47,11 +47,9 @@
 <fieldset><legend>Study panel</legend>
 <label><input type="checkbox" data-o="all"> Open the study panel under every verse</label>
 <span class="osize"><span class="olg">Opens on</span></span>
-<label><input type="radio" name="o-tab" data-tab value="words"> Hebrew word by word</label>
+<label><input type="radio" name="o-tab" data-tab value="words"> Hebrew word by word, with the NET notes</label>
 <label><input type="radio" name="o-tab" data-tab value="Cross-references"> Cross-references</label>
-<label><input type="radio" name="o-tab" data-tab value="Commentary"> Commentary (where there is one)</label>
 <label><input type="radio" name="o-tab" data-tab value="Quoted"> Quoted</label>
-<label><input type="radio" name="o-tab" data-tab value="NET notes"> NET notes</label>
 </fieldset>
 <fieldset><legend>Layout</legend>
 <label><input type="radio" name="o-lay" data-lay value="cols"> Texts in columns</label>
@@ -67,9 +65,9 @@
 </div>
 <div id="chapter"><p class="wait">Loading&#8230;</p></div>
 </main>
-<aside class="sheet" id="sheet" hidden aria-label="Strong&#8217;s dictionary"><div class="shead"><button type="button" class="back" hidden>&#8592; Back</button><button type="button" class="x" aria-label="Close">&#215;</button></div><div class="sbody"></div></aside>
+<aside class="sheet" id="sheet" hidden aria-label="Sidebar: Strong&#8217;s dictionary and commentary"><div class="shead"><button type="button" class="back" hidden>&#8592; Back</button><button type="button" class="x" aria-label="Close">&#215;</button></div><div class="sbody"></div></aside>
 <footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
 <script src="/sophia.js?v=260c7ac7" defer></script>
-<script src="/hexapla/hexapla.js?v=278b7ba4" defer></script>
+<script src="/hexapla/hexapla.js?v=aae162ee" defer></script>
 </body>
 </html>

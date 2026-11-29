@@ -167,7 +167,7 @@
   /* the columns this book has, in the reader's choice */
   function shown(b) {
     var have = PAR[b.slug] || [];
-    return have.filter(function (c) { return opt.cols.indexOf(c) >= 0; });
+    return 'ogls'.split('').filter(function (c) { return have.indexOf(c) >= 0 && opt.cols.indexOf(c) >= 0; });   // the Vulgate before the Peshitta
   }
   /* the menu's boxes as the options stand, for this book */
   function syncOpts() {
@@ -237,8 +237,8 @@
       openAll(body);
       if (pr) box.appendChild(el('p', 'src', 'Each text is set beside the KJV verse it translates; a small reference gives the text’s own numbering where it differs. '
         + (b.slug === 'sirach' ? 'Hebrew: David Kahana’s edition of the Cairo Genizah manuscripts; where they are lost, his restoration, in square brackets. '
-          : 'Hebrew and Greek: MACULA. ') + 'Septuagint: Swete, <i>The Old Testament in Greek</i> (1909–30). Peshitta: Peshitta Institute, Leiden, and SEDRA. '
-        + 'Vulgate: the Clementine edition (1592).' + (opt.tagged ? ' The Septuagint’s Strong’s numbers are those the CATSS Septuagint gives each spelling.' : '')));
+          : 'Hebrew and Greek: MACULA. ') + 'Septuagint: Swete, <i>The Old Testament in Greek</i> (1909–30). Vulgate: the Clementine edition (1592). '
+        + 'Peshitta: Peshitta Institute, Leiden, and SEDRA.' + (opt.tagged ? ' The Septuagint’s Strong’s numbers are those the CATSS Septuagint gives each spelling.' : '')));
       box.appendChild(nav());
     }).catch(function () {
       box.innerHTML = '<p class="wait">This chapter could not be loaded. Check your connection and try again.</p>';

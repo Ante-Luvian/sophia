@@ -216,7 +216,7 @@
             var rtl = COLS[c].rtl(b);
             h += '<div class="pc pc-' + c + '" lang="' + COLS[c].lang(b) + '" data-name="' + esc(COLS[c].name(b)) + '"' + (rtl ? ' dir="rtl"' : '') + '>'
               + (ref ? '<span class="pr" dir="ltr">' + esc(ref) + '</span> ' : '')
-              + (s ? esc(s) : '<span class="nil" dir="ltr" title="Nothing here: the ' + esc(COLS[c].name(b)) + ' has this verse with another, or not at all">·</span>')
+              + (s ? parText(s) : '<span class="nil" dir="ltr" title="Nothing here: the ' + esc(COLS[c].name(b)) + ' has this verse with another, or not at all">·</span>')
               + '</div>';
           });
           d.innerHTML = h;
@@ -227,7 +227,7 @@
       if (pr) box.appendChild(el('p', 'src', 'Each text is set beside the KJV verse it translates; a small reference gives the text’s own numbering where it differs. '
         + (b.slug === 'sirach' ? 'Hebrew: David Kahana’s edition of the Cairo Genizah manuscripts; where they are lost, his restoration, in square brackets. '
           : 'Hebrew and Greek: MACULA. ') + 'Septuagint: Swete, <i>The Old Testament in Greek</i> (1909–30). Peshitta: Peshitta Institute, Leiden, and SEDRA. '
-        + 'Vulgate: the Clementine edition (1592).'));
+        + 'Vulgate: the Clementine edition (1592).' + (tagged ? ' The Septuagint’s Strong’s numbers are those the CATSS Septuagint gives each spelling.' : '')));
       box.appendChild(nav());
     }).catch(function () {
       box.innerHTML = '<p class="wait">This chapter could not be loaded. Check your connection and try again.</p>';
@@ -240,6 +240,19 @@
     return render().then(function () {
       if (v) { var n = document.querySelector('.verse[data-v="' + v + '"]'); if (n) { openVerse(n, true); n.scrollIntoView({ block: 'nearest' }); } }
     });
+  }
+  /* a side-by-side verse: a string, or (Hebrew/Greek, Septuagint) [word, Strong's number, 1 if the next piece joins on];
+     with Strong's ticked, each numbered word opens the dictionary */
+  function parText(s) {
+    if (typeof s === 'string') return esc(s);
+    return s.map(function (w, i) {
+      var t = esc(w[0]);
+      if (tagged && w[1]) {
+        var m = t.match(/^(.*?)([,.;:·!?’'·׃׀]*)$/);
+        t = '<button type="button" class="tag" data-s="' + w[1] + '" title="' + w[1] + '">' + m[1] + '</button>' + m[2];
+      }
+      return t + (w[2] || i === s.length - 1 ? '' : ' ');
+    }).join('');
   }
   function taggedHtml(k) {
     return k.map(function (e) {

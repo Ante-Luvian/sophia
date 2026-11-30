@@ -30,7 +30,7 @@
 
   var WORKS = [], BY = {};
   var cur = { w: null, b: 1, data: null };
-  var DEF = { en: true, tagged: true, all: false, size: 'm' };
+  var DEF = { en: true, tagged: true, all: true, size: 'm' };
   var opt = {};
   function setOpts(o) { for (var k in DEF) opt[k] = (o && k in o) ? o[k] : DEF[k]; }
   // the options every Hexapla reader has (every study panel open, tappable words, text size) are the Bible's too,
@@ -39,6 +39,8 @@
   function stored(key) { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { return {}; } }
   (function () {
     var o = stored('homer-opts'), h = stored('hexapla-opts');
+    delete o.all;                            // (every panel open is the default; only the Bible's newer options can turn it off)
+    if (!(h.v >= 2)) delete h.all;
     SHARED.forEach(function (k) { if (k in h) o[k] = h[k]; });
     setOpts(o);
   })();
@@ -47,6 +49,7 @@
       localStorage.setItem('homer-opts', JSON.stringify(opt));
       var h = stored('hexapla-opts');
       SHARED.forEach(function (k) { h[k] = opt[k]; });
+      h.v = 2;
       localStorage.setItem('hexapla-opts', JSON.stringify(h));
     } catch (e) {}
   }

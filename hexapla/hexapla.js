@@ -30,10 +30,12 @@
   var cur = { book: null, ch: 1 };
   /* the reading options (the menu under the book picker), remembered in this browser */
   /* all: every verse's study panel open; tab: the panel's tab that opens first */
-  var DEF = { tagged: true, side: true, refs: true, accents: true, cols: 'ogsl', all: false, tab: 'words', lay: 'cols', size: 'm' };
+  var DEF = { tagged: true, side: true, refs: true, accents: true, cols: 'ogsl', all: true, tab: 'words', lay: 'cols', size: 'm', v: 2 };
   var opt = {};
   function setOpts(o) {
+    if (o && !(o.v >= 2)) delete o.all;      // (every panel open became the default: older saved options had it off)
     for (var k in DEF) opt[k] = (o && k in o) ? o[k] : DEF[k];
+    opt.v = DEF.v;
     if (['words', 'Cross-references', 'Quoted'].indexOf(opt.tab) < 0) opt.tab = 'words';   // (NET notes and Commentary were tabs once)
   }
   try { setOpts(JSON.parse(localStorage.getItem('hexapla-opts') || '{}')); } catch (e) { setOpts(); }

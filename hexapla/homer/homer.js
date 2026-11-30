@@ -330,10 +330,8 @@
             + '</span>';
         });
       });
-      h += '</div><p class="src">' + (murray
-        ? 'Word by word in Murray’s own English (ScriptureStudy’s alignment of his translation to the Greek); '
-        : 'Word by word with the meanings in Cunliffe’s Homeric lexicon (or Middle Liddell, or Autenrieth); ')
-        + 'each word’s dictionary form and parsing from the Ancient Greek Dependency Treebank. Tap a dictionary form for the whole entry and every line that uses it.</p>';
+      h += '</div><p class="src">' + (murray ? 'Glosses from Murray’s translation.' : 'Glosses from Cunliffe’s Homeric lexicon.')
+        + ' Tap a red word for its dictionary entry.</p>';
       pane.innerHTML = h;
       // the commentators' notes, as the Bible's NET notes: on each line of the passage, under the words
       var byComm = {};

@@ -149,9 +149,10 @@
     bs.value = b;
     document.title = refText(r.w, b) + ' | Homer | Hexapla | Soφia';
     (same ? Promise.resolve() : render()).then(function () {
-      if (r.l != null) {
-        var n = document.querySelector('.ln[data-l="' + r.l + '"]');
-        if (n) { openLine(n, true); n.scrollIntoView({ block: 'center' }); }
+      var k = r.l != null && cur.data ? chunkOf(cur.data, r.l) : null;
+      if (k != null) {
+        var n = document.querySelector('.verse[data-v="' + k + '"]');
+        if (n) { openVerse(n, true); n.scrollIntoView({ block: 'center' }); }
       } else if (!same) {
         window.scrollTo(0, $('homer').offsetTop - 16);
       }
@@ -171,52 +172,72 @@
       return m[1] + '<button type="button" class="tag" data-w="' + c[1] + '" data-p="' + esc(c[2] || '') + '">' + m[2] + '</button>' + m[3];
     }).join(' ');
   }
+  /* the rows, as the Bible's verses: Murray marks his English at every fifth Greek line, and each of his chunks (1.1 is
+     lines 1-5, 1.5 is 6-10, ...) is a row, his English first and the Greek lines it translates beside it (make_homer.py) */
+  function chunkLines(d, c) {
+    var on = false, out = [];
+    for (var i = 0; i < d.g.length; i++) {
+      if (d.g[i][0] === c[1]) on = true;
+      if (on) out.push(d.g[i]);
+      if (d.g[i][0] === c[2]) break;
+    }
+    return out;
+  }
+  function chunkOf(d, line) {      // the chunk a line is in (a reference to Il. 1.3 opens chunk 1.1)
+    var n = parseInt(line, 10);
+    for (var i = 0; i < d.c.length; i++) if (parseInt(d.c[i][1], 10) <= n && n <= parseInt(d.c[i][2], 10)) return d.c[i][0];
+    return null;
+  }
   function render() {
     var w = cur.w, b = cur.b, box = $('chapter');
     box.innerHTML = '<p class="wait">Loading…</p>';
     syncOpts();
     return get(w.slug + '/' + b + '.json').then(function (d) {
       cur.data = d;
+      var en = {};
+      d.e.forEach(function (e) { en[e[0]] = e[1]; });
       box.innerHTML = '';
       var head = el('div', 'chead');
       head.innerHTML = '<p class="work">Homer <span>' + esc(w.name) + '</span></p><h1>Book <span>' + b + '</span></h1>';
       box.appendChild(head);
-      var body = el('div', 'lines' + (opt.en ? ' withen' : ''));
-      // (no column heads when every line's panel is open: every row is stacked then, the English above its Greek)
-      if (opt.en && !opt.all) body.appendChild(el('div', 'phead', '<span>English (Murray)</span><span>Greek</span>'));
-      // Murray's paragraphs begin at the Greek's marked lines: each paragraph a row, the Greek lines it translates beside it
-      var starts = d.e.map(function (e) { return parseInt(e[0], 10); }), ei = 0, row = null;
-      function newRow(i) {
-        row = el('div', 'chunk');     // the English first, the Greek beside it, as the Bible's King James
-        if (opt.en) row.appendChild(el('div', 'en', i >= 0 && d.e[i] ? esc(d.e[i][1]) : ''));
-        row.appendChild(el('div', 'gk'));
-        body.appendChild(row);
+      var body = el('div', 'verses' + (opt.en ? ' par' : ''));
+      document.body.classList.toggle('side', !!opt.en);
+      if (opt.en) {
+        body.style.setProperty('--cols', 2);
+        body.appendChild(el('div', 'phead', '<span>English (Murray)</span><span>Greek</span>'));
       }
-      d.g.forEach(function (ln) {
-        var n = parseInt(ln[0], 10);
-        if (!row) { while (ei + 1 < starts.length && starts[ei + 1] <= n) ei++; newRow(starts[ei] <= n ? ei : -1); }
-        else if (opt.en && ei + 1 < starts.length && starts[ei + 1] <= n) { while (ei + 1 < starts.length && starts[ei + 1] <= n) ei++; newRow(ei); }
-        var notes = d.n[ln[0]];
-        var div = el('div', 'ln' + (notes ? ' hasn' : ''));
-        div.dataset.l = ln[0];
-        div.innerHTML = '<a class="vn' + (n % 5 === 0 ? ' five' : '') + '" href="#' + esc(encodeURIComponent(refText(w, b, ln[0]))) + '" title="Study line ' + esc(ln[0]) + (notes ? ' (with notes)' : '') + '">' + esc(ln[0]) + '</a><span class="vt" lang="grc">' + lineHtml(ln[1]) + '</span>';
-        row.querySelector('.gk').appendChild(div);
+      d.c.forEach(function (c) {
+        var v = el('div', 'verse');
+        v.dataset.v = c[0];
+        var lines = chunkLines(d, c);
+        var greek = lines.map(function (ln) {
+          return '<span class="gline"><span class="pr">' + esc(ln[0]) + '</span> ' + lineHtml(ln[1]) + '</span>';
+        }).join('');
+        var vn = '<a class="vn" href="#' + esc(encodeURIComponent(refText(w, b, c[0]))) + '" aria-label="Study ' + esc(w.short + ' ' + b + '.' + c[0]) + '">' + esc(c[0]) + '</a> ';
+        var study = ' <button type="button" class="study" aria-expanded="false" aria-label="Study ' + esc(w.short + ' ' + b + '.' + c[0]) + '">Study</button>';
+        if (opt.en) {
+          v.innerHTML = '<div class="pk">' + vn + '<span class="vt">' + esc(en[c[0]] || '') + '</span>' + study + '</div>'
+            + '<div class="pc pc-g" lang="grc" data-name="Greek">' + greek + '</div>';
+        } else {
+          v.innerHTML = vn + '<span class="vt" lang="grc">' + greek + '</span>' + study;
+        }
+        body.appendChild(v);
       });
       box.appendChild(body);
       openAll(body);
       box.appendChild(el('p', 'src', 'Greek: ' + (w.slug === 'iliad' ? 'D. B. Monro and T. W. Allen, Oxford Classical Text (1920)' : 'A. T. Murray, Loeb Classical Library (1919)')
-        + '. English: A. T. Murray, Loeb Classical Library (' + (w.slug === 'iliad' ? '1924' : '1919') + '). Each word’s dictionary form and parsing: the Ancient Greek Dependency Treebank (Perseus; Celano, Crane, Almas and others). '
-        + 'Texts, commentaries and dictionaries from the Perseus Digital Library, CC BY-SA 3.0. Tap a line’s number for the line word by word and the commentators’ notes on it; a dotted number has notes.'));
+        + '. English: A. T. Murray, Loeb Classical Library (' + (w.slug === 'iliad' ? '1924' : '1919') + '), set beside the Greek lines each of his passages translates. Each word’s dictionary form and parsing: the Ancient Greek Dependency Treebank (Perseus; Celano, Crane, Almas and others). '
+        + 'Texts, commentaries and dictionaries from the Perseus Digital Library, CC BY-SA 3.0.'));
       box.appendChild(nav());
     }).catch(function () {
       box.innerHTML = '<p class="wait">This book could not be loaded. Check your connection and try again.</p>';
     });
   }
   function rerender() {
-    var open = document.querySelector('.ln.open');
-    var l = open && open.dataset.l;
+    var open = document.querySelector('.verse.open');
+    var v = open && open.dataset.v;
     return render().then(function () {
-      if (l) { var n = document.querySelector('.ln[data-l="' + l + '"]'); if (n) { openLine(n, true); n.scrollIntoView({ block: 'nearest' }); } }
+      if (v) { var n = document.querySelector('.verse[data-v="' + v + '"]'); if (n) { openVerse(n, true); n.scrollIntoView({ block: 'nearest' }); } }
     });
   }
   function nav() {
@@ -240,79 +261,125 @@
     });
   }
 
-  // ── a line opened: its study panel ───────────────────────────────────────
-  var commPick = null;
-  function openLine(node, keep) {
-    var open = document.querySelector('.ln.open');
+  // ── a chunk opened: its study panel beneath it, as the Bible's verse ─────
+  /* the Greek in Latin letters, as the Bible's word by word spells it (MACULA's arche, eskenosen, hemin) */
+  var TR = { α: 'a', β: 'b', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'e', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o',
+    π: 'p', ρ: 'r', σ: 's', ς: 's', τ: 't', υ: 'u', φ: 'ph', χ: 'ch', ψ: 'ps', ω: 'o', ϝ: 'w' };
+  function translit(word) {
+    var s = word.normalize('NFD').toLowerCase(), out = '', rough = false;
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (ch === '̔') { rough = true; continue; }
+      if (/[̀-ͯ]/.test(ch)) continue;
+      var t = TR[ch];
+      if (t == null) continue;
+      if (ch === 'γ' && /[γκξχ]/.test(s.slice(i + 1).replace(/[̀-ͯ]/g, '')[0] || '')) t = 'n';
+      out += t;
+    }
+    if (rough) out = /^r/.test(out) ? 'rh' + out.slice(1) : 'h' + out;
+    return out;
+  }
+  var commPick = null;      // the commentator last chosen: shown first on the next passage too, where he comments
+  function openVerse(node, keep) {
+    var open = document.querySelector('.verse.open');
     function shut(n) {
       n.classList.remove('open');
-      var t = n._tools; if (t) { t.remove(); n._tools = null; }
-      var c = n.closest('.chunk');
-      if (c && !c.querySelector('.ln.open')) c.classList.remove('stk');
+      var o = n.querySelector('.tools'); if (o) o.remove();
+      var s = n.querySelector('.study'); if (s) { s.setAttribute('aria-expanded', 'false'); s.textContent = 'Study'; }
     }
     if (open && open !== node && !opt.all) shut(open);
     if (node.classList.contains('open')) { if (!keep) shut(node); return; }
     node.classList.add('open');
-    var w = cur.w, b = cur.b, l = node.dataset.l, d = cur.data;
-    var ln = d.g.filter(function (x) { return x[0] === l; })[0];
-    var tools = el('div', 'tools');
-    tools.innerHTML = '<div class="tabs"><span class="tl-h">' + esc(w.short + ' ' + b + '.' + l) + '</span><button type="button" class="close" aria-label="Close">×</button></div><div class="pane"><p class="wait">Loading…</p></div>';
-    node._tools = tools;
-    // the panel directly under its own line; the row it is in stacks (Murray's paragraph above, then the Greek lines,
-    // each with its panel) so the panel has the page's width
-    node.parentNode.insertBefore(tools, node.nextSibling);
-    node.closest('.chunk').classList.add('stk');
-    tools.querySelector('.close').addEventListener('click', function () { openLine(node); history.replaceState(null, '', '#' + encodeURIComponent(refText(w, b))); });
-    var pane = tools.querySelector('.pane');
-    var ids = ln[1].filter(function (c) { return c[1] != null; }).map(function (c) { return c[1]; });
+    var sb = node.querySelector('.study');
+    if (sb) { sb.setAttribute('aria-expanded', 'true'); sb.textContent = 'Close'; }
+    var w = cur.w, b = cur.b, d = cur.data, k = node.dataset.v;
+    var c = d.c.filter(function (x) { return x[0] === k; })[0];
+    var lines = chunkLines(d, c);
+    var tools = el('div', 'tools'), tabs = el('div', 'tabs'), pane = el('div', 'pane');
+    tabs.setAttribute('role', 'tablist');
+    var tab = el('button', null, 'Greek &amp; notes');
+    tab.type = 'button'; tab.setAttribute('role', 'tab'); tab.setAttribute('aria-selected', 'true');
+    tabs.appendChild(tab);
+    var close = el('button', 'close', '×');
+    close.type = 'button'; close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', function (e) { e.stopPropagation(); openVerse(node); history.replaceState(null, '', '#' + encodeURIComponent(refText(w, b))); });
+    tabs.appendChild(close);
+    tools.appendChild(tabs); tools.appendChild(pane);
+    node.appendChild(tools);
+    pane.innerHTML = '<p class="wait">Loading…</p>';
+    var ids = [];
+    lines.forEach(function (ln) { ln[1].forEach(function (x) { if (x[1] != null) ids.push(x[1]); }); });
     lexMany(ids).then(function (L) {
+      var murray = false;
       var h = '<div class="il">';
-      ln[1].forEach(function (c) {
-        var e = c[1] != null ? L[c[1]] : null;
-        var word = esc(c[0].replace(/[,.;:·!?»”]+$/, ''));
-        h += '<span class="w">' + (c[1] != null ? '<button type="button" class="o tag" lang="grc" data-w="' + c[1] + '" data-p="' + esc(c[2] || '') + '">' + word + '</button>' : '<span class="o" lang="grc">' + word + '</span>')
-          + '<span class="tr" lang="grc">' + (e ? esc(e.h) : '') + '</span>'
-          + '<span class="gl">' + (e && e.s ? esc(shorten(e.s)) : '') + '</span>'
-          + '<span class="ps">' + esc(parseShort(c[2])) + '</span></span>';
-      });
-      h += '</div><p class="src">Dictionary forms and parsing from the treebank; meanings from Cunliffe’s Homeric lexicon (or Middle Liddell, or Autenrieth). Tap a word for the whole entry and every line that uses it.</p>';
-      pane.innerHTML = h;
-      var notes = d.n[l];
-      if (notes && notes.length) {
-        pane.appendChild(el('h3', 'psec', 'Commentary'));
-        var pick = el('div', 'cpick'), cbody = el('div', 'cbody');
-        var start = Math.max(0, notes.map(function (x) { return w.comm[x[0]][0]; }).indexOf(commPick));
-        notes.forEach(function (x, i) {
-          var c = w.comm[x[0]];
-          var btn = el('button', null, esc(c[0]));
-          btn.type = 'button'; btn.title = c[1];
-          btn.addEventListener('click', function (e) {
-            if (e.isTrusted) commPick = c[0];
-            pick.querySelectorAll('button').forEach(function (y) { y.setAttribute('aria-pressed', 'false'); });
-            btn.setAttribute('aria-pressed', 'true');
-            cbody.innerHTML = x[1] + '<p class="src">' + esc(c[1]) + '.</p>';
-          });
-          pick.appendChild(btn);
-          if (i === start) btn.click();
+      lines.forEach(function (ln) {
+        ln[1].forEach(function (x) {
+          var e = x[1] != null ? L[x[1]] : null;
+          var word = x[0].replace(/^[(\[«‘“]+|[,.;:·!?»’”)\]]+$/g, '');
+          var gl = x[3];
+          if (gl != null) murray = true;
+          if (gl === '-') gl = '';
+          else if (gl == null) gl = e && e.s ? gloss(e.s, e.h) : '';
+          h += '<span class="w"' + (x[2] ? ' title="' + esc(parseLong(x[2])) + '"' : '') + '><span class="o" lang="grc">' + esc(word) + '</span>'
+            + '<span class="tr">' + esc(translit(word)) + '</span>'
+            + '<span class="gl">' + esc(gl) + '</span>'
+            + (e ? '<button type="button" class="sn" lang="grc" data-w="' + x[1] + '" data-p="' + esc(x[2] || '') + '" data-f="' + esc(word) + '">' + esc(e.h) + '</button>' : '<span class="sn"></span>')
+            + '</span>';
         });
-        pane.appendChild(pick); pane.appendChild(cbody);
-      } else {
-        pane.appendChild(el('p', 'none', 'The commentaries have no note on this line.'));
-      }
+      });
+      h += '</div><p class="src">' + (murray
+        ? 'Word by word in Murray’s own English (ScriptureStudy’s alignment of his translation to the Greek); '
+        : 'Word by word with the meanings in Cunliffe’s Homeric lexicon (or Middle Liddell, or Autenrieth); ')
+        + 'each word’s dictionary form and parsing from the Ancient Greek Dependency Treebank. Tap a dictionary form for the whole entry and every line that uses it.</p>';
+      pane.innerHTML = h;
+      // the commentators' notes, as the Bible's NET notes: on each line of the passage, under the words
+      var byComm = {};
+      lines.forEach(function (ln) {
+        (d.n[ln[0]] || []).forEach(function (x) { (byComm[x[0]] = byComm[x[0]] || []).push([ln[0], x[1]]); });
+      });
+      var cs = Object.keys(byComm).map(Number).sort(function (a, z) { return a - z; });
+      if (!cs.length) return;
+      pane.appendChild(el('h3', 'psec', 'Commentary'));
+      var pick = el('div', 'cpick'), cbody = el('div', 'cbody');
+      var start = Math.max(0, cs.map(function (i) { return w.comm[i][0]; }).indexOf(commPick));
+      cs.forEach(function (ci, i) {
+        var cm = w.comm[ci];
+        var btn = el('button', null, esc(cm[0]));
+        btn.type = 'button'; btn.title = cm[1];
+        btn.addEventListener('click', function (e) {
+          if (e.isTrusted) commPick = cm[0];
+          pick.querySelectorAll('button').forEach(function (y) { y.setAttribute('aria-pressed', 'false'); });
+          btn.setAttribute('aria-pressed', 'true');
+          cbody.innerHTML = byComm[ci].map(function (n) { return '<div class="cline"><span class="nn">' + esc(n[0]) + '</span>' + n[1] + '</div>'; }).join('')
+            + '<p class="src">' + esc(cm[1]) + '.</p>';
+        });
+        pick.appendChild(btn);
+        if (i === start) btn.click();
+      });
+      pane.appendChild(pick); pane.appendChild(cbody);
     }).catch(function () { pane.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
   }
-  function shorten(s) { return s.length > 60 ? s.slice(0, 58).replace(/[;,]?\s+\S*$/, '') + '…' : s; }
+  /* a word's gloss where Murray's word by word isn't to hand (the Odyssey): the dictionary's first sense, its first words,
+     as short as the Bible's glosses */
+  function gloss(s, head) {
+    var g = s.split(/;\s*/)[0].replace(/^(As (?:fem|masc|neut)\.? pl\.?|Of persons|Of things)[,:]?\s*/i, '');
+    var w = g.split(/,\s*/);
+    g = w[0] + (w[1] && (w[0] + w[1]).length < 22 ? ', ' + w[1] : '');
+    if (g.length > 30) g = g.slice(0, 28).replace(/\s+\S*$/, '') + '…';
+    return /^[Α-ΩἈ-Ὧ]/.test(head || '') ? g : g.charAt(0).toLowerCase() + g.slice(1);
+  }
 
+  /* every passage's panel open (the Bible's option, shared): each opens as it nears the screen */
   var watcher = null;
   function openAll(body) {
     if (watcher) { watcher.disconnect(); watcher = null; }
     if (!opt.all) return;
-    var lines = body.querySelectorAll('.ln');
-    if (!('IntersectionObserver' in window)) { lines.forEach(function (n) { openLine(n, true); }); return; }
+    var verses = body.querySelectorAll('.verse');
+    if (!('IntersectionObserver' in window)) { verses.forEach(function (n) { openVerse(n, true); }); return; }
     watcher = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { watcher.unobserve(e.target); openLine(e.target, true); } });
+      es.forEach(function (e) { if (e.isIntersecting) { watcher.unobserve(e.target); openVerse(e.target, true); } });
     }, { rootMargin: '900px 0px' });
-    lines.forEach(function (n) { watcher.observe(n); });
+    verses.forEach(function (n) { watcher.observe(n); });
   }
 
   // ── the sidebar: a word's entry, with Back ────────────────────────────────
@@ -397,13 +464,15 @@
   // ── wiring ────────────────────────────────────────────────────────────────
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-w]');
-    if (t) { e.preventDefault(); entry(+t.dataset.w, t.textContent, t.dataset.p); return; }
-    var a = e.target.closest('a.vn');
-    if (a) {
+    if (t) { e.preventDefault(); entry(+t.dataset.w, t.dataset.f || t.textContent, t.dataset.p); return; }
+    var r = e.target.closest('a.ref, .cnav a');
+    if (r && $('sheet').contains(r)) closeSheet();
+    var st = e.target.closest('button.study, a.vn');
+    if (st && !$('sheet').contains(st)) {
       e.preventDefault();
-      var node = a.closest('.ln');
-      openLine(node);
-      history.replaceState(null, '', node.classList.contains('open') ? a.getAttribute('href') : '#' + encodeURIComponent(refText(cur.w, cur.b)));
+      var node = st.closest('.verse');
+      openVerse(node);
+      history.replaceState(null, '', '#' + encodeURIComponent(refText(cur.w, cur.b, node.classList.contains('open') ? node.dataset.v : null)));
     }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });

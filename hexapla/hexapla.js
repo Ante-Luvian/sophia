@@ -132,16 +132,7 @@
       if (!og[b.t]) { og[b.t] = el('optgroup'); og[b.t].label = groups[b.t]; bs.appendChild(og[b.t]); }
       var o = el('option', null, esc(b.name)); o.value = b.slug; og[b.t].appendChild(o);
     });
-    // the other works: their own readers (Homer at homer/)
-    var hg = el('optgroup'); hg.label = 'Homer';
-    [['Iliad', 'Iliad%201.1'], ['Odyssey', 'Odyssey%201.1']].forEach(function (w) {
-      var o = el('option', null, w[0]); o.value = 'homer/#' + w[1]; hg.appendChild(o);
-    });
-    bs.appendChild(hg);
-    bs.addEventListener('change', function () {
-      if (/^homer\//.test(bs.value)) { location.href = bs.value; return; }
-      go(BY_SLUG[bs.value], 1, null);
-    });
+    bs.addEventListener('change', function () { go(BY_SLUG[bs.value], 1, null); });
     $('s-ch').addEventListener('change', function () { go(cur.book, +$('s-ch').value, null); });
   }
   function go(b, ch, v) {

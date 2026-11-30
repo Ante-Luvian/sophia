@@ -33,8 +33,23 @@
   var DEF = { en: true, tagged: true, all: false, size: 'm' };
   var opt = {};
   function setOpts(o) { for (var k in DEF) opt[k] = (o && k in o) ? o[k] : DEF[k]; }
-  try { setOpts(JSON.parse(localStorage.getItem('homer-opts') || '{}')); } catch (e) { setOpts(); }
-  function saveOpts() { try { localStorage.setItem('homer-opts', JSON.stringify(opt)); } catch (e) {} }
+  // the options every Hexapla reader has (every study panel open, tappable words, text size) are the Bible's too,
+  // kept with its own (hexapla-opts); Murray beside the Greek is Homer's alone
+  var SHARED = ['all', 'tagged', 'size'];
+  function stored(key) { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { return {}; } }
+  (function () {
+    var o = stored('homer-opts'), h = stored('hexapla-opts');
+    SHARED.forEach(function (k) { if (k in h) o[k] = h[k]; });
+    setOpts(o);
+  })();
+  function saveOpts() {
+    try {
+      localStorage.setItem('homer-opts', JSON.stringify(opt));
+      var h = stored('hexapla-opts');
+      SHARED.forEach(function (k) { h[k] = opt[k]; });
+      localStorage.setItem('hexapla-opts', JSON.stringify(h));
+    } catch (e) {}
+  }
   var SIZES = { s: 0.88, m: 1, l: 1.15, xl: 1.3 };
   function applySize() { document.documentElement.style.setProperty('--hx-zoom', SIZES[opt.size] || 1); }
   applySize();
@@ -164,13 +179,13 @@
       head.innerHTML = '<p class="work">Homer <span>' + esc(w.name) + '</span></p><h1>Book <span>' + b + '</span></h1>';
       box.appendChild(head);
       var body = el('div', 'lines' + (opt.en ? ' withen' : ''));
-      if (opt.en) body.appendChild(el('div', 'phead', '<span>Greek</span><span>English (Murray)</span>'));
+      if (opt.en) body.appendChild(el('div', 'phead', '<span>English (Murray)</span><span>Greek</span>'));
       // Murray's paragraphs begin at the Greek's marked lines: each paragraph a row, the Greek lines it translates beside it
       var starts = d.e.map(function (e) { return parseInt(e[0], 10); }), ei = 0, row = null;
       function newRow(i) {
-        row = el('div', 'chunk');
-        row.appendChild(el('div', 'gk'));
+        row = el('div', 'chunk');     // the English first, the Greek beside it, as the Bible's King James
         if (opt.en) row.appendChild(el('div', 'en', i >= 0 && d.e[i] ? esc(d.e[i][1]) : ''));
+        row.appendChild(el('div', 'gk'));
         body.appendChild(row);
       }
       d.g.forEach(function (ln) {

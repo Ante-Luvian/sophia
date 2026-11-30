@@ -182,7 +182,8 @@
       head.innerHTML = '<p class="work">Homer <span>' + esc(w.name) + '</span></p><h1>Book <span>' + b + '</span></h1>';
       box.appendChild(head);
       var body = el('div', 'lines' + (opt.en ? ' withen' : ''));
-      if (opt.en) body.appendChild(el('div', 'phead', '<span>English (Murray)</span><span>Greek</span>'));
+      // (no column heads when every line's panel is open: every row is stacked then, the English above its Greek)
+      if (opt.en && !opt.all) body.appendChild(el('div', 'phead', '<span>English (Murray)</span><span>Greek</span>'));
       // Murray's paragraphs begin at the Greek's marked lines: each paragraph a row, the Greek lines it translates beside it
       var starts = d.e.map(function (e) { return parseInt(e[0], 10); }), ei = 0, row = null;
       function newRow(i) {
@@ -246,6 +247,8 @@
     function shut(n) {
       n.classList.remove('open');
       var t = n._tools; if (t) { t.remove(); n._tools = null; }
+      var c = n.closest('.chunk');
+      if (c && !c.querySelector('.ln.open')) c.classList.remove('stk');
     }
     if (open && open !== node && !opt.all) shut(open);
     if (node.classList.contains('open')) { if (!keep) shut(node); return; }
@@ -255,11 +258,10 @@
     var tools = el('div', 'tools');
     tools.innerHTML = '<div class="tabs"><span class="tl-h">' + esc(w.short + ' ' + b + '.' + l) + '</span><button type="button" class="close" aria-label="Close">×</button></div><div class="pane"><p class="wait">Loading…</p></div>';
     node._tools = tools;
-    // the panel runs the full width, under the row of Greek and English the line is in
-    // (after any panels already open for the row's earlier lines)
-    var chunk = node.closest('.chunk'), at = chunk.nextSibling;
-    while (at && at.classList.contains('tools')) at = at.nextSibling;
-    chunk.parentNode.insertBefore(tools, at);
+    // the panel directly under its own line; the row it is in stacks (Murray's paragraph above, then the Greek lines,
+    // each with its panel) so the panel has the page's width
+    node.parentNode.insertBefore(tools, node.nextSibling);
+    node.closest('.chunk').classList.add('stk');
     tools.querySelector('.close').addEventListener('click', function () { openLine(node); history.replaceState(null, '', '#' + encodeURIComponent(refText(w, b))); });
     var pane = tools.querySelector('.pane');
     var ids = ln[1].filter(function (c) { return c[1] != null; }).map(function (c) { return c[1]; });

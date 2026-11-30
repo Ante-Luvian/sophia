@@ -23,8 +23,10 @@ body.homer .sbar { max-width: var(--measure); margin-left: auto; margin-right: a
 .ln .vn:hover, .ln.open .vn { color: var(--red); text-decoration: underline; }
 .ln.open .vt { background: color-mix(in srgb, var(--red) 7%, transparent); }
 
-/* the study panel, the width of the page under its row */
-.lines > .tools { margin: .2rem 0 1rem; }
+/* the study panel, under its own line; a row with one open stacks, the English above its Greek, so it has the width */
+.gk > .tools { margin: .3rem 0 1.1rem; }
+.withen .chunk.stk { display: block; }
+.chunk.stk .en { margin: .3rem 0 .6rem 2.6rem; }
 .tools .tl-h { font-size: .76rem; letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
 .il .w { min-width: 3.2rem; }
 .il .o.tag { font-size: 1.25rem; border-bottom: 1px dotted var(--leader); }

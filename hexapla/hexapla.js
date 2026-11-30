@@ -238,7 +238,7 @@
       if (pr) box.appendChild(el('p', 'src', 'Each text is set beside the KJV verse it translates; a small reference gives the text’s own numbering where it differs. '
         + (b.slug === 'sirach' ? 'Hebrew: David Kahana’s edition of the Cairo Genizah manuscripts; where they are lost, his restoration, in square brackets. '
           : 'Hebrew and Greek: MACULA. ') + 'Septuagint: Swete, <i>The Old Testament in Greek</i> (1909–30). Vulgate: the Clementine edition (1592). '
-        + 'Peshitta: Peshitta Institute, Leiden, and SEDRA.' + (opt.tagged ? ' The Septuagint’s Strong’s numbers are those the CATSS Septuagint gives each spelling.' : '')));
+        + 'Peshitta: Peshitta Institute, Leiden, and SEDRA.' + (opt.tagged ? ' The Septuagint’s Strong’s numbers are those the CATSS Septuagint gives each spelling. A Vulgate word opens Lewis and Short’s Latin dictionary, a Peshitta word SEDRA’s Syriac one.' : '')));
       box.appendChild(nav());
     }).catch(function () {
       box.innerHTML = '<p class="wait">This chapter could not be loaded. Check your connection and try again.</p>';
@@ -260,7 +260,7 @@
     return s.map(function (w, i) {
       var t = esc(f(w[0]));
       if (opt.tagged && w[1]) {
-        var m = t.match(/^(.*?)([,.;:·!?’'·׃׀]*)$/);
+        var m = t.match(/^(.*?)([)\]»܀-܍,.;:·!?’'·׃׀]*)$/);
         t = '<button type="button" class="tag" data-s="' + w[1] + '" title="' + w[1] + '">' + m[1] + '</button>' + m[2];
       }
       return t + (w[2] || i === s.length - 1 ? '' : ' ');
@@ -519,24 +519,59 @@
       body.scrollTop = 0;
     }).catch(function () { body.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
   }
+  /* Lewis and Short (make_lexica.py): {h headword, g grammar, d [[depth, text]], k key, more} */
+  function latinEntry(n, e) {
+    var h = '<p class="num">' + n + ' · Lewis and Short</p><h2 lang="la">' + esc(e.h) + '</h2>'
+      + (e.g ? '<p class="tl">' + esc(e.g) + '</p>' : '');
+    var shown = 0;
+    h += '<div class="ls" lang="en">' + e.d.map(function (p) {
+      var hide = shown >= 8;
+      shown++;
+      return '<p class="d' + Math.min(p[0], 4) + (hide ? ' hid' : '') + '">' + esc(p[1]) + '</p>';
+    }).join('') + '</div>';
+    if (e.d.length > 8) h += '<button type="button" class="more lsall">The whole entry</button>';
+    if (e.more) h += '<p class="deriv">The entry is shortened here: <a href="https://logeion.uchicago.edu/' + encodeURIComponent(e.k) + '" target="_blank" rel="noopener">all of it at Logeion</a>.</p>';
+    return h;
+  }
+  /* SEDRA (make_lexica.py): {h headword, v vocalized, t transliteration, g part of speech, r root, d glosses} */
+  function syriacEntry(n, e) {
+    return '<p class="num">' + n + ' · SEDRA</p><h2 lang="syc" dir="rtl">' + esc(e.v || e.h) + '</h2>'
+      + '<p class="tl">' + (e.t ? '<i>' + esc(e.t) + '</i>' : '') + (e.g ? (e.t ? ', ' : '') + esc(e.g) : '') + '</p>'
+      + (e.d.length ? '<p>' + esc(e.d.join('; ')) + '</p>' : '<p class="none">No English gloss in SEDRA.</p>')
+      + (e.r ? '<p class="deriv">Root <span lang="syc" dir="rtl">' + esc(e.r) + '</span></p>' : '');
+  }
   function strongs(n, push) {
     var body = openSheet(n, push);
     Promise.all([get('strongs/' + bucket(n) + '.json'), get('conc/' + bucket(n) + '.json').catch(function () { return {}; })]).then(function (r) {
       var e = r[0][n], refs = r[1][n] || [];
-      if (!e) { body.innerHTML = '<h2>' + n + '</h2><p class="none">Not in Strong’s dictionary.</p>'; return; }
+      var kind = n[0], col = kind === 'L' ? 'l' : kind === 'S' ? 's' : null;
+      if (!e) { body.innerHTML = '<h2>' + n + '</h2><p class="none">Not in ' + (col ? 'the dictionary' : 'Strong’s dictionary') + '.</p>'; return; }
       var link = function (s) {
         return esc(s).replace(/\b([GH])(\d+)\b/g, '<button type="button" class="sn" data-s="$1$2">$1$2</button>');
       };
-      var heb = n[0] === 'H';
-      var h = '<p class="num">' + n + '</p><h2 lang="' + (heb ? 'he' : 'grc') + '"' + (heb ? ' dir="rtl"' : '') + '>' + esc(e[0]) + '</h2>'
-        + '<p class="tl"><i>' + esc(e[1]) + '</i>' + (e[2] ? ', ' + esc(e[2]) : '') + '</p>';
-      if (e[4]) h += '<p>' + link(e[4]) + '</p>';
-      if (e[5]) h += '<p class="deriv">' + link(e[5]) + '</p>';
-      if (e[3]) h += '<p class="kjv"><span>In the KJV</span> ' + link(e[3]) + '</p>';
-      var count = refs.length / 3;
-      h += '<h3>' + (count ? count + (count === 1 ? ' verse' : ' verses') : 'No verses in the interlinear') + '</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>';
-      h += '<p class="src">Strong’s Exhaustive Concordance (1890), from the Open Scriptures edition.</p>';
+      var h, count = refs.length / 3;
+      if (kind === 'L') h = latinEntry(n, e);
+      else if (kind === 'S') h = syriacEntry(n, e);
+      else {
+        var heb = kind === 'H';
+        h = '<p class="num">' + n + '</p><h2 lang="' + (heb ? 'he' : 'grc') + '"' + (heb ? ' dir="rtl"' : '') + '>' + esc(e[0]) + '</h2>'
+          + '<p class="tl"><i>' + esc(e[1]) + '</i>' + (e[2] ? ', ' + esc(e[2]) : '') + '</p>';
+        if (e[4]) h += '<p>' + link(e[4]) + '</p>';
+        if (e[5]) h += '<p class="deriv">' + link(e[5]) + '</p>';
+        if (e[3]) h += '<p class="kjv"><span>In the KJV</span> ' + link(e[3]) + '</p>';
+      }
+      h += '<h3>' + (count ? count + (count === 1 ? ' verse' : ' verses') + (col ? ' in the ' + (col === 'l' ? 'Vulgate' : 'Peshitta') : '') : 'No verses in the interlinear') + '</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>';
+      h += '<p class="src">' + (kind === 'L'
+        ? 'Lewis and Short, <i>A Latin Dictionary</i> (1879), the Perseus Digital Library’s edition (CC BY-SA). Each word’s dictionary form from Collatinus (Ouvrard and Verkerk) and, in the New Testament, the PROIEL treebank (CC BY-NC-SA); a guess where a spelling could be two words.'
+        : kind === 'S'
+        ? 'SEDRA, Beth Mardutho: The Syriac Institute (CC BY-NC 4.0). Each word’s headword from SEDRA’s word list and the ETCBC’s tagged Syriac New Testament; Old Testament words are matched by spelling, so a few may be wrong.'
+        : 'Strong’s Exhaustive Concordance (1890), from the Open Scriptures edition.') + '</p>';
       body.innerHTML = h;
+      var whole = body.querySelector('.lsall');
+      if (whole) whole.addEventListener('click', function () {
+        body.querySelectorAll('.ls .hid').forEach(function (p) { p.classList.remove('hid'); });
+        whole.remove();
+      });
       body.scrollTop = 0;
       var ol = body.querySelector('.conc'), btn = body.querySelector('.more'), shown = 0;
       function more() {
@@ -545,7 +580,19 @@
             var r = refText(b, c, v);
             var li = el('li', null, refLink(r) + ' <span class="pv"></span>');
             ol.appendChild(li);
-            text(b).then(function (t) {
+            if (col) {      // the verse in the Vulgate or Peshitta, the word marked
+              get('par/' + b.slug + '/' + c + '.json').then(function (d) {
+                var toks = (d[col] || {})[v];
+                if (!toks) return;
+                var pv = li.querySelector('.pv');
+                if (col === 's') { pv.setAttribute('lang', 'syc'); pv.setAttribute('dir', 'rtl'); }
+                else pv.setAttribute('lang', 'la');
+                pv.innerHTML = toks.map(function (w, i) {
+                  var t = esc(w[0]);
+                  return (w[1] === n ? '<b>' + t + '</b>' : t) + (w[2] || i === toks.length - 1 ? '' : ' ');
+                }).join('');
+              });
+            } else text(b).then(function (t) {
               var p = (t[c] || []).filter(function (x) { return x[0] === v; })[0];
               if (p) li.querySelector('.pv').textContent = p[1];
             });
@@ -635,7 +682,7 @@
     sheet.querySelector('.back').addEventListener('click', function () { stack.pop(); showSheet(stack[stack.length - 1], false); });
     $('s-go').addEventListener('submit', function (e) {
       e.preventDefault();
-      var q = $('s-ref').value.trim(), m = q.match(/^([GHgh])\s*0*(\d+)$/);
+      var q = $('s-ref').value.trim(), m = q.match(/^([GHLSghls])\s*0*(\d+)$/);
       if (m) { strongs(m[1].toUpperCase() + m[2]); return; }
       var r = parseRef(q);
       if (!r) { $('s-ref').setCustomValidity('Try a reference such as John 3:16, or a Strong’s number such as G26.'); $('s-ref').reportValidity(); return; }

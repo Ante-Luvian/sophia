@@ -132,7 +132,7 @@ body.side .hexapla .rhead, body.side .sbar { max-width: var(--measure); margin-l
   font-size: 1.15rem; line-height: 1.7; }
 .par .pc[lang=grc] { font-family: "EB Garamond", "Gentium Plus", "Times New Roman", serif; }
 /* (EB Garamond's Latin forms print u as v, "Svper aqvam": keep the edition's spelling) */
-.par .pc[lang=la] { font-feature-settings: "locl" 0; }
+.par .pc[lang=la], .sheet [lang=la] { font-feature-settings: "locl" 0; }
 .par .pr { font-family: "EB Garamond", serif; font-size: .7rem; letter-spacing: .03em; color: var(--red); white-space: nowrap;
   font-variant-numeric: lining-nums; unicode-bidi: isolate; }
 .par .nil { color: var(--faint); }
@@ -187,6 +187,14 @@ body.sheet-drag { cursor: ew-resize; user-select: none; }
 .sheet h3 { margin: 1.4rem 0 .6rem; font-weight: 400; font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; color: var(--red);
   border-top: 1px solid var(--rule); padding-top: .8rem; }
 .sheet .conc li { font-size: .9rem; }
+.sheet .pv b { font-weight: 400; color: var(--red); }
+.sheet [lang=syc] { font-family: "Estrangelo Edessa", "Noto Sans Syriac", "Noto Sans Syriac Estrangela", "Serto Jerusalem", "Segoe UI Historic", serif; }
+.sheet h2[lang=syc] { text-align: left; }
+.sheet .pv[lang=syc] { display: block; text-align: right; font-size: 1.05rem; line-height: 1.7; }
+/* Lewis and Short: the senses, indented as the dictionary nests them */
+.sheet .ls p { margin: 0 0 .45rem; font-size: .9rem; }
+.sheet .ls .d1 { margin-left: 1rem; } .sheet .ls .d2 { margin-left: 2rem; } .sheet .ls .d3, .sheet .ls .d4 { margin-left: 3rem; }
+.sheet .ls .hid { display: none; }
 @media (max-width: 40rem) {
   .sheet { top: auto; width: 100%; max-width: none; height: 60vh; border-left: 0; border-top: 1px solid var(--red); box-shadow: 0 -4px 18px var(--shadow-up); }
   .sheet .grip { display: none; }

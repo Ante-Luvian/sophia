@@ -30,6 +30,8 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .sbar .oreset { grid-column: 1 / -1; justify-self: center; background: none; color: var(--red); font-style: italic; font-size: .85rem; padding: .2rem; }
 .sbar .oreset:hover { text-decoration: underline; }
 #chapter { zoom: var(--hx-zoom, 1); }
+/* the sidebar's contents too (not the sidebar itself, whose height must stay the window's) */
+.sheet .sbody > * { zoom: var(--hx-zoom, 1); }
 
 .chead .work { margin: 0 0 .3rem; text-align: center; font-size: .78rem; letter-spacing: .2em; text-transform: uppercase; color: var(--red); }
 .chead .work span { color: var(--muted); }

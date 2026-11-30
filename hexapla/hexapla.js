@@ -533,10 +533,10 @@
     if (e.more) h += '<p class="deriv">The entry is shortened here: <a href="https://logeion.uchicago.edu/' + encodeURIComponent(e.k) + '" target="_blank" rel="noopener">all of it at Logeion</a>.</p>';
     return h;
   }
-  /* SEDRA (make_lexica.py): {h headword, v vocalized, t transliteration, g part of speech, r root, d glosses} */
+  /* SEDRA (make_lexica.py): {h headword, v vocalized, p romanized, g part of speech, r root, d glosses} */
   function syriacEntry(n, e) {
     return '<p class="num">' + n + ' · SEDRA</p><h2 lang="syc" dir="rtl">' + esc(e.v || e.h) + '</h2>'
-      + '<p class="tl">' + (e.t ? '<i>' + esc(e.t) + '</i>' : '') + (e.g ? (e.t ? ', ' : '') + esc(e.g) : '') + '</p>'
+      + '<p class="tl">' + (e.p ? '<i>' + esc(e.p) + '</i>' : '') + (e.g ? (e.p ? ', ' : '') + esc(e.g) : '') + '</p>'
       + (e.d.length ? '<p>' + esc(e.d.join('; ')) + '</p>' : '<p class="none">No English gloss in SEDRA.</p>')
       + (e.r ? '<p class="deriv">Root <span lang="syc" dir="rtl">' + esc(e.r) + '</span></p>' : '');
   }
@@ -564,7 +564,7 @@
       h += '<p class="src">' + (kind === 'L'
         ? 'Lewis and Short, <i>A Latin Dictionary</i> (1879), the Perseus Digital Library’s edition (CC BY-SA). Each word’s dictionary form from Collatinus (Ouvrard and Verkerk) and, in the New Testament, the PROIEL treebank (CC BY-NC-SA); a guess where a spelling could be two words.'
         : kind === 'S'
-        ? 'SEDRA, Beth Mardutho: The Syriac Institute (CC BY-NC 4.0). Each word’s headword from SEDRA’s word list and the ETCBC’s tagged Syriac New Testament; Old Testament words are matched by spelling, so a few may be wrong.'
+        ? 'SEDRA, Beth Mardutho: The Syriac Institute (CC BY-NC 4.0). Each word’s headword from SEDRA’s word list and the ETCBC’s tagged Syriac New Testament; Old Testament words are matched by spelling, so a few may be wrong. The pronunciation is read from SEDRA’s vowel points (East Syriac: ā where the West says o); b, g, d, k, p, t are shown soft (v, gh, dh, kh, f, th) only where the points mark them so.'
         : 'Strong’s Exhaustive Concordance (1890), from the Open Scriptures edition.') + '</p>';
       body.innerHTML = h;
       var whole = body.querySelector('.lsall');

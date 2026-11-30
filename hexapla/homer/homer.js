@@ -213,8 +213,11 @@
         var greek = lines.map(function (ln) {
           return '<span class="gline"><span class="pr">' + esc(ln[0]) + '</span> ' + lineHtml(ln[1]) + '</span>';
         }).join('');
-        var vn = '<a class="vn" href="#' + esc(encodeURIComponent(refText(w, b, c[0]))) + '" aria-label="Study ' + esc(w.short + ' ' + b + '.' + c[0]) + '">' + esc(c[0]) + '</a> ';
-        var study = ' <button type="button" class="study" aria-expanded="false" aria-label="Study ' + esc(w.short + ' ' + b + '.' + c[0]) + '">Study</button>';
+        // numbered by its first Greek line (Murray's key 1.5 is lines 6-10: the row is 6), as a Bible verse by its number
+        v.dataset.l = c[1];
+        var span = c[1] === c[2] ? c[1] : c[1] + '–' + c[2];
+        var vn = '<a class="vn" href="#' + esc(encodeURIComponent(refText(w, b, c[1]))) + '" aria-label="Study ' + esc(w.short + ' ' + b + '.' + span) + '">' + esc(c[1]) + '</a> ';
+        var study = ' <button type="button" class="study" aria-expanded="false" aria-label="Study ' + esc(w.short + ' ' + b + '.' + span) + '">Study</button>';
         if (opt.en) {
           v.innerHTML = '<div class="pk">' + vn + '<span class="vt">' + esc(en[c[0]] || '') + '</span>' + study + '</div>'
             + '<div class="pc pc-g" lang="grc" data-name="Greek">' + greek + '</div>';
@@ -472,7 +475,7 @@
       e.preventDefault();
       var node = st.closest('.verse');
       openVerse(node);
-      history.replaceState(null, '', '#' + encodeURIComponent(refText(cur.w, cur.b, node.classList.contains('open') ? node.dataset.v : null)));
+      history.replaceState(null, '', '#' + encodeURIComponent(refText(cur.w, cur.b, node.classList.contains('open') ? node.dataset.l : null)));
     }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });

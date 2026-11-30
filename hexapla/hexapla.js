@@ -519,24 +519,29 @@
       body.scrollTop = 0;
     }).catch(function () { body.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
   }
-  /* Lewis and Short (make_lexica.py): {h headword, g grammar, d [[depth, text]], k key, more} */
+  function ipa(s) { return s ? ' <span class="ipa" title="IPA">/' + esc(s) + '/</span>' : ''; }
+  /* Lewis and Short (make_lexica.py), laid out as Strong's is: {h headword, pr pronunciation, ipa, g part of speech,
+     s short definition (w: from Whitaker's Words), f forms, e etymology, d [[depth, number, html]] the whole entry
+     from the Perseus edition, k key, more} */
   function latinEntry(n, e) {
-    var h = '<p class="num">' + n + ' · Lewis and Short</p><h2 lang="la">' + esc(e.h) + '</h2>'
-      + (e.g ? '<p class="tl">' + esc(e.g) + '</p>' : '');
-    var shown = 0;
-    h += '<div class="ls" lang="en">' + e.d.map(function (p) {
-      var hide = shown >= 8;
-      shown++;
-      return '<p class="d' + Math.min(p[0], 4) + (hide ? ' hid' : '') + '">' + esc(p[1]) + '</p>';
-    }).join('') + '</div>';
-    if (e.d.length > 8) h += '<button type="button" class="more lsall">The whole entry</button>';
-    if (e.more) h += '<p class="deriv">The entry is shortened here: <a href="https://logeion.uchicago.edu/' + encodeURIComponent(e.k) + '" target="_blank" rel="noopener">all of it at Logeion</a>.</p>';
+    var h = '<p class="num">' + n + '</p><h2 lang="la">' + esc(e.h) + '</h2>'
+      + '<p class="tl">' + (e.pr ? esc(e.pr) : '') + ipa(e.ipa) + '</p>';
+    if (e.g || e.f) h += '<p class="pos">' + esc(e.g || '') + (e.g && e.f ? ': ' : '') + (e.f ? '<span lang="la">' + esc(e.f) + '</span>' : '') + '</p>';
+    if (e.s) h += '<p>' + esc(e.s) + '</p>';
+    if (e.e) h += '<p class="deriv">' + esc(e.e) + '</p>';
+    if (e.d && e.d.length) {
+      h += '<details class="ls"><summary>The whole entry in Lewis and Short</summary><div lang="en">' + e.d.map(function (p) {
+        var html = p.length === 3 ? (p[1] ? '<b class="sn-n">' + esc(p[1]) + '.</b> ' : '') + p[2] : esc(p[1]);
+        return '<p class="d' + Math.min(p[0], 4) + '">' + html + '</p>';
+      }).join('') + (e.more ? '<p class="deriv">Shortened here: <a href="https://logeion.uchicago.edu/' + encodeURIComponent(e.k) + '" target="_blank" rel="noopener">all of it at Logeion</a>.</p>' : '') + '</div></details>';
+    }
     return h;
   }
-  /* SEDRA (make_lexica.py): {h headword, v vocalized, p romanized, g part of speech, r root, d glosses} */
+  /* SEDRA (make_lexica.py): {h headword, v vocalized, p romanized, ipa, g part of speech, r root, d glosses} */
   function syriacEntry(n, e) {
-    return '<p class="num">' + n + ' · SEDRA</p><h2 lang="syc" dir="rtl">' + esc(e.v || e.h) + '</h2>'
-      + '<p class="tl">' + (e.p ? '<i>' + esc(e.p) + '</i>' : '') + (e.g ? (e.p ? ', ' : '') + esc(e.g) : '') + '</p>'
+    return '<p class="num">' + n + '</p><h2 lang="syc" dir="rtl">' + esc(e.v || e.h) + '</h2>'
+      + '<p class="tl">' + (e.p ? '<i>' + esc(e.p) + '</i>' : '') + ipa(e.ipa) + '</p>'
+      + (e.g ? '<p class="pos">' + esc(e.g) + '</p>' : '')
       + (e.d.length ? '<p>' + esc(e.d.join('; ')) + '</p>' : '<p class="none">No English gloss in SEDRA.</p>')
       + (e.r ? '<p class="deriv">Root <span lang="syc" dir="rtl">' + esc(e.r) + '</span></p>' : '');
   }
@@ -555,23 +560,18 @@
       else {
         var heb = kind === 'H';
         h = '<p class="num">' + n + '</p><h2 lang="' + (heb ? 'he' : 'grc') + '"' + (heb ? ' dir="rtl"' : '') + '>' + esc(e[0]) + '</h2>'
-          + '<p class="tl"><i>' + esc(e[1]) + '</i>' + (e[2] ? ', ' + esc(e[2]) : '') + '</p>';
+          + '<p class="tl"><i>' + esc(e[1]) + '</i>' + (e[2] ? ', ' + esc(e[2]) : '') + ipa(e[6]) + '</p>';
         if (e[4]) h += '<p>' + link(e[4]) + '</p>';
         if (e[5]) h += '<p class="deriv">' + link(e[5]) + '</p>';
         if (e[3]) h += '<p class="kjv"><span>In the KJV</span> ' + link(e[3]) + '</p>';
       }
       h += '<h3>' + (count ? count + (count === 1 ? ' verse' : ' verses') + (col ? ' in the ' + (col === 'l' ? 'Vulgate' : 'Peshitta') : '') : 'No verses in the interlinear') + '</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>';
       h += '<p class="src">' + (kind === 'L'
-        ? 'Lewis and Short, <i>A Latin Dictionary</i> (1879), the Perseus Digital Library’s edition (CC BY-SA). Each word’s dictionary form from Collatinus (Ouvrard and Verkerk) and, in the New Testament, the PROIEL treebank (CC BY-NC-SA); a guess where a spelling could be two words.'
+        ? 'Lewis and Short, <i>A Latin Dictionary</i> (1879), the Perseus Digital Library’s edition (CC BY-SA)' + (e.w ? '; the short definition from Whitaker’s Words, where Lewis and Short explains the word only in grammar' : '') + '. The pronunciation is the Church’s, with the vowel lengths Lewis and Short marks. Each word’s dictionary form from Collatinus (Ouvrard and Verkerk) and, in the New Testament, the PROIEL treebank (CC BY-NC-SA); a guess where a spelling could be two words.'
         : kind === 'S'
         ? 'SEDRA, Beth Mardutho: The Syriac Institute (CC BY-NC 4.0). Each word’s headword from SEDRA’s word list and the ETCBC’s tagged Syriac New Testament; Old Testament words are matched by spelling, so a few may be wrong. The pronunciation is read from SEDRA’s vowel points (East Syriac: ā where the West says o); b, g, d, k, p, t are shown soft (v, gh, dh, kh, f, th) only where the points mark them so.'
-        : 'Strong’s Exhaustive Concordance (1890), from the Open Scriptures edition.') + '</p>';
+        : 'Strong’s Exhaustive Concordance (1890), from the Open Scriptures edition. The IPA is ' + (kind === 'G' ? 'the Erasmian pronunciation, from the Greek' : 'the Tiberian vowels the transliteration spells, stressed where Strong’s pronunciation puts it') + '.') + '</p>';
       body.innerHTML = h;
-      var whole = body.querySelector('.lsall');
-      if (whole) whole.addEventListener('click', function () {
-        body.querySelectorAll('.ls .hid').forEach(function (p) { p.classList.remove('hid'); });
-        whole.remove();
-      });
       body.scrollTop = 0;
       var ol = body.querySelector('.conc'), btn = body.querySelector('.more'), shown = 0;
       function more() {

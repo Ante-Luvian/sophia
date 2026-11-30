@@ -194,6 +194,13 @@ body.sheet-drag { cursor: ew-resize; user-select: none; }
 .sheet h2[lang=syc] { text-align: left; }
 .sheet .pv[lang=syc] { display: block; text-align: right; font-size: 1.05rem; line-height: 1.7; }
 /* Lewis and Short: the senses, indented as the dictionary nests them */
+.sheet .ipa { font-family: "Gentium Plus", "Charis SIL", "Doulos SIL", "EB Garamond", "Segoe UI", "Noto Serif", serif; font-style: normal; white-space: nowrap; }
+.sheet .pos { margin: -.5rem 0 .8rem; font-size: .9rem; font-style: italic; }
+.sheet .pos [lang=la] { font-style: normal; }
+.sheet details.ls { margin: .6rem 0 1rem; }
+.sheet details.ls summary { cursor: pointer; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--red); margin-bottom: .5rem; }
+.sheet .ls .bb { font-size: .85em; color: var(--muted); }
+.sheet .ls .sn-n { font-weight: 400; color: var(--red); }
 .sheet .ls p { margin: 0 0 .45rem; font-size: .9rem; }
 .sheet .ls .d1 { margin-left: 1rem; } .sheet .ls .d2 { margin-left: 2rem; } .sheet .ls .d3, .sheet .ls .d4 { margin-left: 3rem; }
 .sheet .ls .hid { display: none; }

@@ -1,0 +1,49 @@
+/* sophia.antepub.org/hexapla/homer/ (homer.js), on top of hexapla.css. Colours only from sophia.css's variables. */
+body.homer main.hexapla { max-width: min(96vw, 84rem); }
+body.homer .sbar { max-width: var(--measure); margin-left: auto; margin-right: auto; }
+.chead .gn { color: var(--muted); margin-left: .3em; }
+
+.lines .phead { display: grid; grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); gap: 0 2rem; position: sticky; top: 0; z-index: 2;
+  background: var(--paper); border-bottom: 1px solid var(--red); padding: .4rem 0; margin-bottom: .6rem; }
+.lines .phead span { font-size: .74rem; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+.chunk { padding: .35rem 0; }
+.withen .chunk { display: grid; grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); gap: 0 2rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); }
+.lines:not(.withen) { max-width: var(--measure); margin: 0 auto; }
+.lines:not(.withen) .chunk { padding: 0; }
+.chunk .en { line-height: 1.55; color: var(--soft); padding-top: .1rem; }
+
+/* a line of verse: its number in the margin (every fifth shown in red), the Greek */
+.ln { position: relative; padding-left: 2.6rem; line-height: 1.65; }
+.ln .vt { font-family: "EB Garamond", "Gentium Plus", "Times New Roman", serif; font-size: 1.08rem; }
+.ln .vn { position: absolute; left: 0; top: .3em; width: 2.1rem; text-align: right; color: var(--faint); text-decoration: none;
+  font-size: .72rem; line-height: 1; font-variant-numeric: lining-nums; }
+.ln .vn.five { color: var(--red); }
+.ln.hasn .vn { text-decoration: underline dotted; text-underline-offset: .2em; }
+.ln .vn:hover, .ln.open .vn { color: var(--red); text-decoration: underline; }
+.ln.open .vt { background: color-mix(in srgb, var(--red) 7%, transparent); }
+
+/* the study panel, the width of the page under its row */
+.lines > .tools { margin: .2rem 0 1rem; }
+.tools .tl-h { font-size: .76rem; letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+.il .w { min-width: 3.2rem; }
+.il .o.tag { font-size: 1.25rem; border-bottom: 1px dotted var(--leader); }
+.il .tr { font-style: normal; font-family: "EB Garamond", "Gentium Plus", serif; font-size: .82rem; }
+.il .gl { max-width: 9rem; }
+.il .ps { font-size: .7rem; font-style: italic; color: var(--faint); max-width: 8rem; }
+.cbody [lang=grc], .sheet .hx [lang=grc] { font-family: "EB Garamond", "Gentium Plus", "Times New Roman", serif; }
+.cbody b[lang=grc] { font-variant: normal; letter-spacing: 0; }
+.cbody a.ref, .sheet .hx a.ref { white-space: normal; }
+
+/* the sidebar's entries */
+.sheet .num [lang=grc] { letter-spacing: 0; font-size: 1.1rem; }
+.sheet .hx p { margin: 0 0 .45rem; font-size: .9rem; }
+.sheet .hx .d { margin-left: 1rem; }
+.sheet .hx hr { border: 0; border-top: 1px solid var(--rule); margin: .8rem 0; }
+.sheet .pv[lang=grc] { font-family: "EB Garamond", "Gentium Plus", serif; }
+
+@media (max-width: 56rem) {
+  .lines .phead { display: none; }
+  .withen .chunk { display: block; }
+  .chunk .en { margin: .3rem 0 .2rem 2.6rem; font-size: .92rem; }
+}

@@ -406,6 +406,7 @@
       var h = '';
       if (form) h += '<p class="num"><span lang="grc">' + esc(form) + '</span>' + (tag ? ' · ' + esc(parseLong(tag)) : '') + '</p>';
       h += '<h2 lang="grc">' + esc(e.h || '') + '</h2>';
+      if (e.h) h += '<p class="tl"><i>' + esc(translit(e.h)) + '</i>' + (e.ipa ? ' <span class="ipa" title="IPA, the restored classical pronunciation with its pitch accent">/' + esc(e.ipa) + '/</span>' : '') + '</p>';
       if (e.s) h += '<p>' + esc(e.s) + '</p>';
       else h += '<p class="none">' + (/^[Α-ΩἈ-Ὧ]/.test(e.h || '') ? 'A name. ' : '') + 'None of the dictionaries here has this word.</p>';
       if (e.c) h += '<details class="ls" open><summary>Cunliffe, A Lexicon of the Homeric Dialect</summary><div class="hx">' + e.c + '</div></details>';
@@ -413,7 +414,7 @@
       h += '<p class="deriv"><a href="https://logeion.uchicago.edu/' + encodeURIComponent(e.h || form) + '" target="_blank" rel="noopener">Liddell and Scott, and more, at Logeion</a></p>';
       var count = refs.length / 3;
       h += '<h3>' + count + (count === 1 ? ' line' : ' lines') + ' in Homer</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>';
-      h += '<p class="src">Cunliffe (1924), Middle Liddell (1889) and Autenrieth (1895, in part), the Perseus Digital Library’s editions (CC BY-SA). The dictionary form and parsing from the Ancient Greek Dependency Treebank.</p>';
+      h += '<p class="src">Cunliffe (1924), Middle Liddell (1889) and Autenrieth (1895, in part), the Perseus Digital Library’s editions (CC BY-SA). The dictionary form and parsing from the Ancient Greek Dependency Treebank. The IPA is the classical pronunciation, from Wiktionary.</p>';
       body.innerHTML = h;
       body.scrollTop = 0;
       var ol = body.querySelector('.conc'), btn = body.querySelector('.more'), shown = 0;

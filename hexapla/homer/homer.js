@@ -330,7 +330,7 @@
             + '</span>';
         });
       });
-      h += '</div><p class="src">' + (murray ? 'Glosses from Murray’s translation.' : 'Glosses from Cunliffe’s Homeric lexicon.')
+      h += '</div><p class="src">' + (murray ? 'Glosses keyed to Murray’s translation.' : 'Glosses from Cunliffe’s Homeric lexicon.')
         + ' Tap a red word for its dictionary entry.</p>';
       pane.innerHTML = h;
       // the commentators' notes, as the Bible's NET notes: on each line of the passage, under the words

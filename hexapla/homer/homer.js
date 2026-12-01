@@ -394,12 +394,9 @@
       });
     });
     list.sort(byGreek);
-    var name = cur.w.name;
     return '<h3 class="psec">Vocabulary</h3>'
       + (list.length ? '<div class="voc">' + list.map(function (x) { return vocEntry(x.id, x.e, x.e.n[wi]); }).join('') + '</div>'
-        : '<p class="src">Every word here is a common one.</p>')
-      + '<p class="src">The words used fewer than ' + opt.core + ' times in the ' + esc(name) + ', with how often. '
-      + '<button type="button" class="corelist">The common words</button></p>';
+        : '<p class="src">Every word here is a common one.</p>');
   }
   /* the core list in the sidebar: the words used opt.core or more times, alphabetical, to learn before reading */
   function coreList(push) {

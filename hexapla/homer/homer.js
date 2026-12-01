@@ -232,7 +232,8 @@
   }
   function route() {
     var h = decodeURIComponent(location.hash.slice(1));
-    var r = (h && parseRef(h)) || { w: WORKS[0], b: 1, l: null };
+    // (with nothing asked for, the collection's chief work: Virgil's Aeneid, though the Eclogues come first in the list)
+    var r = (h && parseRef(h)) || { w: (COL === 'virgil' && BY.aeneid) || WORKS[0], b: 1, l: null };
     var b = Math.min(Math.max(r.b, 1), partCount(r.w));
     var same = cur.w === r.w && cur.b === b;
     cur.w = r.w; cur.b = b;

@@ -30,28 +30,44 @@
 
   var WORKS = [], BY = {};
   var cur = { w: null, b: 1, data: null };
-  // wbw, voc, notes: what the study panel shows; core: how often a word is used in the poem to count as common (left out
-  // of the vocabulary, and of the word by word with rare), as the core list at the front of Steadman's commentaries
-  var DEF = { en: true, tagged: true, all: true, size: 'm', wbw: true, voc: false, notes: true, core: 50, rare: false };
+  /* the reading options, as every Hexapla reader of an ancient text has them: a few modes, each a set of the options,
+     and the options themselves under Reading options. en: the translation beside the original; wbw, voc, notes: what is
+     under every passage (the interlinear, the vocabulary of the less common words, the commentaries' notes); marks: the
+     words a commentator discusses marked in the text; cases: nouns and adjectives coloured by case; core: how often a word
+     is used in the work to count as common (left out of the vocabulary, as the core list at the front of Steadman's
+     commentaries); size: the text size, the Bible's too */
+  var MODES = [
+    ['read', 'Read', { en: false, wbw: false, voc: false, notes: false, marks: false }],
+    ['learn', 'Learn', { en: false, wbw: false, voc: true, notes: false, marks: true }],
+    ['study', 'Study', { en: true, wbw: true, voc: true, notes: true, marks: true }],
+    ['translation', 'Translation', { en: true, wbw: false, voc: false, notes: false, marks: false }]
+  ];
+  var DEF = { en: false, wbw: false, voc: true, notes: false, marks: true, cases: false, core: 50, size: 'm' };
   var opt = {};
   function setOpts(o) { for (var k in DEF) opt[k] = (o && k in o) ? o[k] : DEF[k]; }
-  // the options every Hexapla reader has (every study panel open, tappable words, text size) are the Bible's too,
-  // kept with its own (hexapla-opts); Murray beside the Greek is Homer's alone
-  var SHARED = ['all', 'tagged', 'size'];
+  function modeOf() {
+    for (var i = 0; i < MODES.length; i++) {
+      var m = MODES[i][2], same = true;
+      for (var k in m) if (!!opt[k] !== m[k]) same = false;
+      if (same) return MODES[i][0];
+    }
+    return null;
+  }
+  var SHARED = ['size'];
   function stored(key) { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { return {}; } }
   (function () {
     var o = stored('homer-opts'), h = stored('hexapla-opts');
-    delete o.all;                            // (every panel open is the default; only the Bible's newer options can turn it off)
-    if (!(h.v >= 2)) delete h.all;
+    if (o.v !== 3) o = {};                   // (the options before the modes: start again from Learn)
     SHARED.forEach(function (k) { if (k in h) o[k] = h[k]; });
     setOpts(o);
   })();
   function saveOpts() {
     try {
-      localStorage.setItem('homer-opts', JSON.stringify(opt));
+      var o = { v: 3 };
+      for (var k in opt) o[k] = opt[k];
+      localStorage.setItem('homer-opts', JSON.stringify(o));
       var h = stored('hexapla-opts');
       SHARED.forEach(function (k) { h[k] = opt[k]; });
-      h.v = 2;
       localStorage.setItem('hexapla-opts', JSON.stringify(h));
     } catch (e) {}
   }
@@ -154,27 +170,55 @@
       var k = r.l != null && cur.data ? chunkOf(cur.data, r.l) : null;
       if (k != null) {
         var n = document.querySelector('.verse[data-v="' + k + '"]');
-        if (n) { openVerse(n, true); n.scrollIntoView({ block: 'center' }); }
+        if (n) { showPanel(n, true); n.scrollIntoView({ block: 'center' }); }
       } else if (!same) {
         window.scrollTo(0, $('homer').offsetTop - 16);
       }
     });
   }
   function syncOpts() {
-    var box = $('opts');
-    box.querySelectorAll('[data-o]').forEach(function (i) { i.checked = !!opt[i.dataset.o]; });
-    box.querySelectorAll('[data-size]').forEach(function (i) { i.checked = opt.size === i.value; });
-    var cs = box.querySelector('[data-core]');
+    [$('opts'), $('rbar')].forEach(function (box) {
+      box.querySelectorAll('[data-o]').forEach(function (i) { i.checked = !!opt[i.dataset.o]; });
+    });
+    $('opts').querySelectorAll('[data-size]').forEach(function (i) { i.checked = opt.size === i.value; });
+    var cs = $('opts').querySelector('[data-core]');
     if (cs) cs.value = String(opt.core);
+    var m = modeOf();
+    $('rbar').querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
+  }
+  /* the bar stays at the top of the window, and the English and Greek heads under it */
+  function barHeight() {
+    var h = $('rbar').offsetHeight;
+    document.documentElement.style.setProperty('--rbar-h', h + 'px');
+    document.documentElement.style.setProperty('--rbar-hz', (h / (SIZES[opt.size] || 1)) + 'px');
   }
 
-  function lineHtml(cells) {
-    return cells.map(function (c) {
+  // a case's class, for the colours by case (nominative ... vocative)
+  var CASE = { n: 'cn', g: 'cg', d: 'cd', a: 'ca', v: 'cv' };
+  function lineHtml(ln, cells, marks) {
+    var noted = {};
+    (marks || []).forEach(function (m) { noted[m[0]] = 1; });
+    return cells.map(function (c, x) {
       var t = esc(c[0]);
-      if (!opt.tagged || c[1] == null) return t;
+      if (c[1] == null) return t;
       var m = t.match(/^([(\[«‘“]*)(.*?)([)\],.;:·!?»’”]*)$/);
-      return m[1] + '<button type="button" class="tag" data-w="' + c[1] + '" data-p="' + esc(c[2] || '') + '">' + m[2] + '</button>' + m[3];
+      var cls = 'tag' + (opt.cases && c[2] && CASE[c[2][7]] && /[nap]/.test(c[2][0]) ? ' ' + CASE[c[2][7]] : '') + (opt.marks && noted[x] ? ' nm' : '');
+      return m[1] + '<button type="button" class="' + cls + '" data-i="' + c[1] + '" data-k="' + (c[4] || 0) + '" data-l="' + esc(ln) + '" data-x="' + x + '">' + m[2] + '</button>' + m[3];
     }).join(' ');
+  }
+  /* the book's words by their number, for the sentence's links: idx[k] = {c: cell, l: line, x: place}; deps[k]: the words
+     that depend on k; grp[g]: the words a καί joins, and the καί */
+  function indexBook(d) {
+    var idx = {}, deps = {}, grp = {};
+    d.g.forEach(function (ln) {
+      ln[1].forEach(function (c, x) {
+        if (!c[4]) return;
+        idx[c[4]] = { c: c, l: ln[0], x: x };
+        if (c[5]) (deps[c[5]] = deps[c[5]] || []).push(c[4]);
+        if (c[7]) (grp[c[7]] = grp[c[7]] || []).push(c[4]);
+      });
+    });
+    cur.idx = idx; cur.deps = deps; cur.grp = grp;
   }
   /* the rows, as the Bible's verses: Murray marks his English at every fifth Greek line, and each of his chunks (1.1 is
      lines 1-5, 1.5 is 6-10, ...) is a row, his English first and the Greek lines it translates beside it (make_homer.py) */
@@ -195,15 +239,25 @@
   function render() {
     var w = cur.w, b = cur.b, box = $('chapter');
     box.innerHTML = '<p class="wait">Loading…</p>';
+    closePop();
     syncOpts();
     return get(w.slug + '/' + b + '.json').then(function (d) {
       cur.data = d;
+      indexBook(d);
       var en = {};
       d.e.forEach(function (e) { en[e[0]] = e[1]; });
       box.innerHTML = '';
+      var place = !location.hash && stored('homer-place');
+      if (place && BY[place.w] && !(place.w === w.slug && place.b === b && (!place.l || place.l === (d.g[0] && d.g[0][0])))) {
+        var pw = BY[place.w];
+        box.appendChild(el('p', 'resume', 'Continue where you left off: <a href="#' + esc(encodeURIComponent(refText(pw, place.b, place.l))) + '">'
+          + esc(pw.name + ' ' + place.b + (place.l ? '.' + place.l : '')) + '</a>'));
+      }
       var head = el('div', 'chead');
       head.innerHTML = '<p class="work">Homer <span>' + esc(w.name) + '</span></p><h1>Book <span>' + b + '</span></h1>';
       box.appendChild(head);
+      if (opt.cases) box.appendChild(el('p', 'caselegend', 'Colours by case: <span class="cn">nominative</span> · <span class="cg">genitive</span> · '
+        + '<span class="cd">dative</span> · <span class="ca">accusative</span> · <span class="cv">vocative</span>'));
       var body = el('div', 'verses' + (opt.en ? ' par' : ''));
       document.body.classList.toggle('side', !!opt.en);
       if (opt.en) {
@@ -215,7 +269,10 @@
         v.dataset.v = c[0];
         var lines = chunkLines(d, c);
         var greek = lines.map(function (ln) {
-          return '<span class="gline"><span class="pr">' + esc(ln[0]) + '</span> ' + lineHtml(ln[1]) + '</span>';
+          // a line the commentators note: its number opens their notes
+          var pr = opt.marks && d.n[ln[0]] ? '<button type="button" class="pr nl" data-nl="' + esc(ln[0]) + '" title="The notes on this line">' + esc(ln[0]) + '</button>'
+            : '<span class="pr">' + esc(ln[0]) + '</span>';
+          return '<span class="gline">' + pr + ' ' + lineHtml(ln[0], ln[1], d.m[ln[0]]) + '</span>';
         }).join('');
         // numbered by its first Greek line (Murray's key 1.5 is lines 6-10: the row is 6), as a Bible verse by its number
         v.dataset.l = c[1];
@@ -241,11 +298,21 @@
     });
   }
   function rerender() {
-    var open = document.querySelector('.verse.open');
-    var v = open && open.dataset.v;
+    // the passage at the top of the window stays there, and any opened in full stay open
+    var top = verseAtTop(), off = top ? top.getBoundingClientRect().top : 0;
+    var full = [].map.call(document.querySelectorAll('.verse.open'), function (n) { return n.dataset.v; });
+    var v = top && top.dataset.v;
     return render().then(function () {
-      if (v) { var n = document.querySelector('.verse[data-v="' + v + '"]'); if (n) { openVerse(n, true); n.scrollIntoView({ block: 'nearest' }); } }
+      full.forEach(function (k) { var n = document.querySelector('.verse[data-v="' + k + '"]'); if (n) showPanel(n, true); });
+      var n = v && document.querySelector('.verse[data-v="' + v + '"]');
+      if (n) window.scrollBy(0, n.getBoundingClientRect().top - off);
     });
+  }
+  function verseAtTop() {
+    var y = ($('rbar') ? $('rbar').getBoundingClientRect().bottom : 0) + 12;
+    var vs = document.querySelectorAll('#chapter .verse');
+    for (var i = 0; i < vs.length; i++) if (vs[i].getBoundingClientRect().bottom > y) return vs[i];
+    return null;
   }
   function nav() {
     var w = cur.w, b = cur.b, i = WORKS.indexOf(w), n = el('nav', 'cnav');
@@ -287,31 +354,33 @@
     return out;
   }
   var commPick = null;      // the commentator last chosen: shown first on the next passage too, where he comments
-  function openVerse(node, keep) {
-    var open = document.querySelector('.verse.open');
-    function shut(n) {
-      n.classList.remove('open');
-      var o = n.querySelector('.tools'); if (o) o.remove();
-      var s = n.querySelector('.study'); if (s) { s.setAttribute('aria-expanded', 'false'); s.textContent = 'Study'; }
-    }
-    if (open && open !== node && !opt.all) shut(open);
-    if (node.classList.contains('open')) { if (!keep) shut(node); return; }
-    node.classList.add('open');
+  function autoParts() { return { wbw: opt.wbw, voc: opt.voc, notes: opt.notes }; }
+  function anyPart(p) { return p.wbw || p.voc || p.notes; }
+  /* a passage's panel beneath it, as the Bible's verse: full (its Study button: the interlinear, the vocabulary and the
+     notes), or what the options put under every passage (false), or none (null) */
+  function showPanel(node, full) {
+    var old = node.querySelector('.tools');
+    if (old) old.remove();
+    node.classList.remove('open', 'auto');
+    var parts = full ? { wbw: true, voc: true, notes: true } : autoParts();
     var sb = node.querySelector('.study');
-    if (sb) { sb.setAttribute('aria-expanded', 'true'); sb.textContent = 'Close'; }
+    if (sb) { sb.setAttribute('aria-expanded', String(!!full)); sb.textContent = full ? 'Close' : 'Study'; }
+    if (full === null || !anyPart(parts)) return;
+    node.classList.add(full ? 'open' : 'auto');
     var w = cur.w, b = cur.b, d = cur.data, k = node.dataset.v;
     var c = d.c.filter(function (x) { return x[0] === k; })[0];
     var lines = chunkLines(d, c);
-    var tools = el('div', 'tools'), tabs = el('div', 'tabs'), pane = el('div', 'pane');
-    tabs.setAttribute('role', 'tablist');
-    var tab = el('button', null, 'Greek &amp; notes');
-    tab.type = 'button'; tab.setAttribute('role', 'tab'); tab.setAttribute('aria-selected', 'true');
-    tabs.appendChild(tab);
-    var close = el('button', 'close', '×');
-    close.type = 'button'; close.setAttribute('aria-label', 'Close');
-    close.addEventListener('click', function (e) { e.stopPropagation(); openVerse(node); history.replaceState(null, '', '#' + encodeURIComponent(refText(w, b))); });
-    tabs.appendChild(close);
-    tools.appendChild(tabs); tools.appendChild(pane);
+    var tools = el('div', 'tools'), pane = el('div', 'pane');
+    if (full) {
+      var tabs = el('div', 'tabs');
+      tabs.appendChild(el('span', 'tname', 'Study ' + esc(w.short + ' ' + b + '.' + (c[1] === c[2] ? c[1] : c[1] + '–' + c[2]))));
+      var close = el('button', 'close', '×');
+      close.type = 'button'; close.setAttribute('aria-label', 'Close');
+      close.addEventListener('click', function (e) { e.stopPropagation(); toggleFull(node); });
+      tabs.appendChild(close);
+      tools.appendChild(tabs);
+    }
+    tools.appendChild(pane);
     node.appendChild(tools);
     pane.innerHTML = '<p class="wait">Loading…</p>';
     var ids = [];
@@ -321,15 +390,11 @@
       var common = function (e) { return e && e.n && e.n[wi] >= opt.core; };
       var murray = false;
       var h = '';
-      if (opt.wbw) h += '<div class="il">';
-      if (opt.wbw) lines.forEach(function (ln) {
+      if (parts.wbw) h += '<div class="il">';
+      if (parts.wbw) lines.forEach(function (ln) {
         ln[1].forEach(function (x) {
           var e = x[1] != null ? L[x[1]] : null;
           var word = x[0].replace(/^[(\[«‘“]+|[,.;:·!?»’”)\]]+$/g, '');
-          if (opt.rare && common(e)) {      // a common word, left bare: the reader is expected to know it
-            h += '<span class="w cmn"><span class="o" lang="grc">' + esc(word) + '</span></span>';
-            return;
-          }
           var gl = x[3];
           if (gl != null) murray = true;
           if (gl === '-') gl = '';
@@ -341,20 +406,19 @@
             + '</span>';
         });
       });
-      if (opt.wbw) h += '</div><p class="src">' + (murray ? 'Glosses keyed to Murray’s translation.' : 'Glosses from Cunliffe’s Homeric lexicon.')
+      if (parts.wbw) h += '</div><p class="src">' + (murray ? 'Glosses keyed to Murray’s translation.' : 'Glosses from Cunliffe’s Homeric lexicon.')
         + ' Tap a red word for its dictionary entry.</p>';
-      if (opt.voc) h += vocab(lines, L, wi, common);
-      if (!opt.wbw && !opt.voc && !opt.notes) h += '<p class="src">Choose what the study panel shows under Reading options.</p>';
+      if (parts.voc) h += vocab(lines, L, wi, common);
       pane.innerHTML = h;
-      if (!opt.notes) return;
+      if (!parts.notes) return;
       // the commentators' notes, as the Bible's NET notes: on each line of the passage, under the words
       var byComm = {};
       lines.forEach(function (ln) {
-        (d.n[ln[0]] || []).forEach(function (x) { (byComm[x[0]] = byComm[x[0]] || []).push([ln[0], x[1]]); });
+        (d.n[ln[0]] || []).forEach(function (x) { (byComm[x[0]] = byComm[x[0]] || []).push([ln[0], paras(x[1])]); });
       });
       var cs = Object.keys(byComm).map(Number).sort(function (a, z) { return a - z; });
-      if (!cs.length) return;
-      pane.appendChild(el('h3', 'psec', 'Commentary'));
+      if (!cs.length) { if (!h) { tools.remove(); node.classList.remove('auto'); } return; }
+      if (h) pane.appendChild(el('h3', 'psec', 'Commentary'));
       var pick = el('div', 'cpick'), cbody = el('div', 'cbody');
       var start = Math.max(0, cs.map(function (i) { return w.comm[i][0]; }).indexOf(commPick));
       cs.forEach(function (ci, i) {
@@ -398,19 +462,138 @@
       + (list.length ? '<div class="voc">' + list.map(function (x) { return vocEntry(x.id, x.e, x.e.n[wi]); }).join('') + '</div>'
         : '<p class="src">Every word here is a common one.</p>');
   }
-  /* the core list in the sidebar: the words used opt.core or more times, alphabetical, to learn before reading */
-  function coreList(push) {
-    var w = cur.w, body = openSheet(['core'], push);
-    get(w.slug + '/core.json').then(function (c) {
-      var list = c.filter(function (x) { return x[4] >= opt.core; })
-        .map(function (x) { return { id: x[0], h: x[1], e: { h: x[1], g: x[2], v: x[3] }, n: x[4] }; }).sort(byGreek);
-      body.innerHTML = '<h2>The ' + esc(w.name) + '’s common words</h2>'
-        + '<p>The ' + list.length + ' words used ' + opt.core + ' or more times in the poem, with how often. '
-        + 'Learn them first: the vocabulary under each passage leaves them out.</p>'
-        + '<div class="voc core">' + list.map(function (x) { return vocEntry(x.id, x.e, x.n); }).join('') + '</div>'
-        + '<p class="src">Counted from the Ancient Greek Dependency Treebank. Meanings from Autenrieth, Cunliffe and Middle Liddell.</p>';
-      body.scrollTop = 0;
-    }).catch(function () { body.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
+  function paras(ps) { return ps.map(function (p) { return '<p>' + p + '</p>'; }).join(''); }
+  function toggleFull(node) {
+    showPanel(node, node.classList.contains('open') ? false : true);
+    history.replaceState(null, '', '#' + encodeURIComponent(refText(cur.w, cur.b, node.classList.contains('open') ? node.dataset.l : null)));
+  }
+
+  // ── a word tapped: what it means, its parsing, and where it stands in its sentence ──
+  /* the treebank's relations, as a reader would say them; the word they name is the one this word goes with */
+  var REL = {
+    SBJ: 'Subject of', OBJ: 'Object of', ATR: 'Goes with', ADV: 'Modifies', PNOM: 'Predicate with', OCOMP: 'Complement of the object of',
+    ATV: 'Goes with', AtvV: 'Goes with', AuxP: 'Preposition, with', AuxC: 'Conjunction: its clause goes with', AuxY: 'Particle, with',
+    AuxZ: 'Particle, with', AuxV: 'Goes with', ExD: 'Outside the clause, with'
+  };
+  function isCoord(c) { return /^(COORD|APOS)/.test(c[6] || ''); }
+  /* the words a word goes with: what it depends on, or, where it depends on a καί, each of the words the καί joins */
+  function governors(me) {
+    var h = me.c[5], g = h && cur.idx[h];
+    if (!g) return [];
+    if (isCoord(g.c)) return (cur.grp[g.c[7]] || []).filter(function (k) { return k !== h && !isCoord(cur.idx[k].c); });
+    return [h];
+  }
+  function dependents(me) {
+    var k = me.c[4], out = (cur.deps[k] || []).slice();
+    if (me.c[7] && !isCoord(me.c)) {      // one of the words a καί joins: what depends on the καί depends on it too
+      (cur.grp[me.c[7]] || []).forEach(function (j) {
+        if (isCoord(cur.idx[j].c)) (cur.deps[j] || []).forEach(function (x) { if (cur.idx[x].c[7] !== me.c[7]) out.push(x); });
+      });
+    }
+    return out;
+  }
+  function wordOf(k) { var i = cur.idx[k]; return i ? i.c[0].replace(/^[(\[«‘“]+|[,.;:·!?»’”)\]]+$/g, '') : ''; }
+  function tagsOf(k) { return document.querySelectorAll('#chapter .tag[data-k="' + k + '"]'); }
+  function hilite(btn) {
+    var me = cur.idx[+btn.dataset.k];
+    btn.classList.add('hi-me');
+    if (!me) return;
+    var mark = function (ks, cls) { ks.forEach(function (k) { tagsOf(k).forEach(function (t) { if (t !== btn) t.classList.add(cls); }); }); };
+    if (isCoord(me.c)) mark((cur.grp[me.c[7]] || []), 'hi-co');
+    else if (me.c[7]) mark((cur.grp[me.c[7]] || []).filter(function (k) { return !isCoord(cur.idx[k].c); }), 'hi-co');
+    mark(dependents(me), 'hi-dep');
+    mark(governors(me), 'hi-gov');
+  }
+  function unhilite() {
+    document.querySelectorAll('#chapter .hi-me, #chapter .hi-gov, #chapter .hi-dep, #chapter .hi-co').forEach(function (t) {
+      t.classList.remove('hi-me', 'hi-gov', 'hi-dep', 'hi-co');
+    });
+  }
+  function relLine(me) {
+    if (!me) return '';
+    var c = me.c, rel = (c[6] || '').replace('~', ''), gs = governors(me);
+    var names = function (ks) { return ks.map(function (k) { return '<b class="hg" lang="grc">' + esc(wordOf(k)) + '</b>'; }).join(', '); };
+    if (isCoord(c)) {
+      var joined = (cur.grp[c[7]] || []).filter(function (k) { return k !== c[4]; });
+      return joined.length ? (rel === 'APOS' ? 'Sets side by side ' : 'Joins ') + names(joined) : '';
+    }
+    if (rel === 'PRED') return 'The main verb' + (c[7] ? ', one of the verbs joined by ' + names((cur.grp[c[7]] || []).filter(function (k) { return isCoord(cur.idx[k].c); })) : '');
+    if (c[6] && c[6].slice(-1) === '~') return gs.length ? 'In apposition, with ' + names(gs) : 'In apposition';
+    if (rel === 'ExD' && c[2] && c[2][7] === 'v') return 'Addressed: the vocative';
+    var say = REL[rel];
+    if (!say || !gs.length) return '';
+    return say + ' ' + names(gs);
+  }
+  var pop = null, popFor = null;
+  function closePop() {
+    if (pop) pop.remove();
+    pop = null; popFor = null;
+    unhilite();
+  }
+  function placePop(btn) {
+    var r = btn.getBoundingClientRect(), pw = pop.offsetWidth;
+    var left = Math.min(Math.max(r.left + window.scrollX, window.scrollX + 8), window.scrollX + document.documentElement.clientWidth - pw - 8);
+    var top = r.bottom + window.scrollY + 6;
+    if (r.bottom + pop.offsetHeight + 12 > window.innerHeight && r.top - pop.offsetHeight - 6 > 0) top = r.top + window.scrollY - pop.offsetHeight - 6;
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  }
+  /* the first tap: a card under the word (its meaning, parsing, how often, its place in the sentence); the second tap on
+     the same word, or Full entry: the dictionary in the sidebar */
+  function wordPop(btn) {
+    var id = +btn.dataset.i, form = btn.textContent;
+    var me = cur.idx[+btn.dataset.k], tag = me ? me.c[2] : '';
+    if (popFor === btn) { closePop(); entry(id, form, tag); return; }
+    closePop();
+    popFor = btn;
+    hilite(btn);
+    pop = el('div', 'pop');
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', form);
+    pop.innerHTML = '<p class="wait">Loading…</p>';
+    document.body.appendChild(pop);
+    placePop(btn);
+    var w = cur.w, wi = WORKS.indexOf(w), line = btn.dataset.l, x = +btn.dataset.x;
+    lex(id).then(function (e) {
+      if (popFor !== btn) return;
+      e = e || {};
+      var h = '<div class="ph"><span class="pf" lang="grc">' + esc(form) + '</span>' + (tag ? ' <span class="pp">' + esc(parseLong(tag)) + '</span>' : '')
+        + '<button type="button" class="px" aria-label="Close">×</button></div>';
+      h += '<p class="pm"><b lang="grc">' + esc(e.h || form) + '</b>' + (e.g ? ', <span lang="grc">' + esc(e.g) + '</span>' : '')
+        + (e.v ? ': ' + esc(e.v) : /^[Α-ΩἈ-Ὧ]/.test(e.h || '') ? ': a name' : '') + '</p>';
+      var rl = relLine(me);
+      if (rl) h += '<p class="prel">' + rl + '</p>';
+      if (e.n) h += '<p class="pn">' + e.n[wi].toLocaleString('en') + (e.n[wi] === 1 ? ' time' : ' times') + ' in the ' + esc(w.name)
+        + (e.n[wi] >= opt.core ? ', one of its common words' : '') + '</p>';
+      var notes = ((cur.data.m || {})[line] || []).filter(function (m) { return m[0] === x; });
+      var by = [];
+      notes.forEach(function (m) { var nm = w.comm[m[1]][0]; if (by.indexOf(nm) < 0) by.push(nm); });
+      h += '<p class="pa"><button type="button" class="pfull" data-w="' + id + '" data-f="' + esc(form) + '" data-p="' + esc(tag || '') + '">Full entry</button>'
+        + (by.length ? ' <button type="button" class="pnote" data-nl="' + esc(line) + '" data-nx="' + x + '">Notes: ' + esc(by.join(', ')) + '</button>' : '') + '</p>';
+      pop.innerHTML = h;
+      placePop(btn);
+    }).catch(function () { if (pop) pop.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
+  }
+
+  /* the commentators' notes on a line in the sidebar: all of them, or those on one of its words */
+  function noteSheet(line, x, push) {
+    var w = cur.w, b = cur.b, d = cur.data, body = openSheet(['notes', line, x], push);
+    var all = d.n[line] || [], want = null;
+    if (x != null) {
+      want = {};
+      ((d.m || {})[line] || []).forEach(function (m) { if (m[0] === x) want[m[1] + ':' + m[2]] = 1; });
+    }
+    var cells = (d.g.filter(function (g) { return g[0] === line; })[0] || [null, []])[1];
+    var h = '<p class="num">' + esc(w.short + ' ' + b + '.' + line) + (x != null && cells[x] ? ' · <span lang="grc">' + esc(cells[x][0]) + '</span>' : '') + '</p>'
+      + '<h2>' + (x != null ? 'The notes on this word' : 'The notes on this line') + '</h2>'
+      + '<p class="pv" lang="grc">' + cells.map(function (c, i) { return i === x ? '<b>' + esc(c[0]) + '</b>' : esc(c[0]); }).join(' ') + '</p>';
+    all.forEach(function (n) {
+      var ps = n[1].filter(function (p, pi) { return !want || want[n[0] + ':' + pi]; });
+      if (!ps.length) return;
+      h += '<h3>' + esc(w.comm[n[0]][0]) + '</h3><div class="cbody">' + paras(ps) + '</div><p class="src">' + esc(w.comm[n[0]][1]) + '.</p>';
+    });
+    if (x != null) h += '<p><button type="button" class="more" data-nl="' + esc(line) + '">All the notes on line ' + esc(line) + '</button></p>';
+    body.innerHTML = h;
+    body.scrollTop = 0;
   }
   /* a word's gloss where Murray's word by word isn't to hand (the Odyssey): the dictionary's first sense, its first words,
      as short as the Bible's glosses */
@@ -422,18 +605,32 @@
     return /^[Α-ΩἈ-Ὧ]/.test(head || '') ? g : g.charAt(0).toLowerCase() + g.slice(1);
   }
 
-  /* every passage's panel open (the Bible's option, shared): each opens as it nears the screen */
+  /* what the options put under every passage: each passage's as it nears the screen */
   var watcher = null;
   function openAll(body) {
     if (watcher) { watcher.disconnect(); watcher = null; }
-    if (!opt.all) return;
+    if (!anyPart(autoParts())) return;
     var verses = body.querySelectorAll('.verse');
-    if (!('IntersectionObserver' in window)) { verses.forEach(function (n) { openVerse(n, true); }); return; }
+    var one = function (n) { if (!n.classList.contains('open')) showPanel(n, false); };
+    if (!('IntersectionObserver' in window)) { verses.forEach(one); return; }
     watcher = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { watcher.unobserve(e.target); openVerse(e.target, true); } });
+      es.forEach(function (e) { if (e.isIntersecting) { watcher.unobserve(e.target); one(e.target); } });
     }, { rootMargin: '900px 0px' });
     verses.forEach(function (n) { watcher.observe(n); });
   }
+
+  /* where the reader is, kept in the browser for the Continue link: saved only once the reader has scrolled */
+  var moved = false, placeT = null;
+  ['wheel', 'touchmove', 'keydown'].forEach(function (ev) { window.addEventListener(ev, function () { moved = true; }, { passive: true }); });
+  window.addEventListener('scroll', function () {
+    if (!moved || placeT) return;
+    placeT = setTimeout(function () {
+      placeT = null;
+      var v = verseAtTop();
+      if (!v || !cur.w) return;
+      try { localStorage.setItem('homer-place', JSON.stringify({ w: cur.w.slug, b: cur.b, l: v.dataset.l })); } catch (e) {}
+    }, 600);
+  }, { passive: true });
 
   // ── the sidebar: a word's entry, with Back ────────────────────────────────
   var stack = [];
@@ -517,20 +714,28 @@
 
   // ── wiring ────────────────────────────────────────────────────────────────
   document.addEventListener('click', function (e) {
+    var g = e.target.closest('#chapter .tag[data-i]');
+    if (g) { e.preventDefault(); wordPop(g); return; }
+    if (pop && e.target.closest('.pop .px')) { closePop(); return; }
+    var nl = e.target.closest('[data-nl]');
+    if (nl) { e.preventDefault(); closePop(); noteSheet(nl.dataset.nl, nl.dataset.nx != null ? +nl.dataset.nx : null); return; }
     var t = e.target.closest('[data-w]');
-    if (t) { e.preventDefault(); entry(+t.dataset.w, t.dataset.f || t.textContent, t.dataset.p); return; }
-    if (e.target.closest('button.corelist')) { coreList(); return; }
+    if (t) { e.preventDefault(); closePop(); entry(+t.dataset.w, t.dataset.f || t.textContent, t.dataset.p); return; }
+    if (pop && !pop.contains(e.target)) closePop();
     var r = e.target.closest('a.ref, .cnav a');
     if (r && $('sheet').contains(r)) closeSheet();
     var st = e.target.closest('button.study, a.vn');
     if (st && !$('sheet').contains(st)) {
       e.preventDefault();
-      var node = st.closest('.verse');
-      openVerse(node);
-      history.replaceState(null, '', '#' + encodeURIComponent(refText(cur.w, cur.b, node.classList.contains('open') ? node.dataset.l : null)));
+      toggleFull(st.closest('.verse'));
     }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (pop) closePop();
+    else if (!$('sheet').hidden) closeSheet();
+  });
+  window.addEventListener('resize', function () { barHeight(); if (pop && popFor) placePop(popFor); });
 
   get('works.json').then(function (ws) {
     WORKS = ws;
@@ -538,7 +743,7 @@
     fillPickers();
     var sheet = $('sheet');
     sheet.querySelector('.x').addEventListener('click', closeSheet);
-    sheet.querySelector('.back').addEventListener('click', function () { stack.pop(); var k = stack[stack.length - 1]; if (k[0] === 'core') coreList(false); else entry(k[0], k[1], k[2], false); });
+    sheet.querySelector('.back').addEventListener('click', function () { stack.pop(); var k = stack[stack.length - 1]; if (k[0] === 'notes') noteSheet(k[1], k[2], false); else entry(k[0], k[1], k[2], false); });
     $('s-go').addEventListener('submit', function (e) {
       e.preventDefault();
       var r = parseRef($('s-ref').value);
@@ -547,18 +752,28 @@
       go(r.w, Math.min(r.b, r.w.books), r.l);
     });
     $('s-ref').addEventListener('input', function () { this.setCustomValidity(''); });
-    var ob = $('opts');
-    ob.addEventListener('change', function (e) {
+    var ob = $('opts'), rb = $('rbar');
+    function changed(e) {
       var i = e.target, d = i.dataset;
       if (d.o) opt[d.o] = i.checked;
       else if ('core' in d) opt.core = +i.value;
-      else if ('size' in d) { opt.size = i.value; saveOpts(); applySize(); return; }
+      else if ('size' in d) { opt.size = i.value; saveOpts(); applySize(); barHeight(); return; }
       else return;
       saveOpts();
       rerender();
+    }
+    ob.addEventListener('change', changed);
+    rb.addEventListener('change', changed);
+    rb.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mode]');
+      if (!b) return;
+      MODES.forEach(function (m) { if (m[0] === b.dataset.mode) for (var k in m[2]) opt[k] = m[2][k]; });
+      saveOpts();
+      rerender();
     });
-    ob.querySelector('.oreset').addEventListener('click', function () { setOpts(); saveOpts(); applySize(); rerender(); });
+    ob.querySelector('.oreset').addEventListener('click', function () { setOpts(); saveOpts(); applySize(); barHeight(); rerender(); });
     syncOpts();
+    barHeight();
     window.addEventListener('hashchange', route);
     route();
   });

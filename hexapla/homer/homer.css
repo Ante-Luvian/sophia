@@ -32,7 +32,67 @@
 .voc [lang=grc] { font-family: "EB Garamond", "Gentium Plus", "Times New Roman", serif; }
 .voc .vh { font: inherit; font-weight: 600; color: var(--red); background: none; border: 0; padding: 0; cursor: pointer; }
 .voc .vh:hover { text-decoration: underline; }
-.sheet .voc.core { columns: 1; }
-.il .w.cmn .o { color: var(--muted); }
-.corelist { font: inherit; color: var(--red); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
 .opanel .ocore select { font: inherit; }
+.pane > .psec:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* the reading bar: the modes and the three switches, at the top of the window while reading */
+body.homer .sbar { margin-bottom: 0; }
+.rbar { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; align-items: center; justify-content: center;
+  padding: .45rem 0; margin-bottom: 1.6rem; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.rbar .modes { display: flex; }
+.rbar .modes button { font: inherit; font-size: .85rem; color: var(--ink); background: var(--field); border: 1px solid var(--rule);
+  margin-left: -1px; padding: .2rem .7rem; cursor: pointer; }
+.rbar .modes button:first-child { margin-left: 0; }
+.rbar .modes button:hover { color: var(--red); }
+.rbar .modes button[aria-pressed=true] { color: var(--on-red); background: var(--red); border-color: var(--red); position: relative; }
+.rbar .quick { display: flex; gap: .3rem 1rem; flex-wrap: wrap; }
+.rbar .quick label { display: flex; gap: .35rem; align-items: baseline; font-size: .88rem; cursor: pointer; }
+.rbar .quick input { accent-color: var(--red); }
+.par .phead { top: var(--rbar-hz, 0); }
+.resume { text-align: center; font-style: italic; color: var(--muted); margin: -.6rem 0 1.4rem; }
+.resume a { color: var(--red); }
+
+/* a passage's own panel, opened with its Study button; the panels the options put under every passage are lighter */
+.verse.auto > .tools { margin: .3rem 0 1rem; padding: .5rem 0 .6rem; border-top: 1px solid var(--rule); }
+.tabs .tname { font-size: .76rem; letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+
+/* the line numbers the commentators note, and the words they discuss */
+button.pr { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--red); }
+.verses:not(.par) .gline .pr { display: inline-block; min-width: 2.2em; font-size: .7rem; color: var(--faint); font-variant-numeric: lining-nums; }
+.verses:not(.par) .gline button.pr { color: var(--red); }
+button.pr.nl { text-decoration: underline dotted; text-underline-offset: .2em; }
+.tag.nm { border-bottom: 1px solid color-mix(in srgb, var(--red) 55%, transparent); }
+
+/* a word tapped: it, the word it goes with, the words that go with it, and the words a καί joins with it */
+.tag.hi-me { background: color-mix(in srgb, var(--red) 22%, transparent); }
+.tag.hi-gov { background: color-mix(in srgb, var(--gold) 38%, transparent); }
+.tag.hi-dep { background: color-mix(in srgb, var(--gold) 16%, transparent); }
+.tag.hi-co { box-shadow: inset 0 -2px 0 var(--gold); }
+.pop { position: absolute; z-index: 30; width: min(22rem, calc(100vw - 16px)); background: var(--field); color: var(--ink);
+  border: 1px solid var(--rule); border-top: 2px solid var(--red); box-shadow: 0 6px 22px var(--shadow-up); padding: .55rem .8rem .6rem;
+  font-size: .9rem; line-height: 1.4; }
+.pop p { margin: .25rem 0 0; }
+.pop .ph { display: flex; align-items: baseline; gap: .5rem; }
+.pop .pf { font-family: "EB Garamond", "Gentium Plus", serif; font-size: 1.15rem; }
+.pop .pp { font-size: .8rem; font-style: italic; color: var(--muted); }
+.pop .px { margin-left: auto; font: inherit; font-size: 1.15rem; line-height: 1; color: var(--faint); background: none; border: 0; cursor: pointer; padding: 0 .1rem; }
+.pop [lang=grc] { font-family: "EB Garamond", "Gentium Plus", "Times New Roman", serif; }
+.pop .pm b { color: var(--red); font-weight: 600; }
+.pop .prel .hg { font-weight: 400; background: color-mix(in srgb, var(--gold) 38%, transparent); padding: 0 .15em; }
+.pop .pn { font-size: .8rem; color: var(--muted); }
+.pop .pa { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.pop .pa button { font: inherit; font-size: .8rem; color: var(--on-red); background: var(--red); border: 0; padding: .2rem .6rem; cursor: pointer; }
+.pop .pa .pnote { color: var(--red); background: none; border: 1px solid var(--red); }
+.pop .wait { font-style: italic; color: var(--muted); margin: 0; }
+.sheet .cbody { font-size: .92rem; }
+.sheet h3 { margin-top: 1.2rem; }
+
+/* the colours by case */
+:root { --c-nom: #2a5a9a; --c-gen: #2f7a3a; --c-dat: #85408f; --c-acc: #a35a12; --c-voc: #18797a; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --c-nom: #7fa9e2; --c-gen: #86c28c; --c-dat: #c993d6; --c-acc: #e0a15a; --c-voc: #6cc6c3; }
+}
+:root[data-theme="dark"] { --c-nom: #7fa9e2; --c-gen: #86c28c; --c-dat: #c993d6; --c-acc: #e0a15a; --c-voc: #6cc6c3; }
+.cn { color: var(--c-nom); } .cg { color: var(--c-gen); } .cd { color: var(--c-dat); } .ca { color: var(--c-acc); } .cv { color: var(--c-voc); }
+.caselegend { text-align: center; font-size: .85rem; margin: -.6rem 0 1.2rem; color: var(--muted); }
+@media print { .rbar, .pop { display: none; } }

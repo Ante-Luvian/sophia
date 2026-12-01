@@ -17,7 +17,7 @@
 <link rel="preload" href="/fonts/eb-garamond-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/sophia.css?v=1c815e46">
 <link rel="stylesheet" href="/hexapla/hexapla.css?v=5e29f3e2">
-<link rel="stylesheet" href="/hexapla/homer/homer.css?v=30092197">
+<link rel="stylesheet" href="/hexapla/homer/homer.css?v=18875738">
 <meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -34,15 +34,14 @@
 <div class="opanel">
 <fieldset><legend>The text</legend>
 <label><input type="checkbox" data-o="en"> Murray&#8217;s English beside the Greek</label>
-<label><input type="checkbox" data-o="tagged"> Tap any word for its dictionary entry and parsing</label>
+<label><input type="checkbox" data-o="marks"> Mark the words the commentaries discuss</label>
+<label><input type="checkbox" data-o="cases"> Colour the nouns and adjectives by case</label>
 </fieldset>
-<fieldset><legend>Study panel</legend>
-<label><input type="checkbox" data-o="all"> Open the study panel under every passage</label>
+<fieldset><legend>Under every passage</legend>
 <label><input type="checkbox" data-o="wbw"> Interlinear</label>
 <label><input type="checkbox" data-o="voc"> Vocabulary of the less common words</label>
 <label><input type="checkbox" data-o="notes"> The commentaries&#8217; notes</label>
 <label class="ocore">Common words: those used <select data-core aria-label="How often a common word is used"><option>15</option><option>25</option><option>50</option><option>100</option><option>200</option></select> or more times in the poem</label>
-<label><input type="checkbox" data-o="rare"> Leave the common words out of the interlinear too</label>
 </fieldset>
 <fieldset><legend>Layout</legend>
 <span class="osize" role="radiogroup" aria-label="Text size"><span class="olg">Text size</span>
@@ -54,11 +53,15 @@
 <button type="button" class="oreset">Restore the defaults</button>
 </div></details>
 </div>
+<div class="rbar" id="rbar">
+<div class="modes" role="group" aria-label="Reading mode"><button type="button" data-mode="read">Read</button><button type="button" data-mode="learn">Learn</button><button type="button" data-mode="study">Study</button><button type="button" data-mode="translation">Translation</button></div>
+<div class="quick"><label><input type="checkbox" data-o="en"> English</label><label><input type="checkbox" data-o="voc"> Vocabulary</label><label><input type="checkbox" data-o="notes"> Notes</label></div>
+</div>
 <div id="chapter"><p class="wait">Loading&#8230;</p></div>
 </main>
 <aside class="sheet" id="sheet" hidden aria-label="Sidebar: the dictionary"><div class="shead"><button type="button" class="back" hidden>&#8592; Back</button><button type="button" class="x" aria-label="Close">&#215;</button></div><div class="sbody"></div></aside>
 <footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
 <script src="/sophia.js?v=260c7ac7" defer></script>
-<script src="/hexapla/homer/homer.js?v=47d3d8c2" defer></script>
+<script src="/hexapla/homer/homer.js?v=a3813238" defer></script>
 </body>
 </html>

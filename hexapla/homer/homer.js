@@ -579,7 +579,8 @@
   function relLine(me) {
     if (!me) return '';
     var c = me.c, rel = (c[6] || '').replace('~', ''), gs = governors(me);
-    var names = function (ks) { return ks.map(function (k) { return '<b class="hg" lang="grc">' + esc(wordOf(k)) + '</b>'; }).join(', '); };
+    // (each a button: tapped, it is as the word in the text tapped)
+    var names = function (ks) { return ks.map(function (k) { return '<button type="button" class="hg" lang="grc" data-hk="' + k + '">' + esc(wordOf(k)) + '</button>'; }).join(', '); };
     if (isCoord(c)) {
       var joined = (cur.grp[c[7]] || []).filter(function (k) { return k !== c[4]; });
       return joined.length ? (rel === 'APOS' ? 'Sets side by side ' : 'Joins ') + names(joined) : '';
@@ -808,6 +809,16 @@
     var g = e.target.closest('#chapter .tag[data-i]');
     if (g) { e.preventDefault(); wordPop(g); return; }
     if (pop && e.target.closest('.pop .px')) { closePop(); return; }
+    var hg = pop && e.target.closest('.pop .hg[data-hk]');
+    if (hg) {
+      var tw = document.querySelector('#chapter .tag[data-i][data-k="' + hg.dataset.hk + '"]');
+      if (tw) {
+        var r = tw.getBoundingClientRect();
+        if (r.top < barHeight() || r.bottom > window.innerHeight) tw.scrollIntoView({ block: 'center' });
+        wordPop(tw);
+      }
+      return;
+    }
     var nl = e.target.closest('[data-nl]');
     if (nl) { e.preventDefault(); closePop(); noteSheet(nl.dataset.nl, nl.dataset.nx != null ? +nl.dataset.nx : null); return; }
     var t = e.target.closest('[data-w]');

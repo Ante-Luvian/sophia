@@ -81,7 +81,8 @@ button.pr.nl { text-decoration: underline dotted; text-underline-offset: .2em; }
 .pop .px { margin-left: auto; font: inherit; font-size: 1.15rem; line-height: 1; color: var(--faint); background: none; border: 0; cursor: pointer; padding: 0 .1rem; }
 .pop [lang=grc] { font-family: "EB Garamond", "Gentium Plus", "Times New Roman", serif; }
 .pop .pm b { color: var(--red); font-weight: 600; }
-.pop .prel .hg { font-weight: 400; background: color-mix(in srgb, var(--gold) 38%, transparent); padding: 0 .15em; }
+.pop .prel .hg { font: inherit; font-weight: 400; color: inherit; border: 0; cursor: pointer; background: color-mix(in srgb, var(--gold) 38%, transparent); padding: 0 .15em; }
+.pop .prel .hg:hover, .pop .prel .hg:focus-visible { background: color-mix(in srgb, var(--gold) 60%, transparent); text-decoration: underline; text-underline-offset: .15em; }
 .pop .pn { font-size: .8rem; color: var(--muted); }
 .pop .pa { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
 .pop .pa button { font: inherit; font-size: .8rem; color: var(--on-red); background: var(--red); border: 0; padding: .2rem .6rem; cursor: pointer; }

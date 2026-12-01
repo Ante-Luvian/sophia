@@ -625,7 +625,8 @@
       e = e || {};
       var h = '<div class="ph"><span class="pf" lang="grc">' + esc(form) + '</span>' + (tag ? ' <span class="pp">' + esc(parseLong(tag)) + '</span>' : '')
         + '<button type="button" class="px" aria-label="Close">×</button></div>';
-      h += '<p class="pm"><b lang="grc">' + esc(e.h || form) + '</b>' + (e.g ? ', <span lang="grc">' + esc(e.g) + '</span>' : '')
+      h += '<p class="pm"><b lang="grc">' + esc(e.h || form) + '</b>'
+        + (e.ipa ? ' <span class="pipa" title="IPA, the restored classical pronunciation">/' + esc(e.ipa) + '/</span>' : '') + (e.g ? ', <span lang="grc">' + esc(e.g) + '</span>' : '')
         + (e.v ? ': ' + esc(e.v) : isName(e.h || '') ? ': a name' : '') + '</p>';
       var rl = relLine(me);
       if (rl) h += '<p class="prel">' + rl + '</p>';

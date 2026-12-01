@@ -86,6 +86,7 @@ button.pr.nl { text-decoration: underline dotted; text-underline-offset: .2em; }
 .pop .pa { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
 .pop .pa button { font: inherit; font-size: .8rem; color: var(--on-red); background: var(--red); border: 0; padding: .2rem .6rem; cursor: pointer; }
 .pop .pa .pnote { color: var(--red); background: none; border: 1px solid var(--red); }
+.pop .pipa { font-size: .8em; color: var(--muted); white-space: nowrap; font-family: "Gentium Plus", "Charis SIL", "Doulos SIL", "EB Garamond", "Segoe UI", "Noto Serif", serif; }
 .pop .wait { font-style: italic; color: var(--muted); margin: 0; }
 .sheet .cbody { font-size: .92rem; }
 .sheet h3 { margin-top: 1.2rem; }

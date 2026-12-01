@@ -30,7 +30,9 @@
 
   var WORKS = [], BY = {};
   var cur = { w: null, b: 1, data: null };
-  var DEF = { en: true, tagged: true, all: true, size: 'm' };
+  // wbw, voc, notes: what the study panel shows; core: how often a word is used in the poem to count as common (left out
+  // of the vocabulary, and of the word by word with rare), as the core list at the front of Steadman's commentaries
+  var DEF = { en: true, tagged: true, all: true, size: 'm', wbw: true, voc: false, notes: true, core: 50, rare: false };
   var opt = {};
   function setOpts(o) { for (var k in DEF) opt[k] = (o && k in o) ? o[k] : DEF[k]; }
   // the options every Hexapla reader has (every study panel open, tappable words, text size) are the Bible's too,
@@ -162,6 +164,8 @@
     var box = $('opts');
     box.querySelectorAll('[data-o]').forEach(function (i) { i.checked = !!opt[i.dataset.o]; });
     box.querySelectorAll('[data-size]').forEach(function (i) { i.checked = opt.size === i.value; });
+    var cs = box.querySelector('[data-core]');
+    if (cs) cs.value = String(opt.core);
   }
 
   function lineHtml(cells) {
@@ -312,13 +316,20 @@
     pane.innerHTML = '<p class="wait">Loading…</p>';
     var ids = [];
     lines.forEach(function (ln) { ln[1].forEach(function (x) { if (x[1] != null) ids.push(x[1]); }); });
+    var wi = WORKS.indexOf(w);
     lexMany(ids).then(function (L) {
+      var common = function (e) { return e && e.n && e.n[wi] >= opt.core; };
       var murray = false;
-      var h = '<div class="il">';
-      lines.forEach(function (ln) {
+      var h = '';
+      if (opt.wbw) h += '<div class="il">';
+      if (opt.wbw) lines.forEach(function (ln) {
         ln[1].forEach(function (x) {
           var e = x[1] != null ? L[x[1]] : null;
           var word = x[0].replace(/^[(\[«‘“]+|[,.;:·!?»’”)\]]+$/g, '');
+          if (opt.rare && common(e)) {      // a common word, left bare: the reader is expected to know it
+            h += '<span class="w cmn"><span class="o" lang="grc">' + esc(word) + '</span></span>';
+            return;
+          }
           var gl = x[3];
           if (gl != null) murray = true;
           if (gl === '-') gl = '';
@@ -330,9 +341,12 @@
             + '</span>';
         });
       });
-      h += '</div><p class="src">' + (murray ? 'Glosses keyed to Murray’s translation.' : 'Glosses from Cunliffe’s Homeric lexicon.')
+      if (opt.wbw) h += '</div><p class="src">' + (murray ? 'Glosses keyed to Murray’s translation.' : 'Glosses from Cunliffe’s Homeric lexicon.')
         + ' Tap a red word for its dictionary entry.</p>';
+      if (opt.voc) h += vocab(lines, L, wi, common);
+      if (!opt.wbw && !opt.voc && !opt.notes) h += '<p class="src">Choose what the study panel shows under Reading options.</p>';
       pane.innerHTML = h;
+      if (!opt.notes) return;
       // the commentators' notes, as the Bible's NET notes: on each line of the passage, under the words
       var byComm = {};
       lines.forEach(function (ln) {
@@ -359,6 +373,47 @@
       });
       pane.appendChild(pick); pane.appendChild(cbody);
     }).catch(function () { pane.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
+  }
+  /* the vocabulary, as the page facing the Greek in Steadman's commentaries: every word of the passage not on the core
+     list, once, in alphabetical order, "headword, endings: meaning, how often in the poem" */
+  function bareKey(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function byGreek(a, z) { return bareKey(a.h).localeCompare(bareKey(z.h), 'el') || a.h.localeCompare(z.h, 'el'); }
+  function vocEntry(id, e, n) {
+    return '<p><button type="button" class="vh" lang="grc" data-w="' + id + '">' + esc(e.h) + '</button>'
+      + (e.g ? ', <span lang="grc">' + esc(e.g) + '</span>' : '')
+      + (e.v ? ': ' + esc(e.v) : /^[Α-ΩἈ-Ὧ]/.test(e.h) ? ': a name' : '') + ', ' + n + '</p>';
+  }
+  function vocab(lines, L, wi, common) {
+    var seen = {}, list = [];
+    lines.forEach(function (ln) {
+      ln[1].forEach(function (x) {
+        var e = x[1] != null ? L[x[1]] : null;
+        if (!e || seen[x[1]] || common(e)) return;
+        seen[x[1]] = 1;
+        list.push({ id: x[1], h: e.h, e: e });
+      });
+    });
+    list.sort(byGreek);
+    var name = cur.w.name;
+    return '<h3 class="psec">Vocabulary</h3>'
+      + (list.length ? '<div class="voc">' + list.map(function (x) { return vocEntry(x.id, x.e, x.e.n[wi]); }).join('') + '</div>'
+        : '<p class="src">Every word here is a common one.</p>')
+      + '<p class="src">The words used fewer than ' + opt.core + ' times in the ' + esc(name) + ', with how often. '
+      + '<button type="button" class="corelist">The common words</button></p>';
+  }
+  /* the core list in the sidebar: the words used opt.core or more times, alphabetical, to learn before reading */
+  function coreList(push) {
+    var w = cur.w, body = openSheet(['core'], push);
+    get(w.slug + '/core.json').then(function (c) {
+      var list = c.filter(function (x) { return x[4] >= opt.core; })
+        .map(function (x) { return { id: x[0], h: x[1], e: { h: x[1], g: x[2], v: x[3] }, n: x[4] }; }).sort(byGreek);
+      body.innerHTML = '<h2>The ' + esc(w.name) + '’s common words</h2>'
+        + '<p>The ' + list.length + ' words used ' + opt.core + ' or more times in the poem, with how often. '
+        + 'Learn them first: the vocabulary under each passage leaves them out.</p>'
+        + '<div class="voc core">' + list.map(function (x) { return vocEntry(x.id, x.e, x.n); }).join('') + '</div>'
+        + '<p class="src">Counted from the Ancient Greek Dependency Treebank. Meanings from Autenrieth, Cunliffe and Middle Liddell.</p>';
+      body.scrollTop = 0;
+    }).catch(function () { body.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
   }
   /* a word's gloss where Murray's word by word isn't to hand (the Odyssey): the dictionary's first sense, its first words,
      as short as the Bible's glosses */
@@ -467,6 +522,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-w]');
     if (t) { e.preventDefault(); entry(+t.dataset.w, t.dataset.f || t.textContent, t.dataset.p); return; }
+    if (e.target.closest('button.corelist')) { coreList(); return; }
     var r = e.target.closest('a.ref, .cnav a');
     if (r && $('sheet').contains(r)) closeSheet();
     var st = e.target.closest('button.study, a.vn');
@@ -485,7 +541,7 @@
     fillPickers();
     var sheet = $('sheet');
     sheet.querySelector('.x').addEventListener('click', closeSheet);
-    sheet.querySelector('.back').addEventListener('click', function () { stack.pop(); var k = stack[stack.length - 1]; entry(k[0], k[1], k[2], false); });
+    sheet.querySelector('.back').addEventListener('click', function () { stack.pop(); var k = stack[stack.length - 1]; if (k[0] === 'core') coreList(false); else entry(k[0], k[1], k[2], false); });
     $('s-go').addEventListener('submit', function (e) {
       e.preventDefault();
       var r = parseRef($('s-ref').value);
@@ -498,6 +554,7 @@
     ob.addEventListener('change', function (e) {
       var i = e.target, d = i.dataset;
       if (d.o) opt[d.o] = i.checked;
+      else if ('core' in d) opt.core = +i.value;
       else if ('size' in d) { opt.size = i.value; saveOpts(); applySize(); return; }
       else return;
       saveOpts();

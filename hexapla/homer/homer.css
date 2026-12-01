@@ -25,3 +25,14 @@
 .sheet .hx .d { margin-left: 1rem; }
 .sheet .hx hr { border: 0; border-top: 1px solid var(--rule); margin: .8rem 0; }
 .sheet .pv[lang=grc] { font-family: "EB Garamond", "Gentium Plus", serif; }
+
+/* the vocabulary under a passage, and the common words in the sidebar: Steadman's two alphabetical columns */
+.voc { columns: 2 16rem; column-gap: 1.6rem; font-size: .86rem; line-height: 1.45; margin: .3rem 0 .4rem; }
+.voc p { margin: 0 0 .2rem; break-inside: avoid; padding-left: 1em; text-indent: -1em; }
+.voc [lang=grc] { font-family: "EB Garamond", "Gentium Plus", "Times New Roman", serif; }
+.voc .vh { font: inherit; font-weight: 600; color: var(--red); background: none; border: 0; padding: 0; cursor: pointer; }
+.voc .vh:hover { text-decoration: underline; }
+.sheet .voc.core { columns: 1; }
+.il .w.cmn .o { color: var(--muted); }
+.corelist { font: inherit; color: var(--red); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+.opanel .ocore select { font: inherit; }

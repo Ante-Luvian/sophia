@@ -410,19 +410,47 @@
   }
   function rerender() {
     // the passage at the top of the window stays there, and any opened in full stay open
-    var top = verseAtTop(), off = top ? top.getBoundingClientRect().top : 0;
+    // (a passage begun above the menu bar: its beginning just under the bar, so the passage, Rep. 10c, is what one sees)
+    var bar = $('rbar') ? $('rbar').getBoundingClientRect().bottom : 0;
+    var top = verseAtTop(bar + (window.innerHeight - bar) / 4);   // (the one being read: not the last lines of the one before)
+    var off = top ? Math.max(top.getBoundingClientRect().top, bar + 8) : 0;
     var full = [].map.call(document.querySelectorAll('.verse.open'), function (n) { return n.dataset.v; });
     var v = top && top.dataset.v;
     return render().then(function () {
       full.forEach(function (k) { var n = document.querySelector('.verse[data-v="' + k + '"]'); if (n) showPanel(n, true); });
-      var n = v && document.querySelector('.verse[data-v="' + v + '"]');
-      if (n) window.scrollBy(0, n.getBoundingClientRect().top - off);
+      if (v) keepAt(v, off);
     });
   }
-  function verseAtTop() {
-    var y = ($('rbar') ? $('rbar').getBoundingClientRect().bottom : 0) + 12;
+  /* a passage held where it was on the screen while the panels above it fill in (each as its words load, and pushing it
+     down), until they are done or the reader scrolls */
+  var unkeep = null;
+  function keepAt(v, off) {
+    if (unkeep) unkeep();
+    var fix = function () {
+      var n = document.querySelector('.verse[data-v="' + v + '"]');
+      if (n) { var d = n.getBoundingClientRect().top - off; if (Math.abs(d) > 1) window.scrollBy(0, d); }
+    };
+    var ro = 'ResizeObserver' in window ? new ResizeObserver(fix) : null, t = null;
+    var evs = ['wheel', 'touchstart', 'keydown', 'mousedown'];
+    unkeep = function () {
+      if (ro) ro.disconnect();
+      clearTimeout(t);
+      evs.forEach(function (ev) { window.removeEventListener(ev, unkeep, true); });
+      unkeep = null;
+    };
+    evs.forEach(function (ev) { window.addEventListener(ev, unkeep, { capture: true, passive: true }); });
+    if (ro) ro.observe($('chapter'));
+    t = setTimeout(unkeep, 3000);
+    fix();
+  }
+  function verseAtTop(at) {
+    var y = at != null ? at : ($('rbar') ? $('rbar').getBoundingClientRect().bottom : 0) + 12;
     var vs = document.querySelectorAll('#chapter .verse');
-    for (var i = 0; i < vs.length; i++) if (vs[i].getBoundingClientRect().bottom > y) return vs[i];
+    // (by its text, not the study panel under it: the passage before's panel still on the screen is not where one is)
+    for (var i = 0; i < vs.length; i++) {
+      var tl = vs[i].querySelector(':scope > .tools');
+      if ((tl ? tl.getBoundingClientRect().top : vs[i].getBoundingClientRect().bottom) > y) return vs[i];
+    }
     return null;
   }
   function nav() {

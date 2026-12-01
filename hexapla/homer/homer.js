@@ -7,8 +7,9 @@
   'use strict';
   var MAIN = document.querySelector('main.hexapla');
   var COL = (MAIN && MAIN.dataset.col) || 'homer';
-  var PLATO = COL === 'plato';
-  var AUTHOR = PLATO ? 'Plato' : 'Homer';
+  // prose (Plato, Aristotle): rows are a page's sections; verse (Homer, Hesiod): rows are the translator's passages
+  var PROSE = COL === 'plato' || COL === 'aristotle';
+  var AUTHOR = { homer: 'Homer', plato: 'Plato', aristotle: 'Aristotle', hesiod: 'Hesiod' }[COL] || 'Homer';
   var D = '/hexapla/' + COL + '/data/';
   var cache = {};
   function get(path) {
@@ -48,8 +49,11 @@
     ['study', 'Study', { en: true, wbw: true, voc: true, notes: true, marks: true }],
     ['translation', 'Translation', { en: true, wbw: false, voc: false, notes: false, marks: false }]
   ];
-  // (common: 50 times in a poem of Homer's; 250 in all of Plato, about the same few hundred words)
-  var DEF = { en: false, wbw: false, voc: true, notes: false, marks: true, cases: false, core: PLATO ? 250 : 50, size: 'm' };
+  // (common: 50 times in a poem of Homer's; in all of Plato or Aristotle, the page's own default, about the same few
+  // hundred words)
+  var CORE = MAIN && MAIN.querySelector('[data-core]');
+  var DEF = { en: false, wbw: false, voc: true, notes: false, marks: true, cases: false,
+    core: CORE && CORE.dataset.def ? +CORE.dataset.def : PROSE ? 250 : 50, size: 'm' };
   var opt = {};
   function setOpts(o) { for (var k in DEF) opt[k] = (o && k in o) ? o[k] : DEF[k]; }
   function modeOf() {
@@ -134,31 +138,42 @@
 
   // ── references: "Il. 1.1", "Iliad 1", "Od 9.105" ───────────────────────────
   function findWork(s) {
-    var k = s.toLowerCase().replace(/[\s.]+/g, '');
+    // (spaces and stops left out of both: "Ath. Pol.", "Nicomachean Ethics", "nic eth")
+    var flat = function (x) { return String(x || '').toLowerCase().replace(/[\s.\-]+/g, ''); };
+    var k = flat(s);
     if (!k) return null;
     for (var i = 0; i < WORKS.length; i++) {
       var w = WORKS[i];
-      if (w.name.toLowerCase().indexOf(k) === 0 || w.short.toLowerCase().replace('.', '') === k || w.slug.indexOf(k) === 0) return w;
+      if (flat(w.name).indexOf(k) === 0 || flat(w.short) === k || flat(w.slug).indexOf(k) === 0) return w;
     }
     return null;
   }
-  /* Plato's references are Stephanus's: "Rep. 514a", "Phaedo 64" (its page's first section); a work's parts are the
-     files it is cut into, a book of the Republic or some ten pages of a dialogue (make_plato.py) */
-  function steph(k) { var m = /^(\d+)([a-e])?/.exec(k || ''); return m ? +m[1] * 10 + (m[2] ? m[2].charCodeAt(0) - 96 : 0) : -1; }
+  /* prose references are Stephanus's for Plato ("Rep. 514a", "Phaedo 64": its page's first section), Bekker's for
+     Aristotle ("NE 1094a1": page, column, line), or chapter and section where a work has no Bekker pages ("Ath. Pol.
+     5.2"); a work's parts are the files it is cut into, a book, or some ten pages (make_plato.py) */
+  function steph(k) {
+    var m = /^(\d+)([a-e])(\d+)?/.exec(k || '');
+    if (m) return +m[1] * 10000 + (m[2].charCodeAt(0) - 96) * 100 + (m[3] ? +m[3] : 0);
+    m = /^(\d+)(?:\.(\d+))?/.exec(k || '');
+    return m ? +m[1] * 10000 + (m[2] ? +m[2] : 0) : -1;
+  }
   function partOf(w, sec) {
     var n = steph(sec);
-    for (var i = 0; i < w.parts.length; i++) if (n <= steph(w.parts[i][2])) return i + 1;
+    for (var i = 0; i < w.parts.length; i++) if (n <= steph(w.parts[i][2]) + 99) return i + 1;
     return w.parts.length;
   }
   function parseRef(s) {
-    if (PLATO) {
-      var p = String(s).trim().match(/^(.*?)\s*(\d+)\s*([a-e])?(?:\.\d+)?\s*$/i);
+    if (PROSE) {
+      var p = String(s).trim().match(/^(.*?)\s*(\d+)\s*(?:([a-e])\s*(\d+)?|\.(\d+))?(?:\.\d+)?\s*$/i);
       var pw = p ? findWork(p[1] || (cur.w ? cur.w.name : '')) : findWork(s);
       if (!pw) return null;
       if (!p) return { w: pw, b: 1, l: null };
-      var sec = p[2] + (p[3] ? p[3].toLowerCase() : '');
-      if (+p[2] <= pw.parts.length && +p[2] < steph(pw.parts[0][1]) / 10) return { w: pw, b: +p[2], l: null };   // a part's number
-      if (!p[3]) sec += 'a';
+      var paged = /^\d+[a-e]/.test(pw.parts[0][1]);
+      if (!p[3] && !p[5] && +p[2] * 10000 < steph(pw.parts[0][1])) {      // a book's number ("Republic 3"), or a part's
+        for (var bi = 0; bi < pw.parts.length; bi++) if (pw.parts[bi][0] === p[2]) return { w: pw, b: bi + 1, l: null };
+        if (+p[2] <= pw.parts.length) return { w: pw, b: +p[2], l: null };
+      }
+      var sec = paged ? p[2] + (p[3] ? p[3].toLowerCase() + (p[4] || '') : 'a') : p[2] + (p[5] ? '.' + p[5] : '.1');
       return { w: pw, b: partOf(pw, sec), l: sec };
     }
     var m = String(s).trim().match(/^(.*?)\s*(\d+)(?:\s*[.:,]\s*(\d+\w?))?\s*$/);
@@ -166,14 +181,16 @@
     if (!w) return null;
     return { w: w, b: m ? +m[2] : 1, l: m && m[3] ? m[3] : null };
   }
+  /* a unit's section: Plato's 2a.2 is in 2a, Aristotle's 1094a18.2 in 1094a18, the Athenian Constitution's 5.2.2 in 5.2 */
+  function secOf(l) { var m = /^(\d+[a-e]\d*|\d+\.\d+)(?:\.\d+)?$/.exec(String(l)); return m ? m[1] : String(l); }
   function refText(w, b, l) {
-    if (PLATO) return w.name + ' ' + (l ? String(l).replace(/\.\d+$/, '') : w.parts[b - 1][1]);
+    if (PROSE) return w.name + ' ' + (l ? secOf(l) : w.parts[b - 1][1]);
     return w.name + ' ' + b + (l ? '.' + l : '');
   }
-  function shortRef(w, b, l) { return PLATO ? w.short + ' ' + String(l).replace(/\.\d+$/, '') : w.short + ' ' + b + '.' + l; }
-  function partCount(w) { return PLATO ? w.parts.length : w.books; }
+  function shortRef(w, b, l) { return PROSE ? w.short + ' ' + secOf(l) : w.short + ' ' + b + '.' + l; }
+  function partCount(w) { return PROSE ? w.parts.length : w.books; }
   function partLabel(w, i) {
-    if (!PLATO) return 'Book ' + i + ' (' + GREEK_NUM[i] + ')';
+    if (!PROSE) return 'Book ' + i + ' (' + GREEK_NUM[i] + ')';
     var p = w.parts[i - 1], range = p[1] + '–' + p[2];
     return p[0] ? w.books + ' ' + p[0] + ': ' + range : range;
   }
@@ -200,7 +217,7 @@
       bs.dataset.w = r.w.slug;
     }
     bs.value = b;
-    document.title = (PLATO ? r.w.name + (partCount(r.w) > 1 && r.w.parts[b - 1][0] ? ', ' + r.w.books + ' ' + r.w.parts[b - 1][0] : '') : refText(r.w, b)) + ' | ' + AUTHOR + ' | Hexapla | Soφia';
+    document.title = (PROSE ? r.w.name + (partCount(r.w) > 1 && r.w.parts[b - 1][0] ? ', ' + r.w.books + ' ' + r.w.parts[b - 1][0] : '') : refText(r.w, b)) + ' | ' + AUTHOR + ' | Hexapla | Soφia';
     (same ? Promise.resolve() : render()).then(function () {
       var k = r.l != null && cur.data ? chunkOf(cur.data, r.l) : null;
       if (k != null) {
@@ -267,11 +284,15 @@
     return out;
   }
   function chunkOf(d, line) {      // the chunk a line is in (a reference to Il. 1.3 opens chunk 1.1)
-    if (PLATO) {
-      var s = String(line).replace(/\.\d+$/, '');
-      for (var j = 0; j < d.c.length; j++) if (d.c[j][0] === s) return s;
-      for (j = 0; j < d.c.length; j++) if (steph(d.c[j][0]) >= steph(s)) return d.c[j][0];   // (a page's first section is not always a)
-      return null;
+    if (PROSE) {
+      // the row it is in: the last at or before it (Bekker's 1094a10 is in the row from 1094a1), or, before the first
+      // (a page's first section is not always a), the first
+      var s = secOf(line), n = steph(s), at = null;
+      for (var j = 0; j < d.c.length; j++) {
+        if (d.c[j][0] === s) return s;
+        if (steph(d.c[j][0]) <= n) at = d.c[j][0];
+      }
+      return at != null ? at : d.c.length ? d.c[0][0] : null;
     }
     var n = parseInt(line, 10);
     for (var i = 0; i < d.c.length; i++) if (parseInt(d.c[i][1], 10) <= n && n <= parseInt(d.c[i][2], 10)) return d.c[i][0];
@@ -295,28 +316,30 @@
           + esc(refText(pw, place.b, place.l)) + '</a>'));
       }
       var head = el('div', 'chead');
-      if (PLATO) {
+      if (PROSE) {
         var pt = w.parts[b - 1];
-        head.innerHTML = '<p class="work">Plato <span>' + esc(w.name) + '</span></p><h1>' + (pt[0] ? esc(w.books) + ' <span>' + esc(pt[0]) + '</span>' : esc(w.name)) + '</h1>'
-          + '<p class="steph">Stephanus ' + esc(pt[1] + '–' + pt[2]) + '</p>';
+        head.innerHTML = '<p class="work">' + AUTHOR + ' <span>' + esc(w.name) + '</span></p><h1>' + (pt[0] ? esc(w.books) + ' <span>' + esc(pt[0]) + '</span>' : esc(w.name)) + '</h1>'
+          + '<p class="steph">' + (w.refs ? esc(w.refs) + ' ' : '') + esc(pt[1] + '–' + pt[2]) + '</p>'
+          + (w.trans ? '' : '<p class="steph">No English translation of this work is here; the Greek alone.</p>');
       } else {
         head.innerHTML = '<p class="work">Homer <span>' + esc(w.name) + '</span></p><h1>Book <span>' + b + '</span></h1>';
       }
       box.appendChild(head);
       if (opt.cases) box.appendChild(el('p', 'caselegend', 'Colours by case: <span class="cn">nominative</span> · <span class="cg">genitive</span> · '
         + '<span class="cd">dative</span> · <span class="ca">accusative</span> · <span class="cv">vocative</span>'));
-      var body = el('div', 'verses' + (opt.en ? ' par' : ''));
-      document.body.classList.toggle('side', !!opt.en);
-      if (opt.en) {
+      var side = opt.en && !(PROSE && !w.trans);
+      var body = el('div', 'verses' + (side ? ' par' : ''));
+      document.body.classList.toggle('side', !!side);
+      if (side) {
         body.style.setProperty('--cols', 2);
-        body.appendChild(el('div', 'phead', '<span>English (' + esc(PLATO ? w.trans.replace(/\s*\(.*$/, '').split(' ').pop() : 'Murray') + ')</span><span>Greek</span>'));
+        body.appendChild(el('div', 'phead', '<span>English (' + esc(PROSE ? w.trans.replace(/\s*\(.*$/, '').split(' ').pop() : 'Murray') + ')</span><span>Greek</span>'));
       }
       d.c.forEach(function (c, ci) {
         var v = el('div', 'verse');
         v.dataset.v = c[0];
         var lines = chunkLines(d, c);
         var greek = lines.map(function (ln) {
-          if (PLATO)            // a speech, or its part in this section: its speaker's name where it begins
+          if (PROSE)            // a speech, or its part in this section: its speaker's name where it begins
             return '<span class="gline sp">' + (ln[2] ? '<span class="spk">' + esc(ln[2]) + '</span> ' : '') + lineHtml(ln[0], ln[1], d.m[ln[0]]) + '</span>';
           // a line the commentators note: its number opens their notes
           var pr = opt.marks && d.n[ln[0]] ? '<button type="button" class="pr nl" data-nl="' + esc(ln[0]) + '" title="The notes on this line">' + esc(ln[0]) + '</button>'
@@ -326,8 +349,8 @@
         // numbered by its first Greek line (Murray's key 1.5 is lines 6-10: the row is 6), as a Bible verse by its number;
         // Plato's by its Stephanus section
         v.dataset.l = c[1];
-        var span = PLATO ? c[0] : (c[1] === c[2] ? c[1] : c[1] + '–' + c[2]);
-        var named = PLATO ? w.short + ' ' + span : w.short + ' ' + b + '.' + span;
+        var span = PROSE ? c[0] : (c[1] === c[2] ? c[1] : c[1] + '–' + c[2]);
+        var named = PROSE ? w.short + ' ' + span : w.short + ' ' + b + '.' + span;
         var vn = '<a class="vn" href="#' + esc(encodeURIComponent(refText(w, b, c[1]))) + '" aria-label="Study ' + esc(named) + '">' + esc(c[1]) + '</a> ';
         var study = ' <button type="button" class="study" aria-expanded="false" aria-label="Study ' + esc(named) + '">Study</button>';
         var eng = en[c[0]] || '';
@@ -337,7 +360,7 @@
         else if (typeof eng !== 'string')         // Plato's: [[speaker, text] ...]
           eng = eng.map(function (u) { return '<span class="eu">' + (u[0] ? '<span class="spk">' + esc(u[0]) + '</span> ' : '') + esc(u[1]) + '</span>'; }).join('');
         else eng = esc(eng);
-        if (opt.en) {
+        if (side) {
           v.innerHTML = '<div class="pk">' + vn + '<span class="vt">' + eng + '</span>' + study + '</div>'
             + '<div class="pc pc-g" lang="grc" data-name="Greek">' + greek + '</div>';
         } else {
@@ -347,9 +370,7 @@
       });
       box.appendChild(body);
       openAll(body);
-      if (PLATO) box.appendChild(el('p', 'src', 'Greek: John Burnet, Oxford Classical Text (1900–07). English: ' + esc(w.trans)
-        + ', Loeb Classical Library. Each word’s dictionary form, parsing and place in its sentence: GLAUx (Keersmaekers), CC BY-SA 4.0. '
-        + 'Texts, dictionary and commentaries from the Perseus Digital Library, CC BY-SA 3.0.'));
+      if (PROSE) box.appendChild(el('p', 'src', esc(w.src)));      // (make_plato.py's, the work's own)
       else box.appendChild(el('p', 'src', 'Greek: ' + (w.slug === 'iliad' ? 'D. B. Monro and T. W. Allen, Oxford Classical Text (1920)' : 'A. T. Murray, Loeb Classical Library (1919)')
         + '. English: A. T. Murray, Loeb Classical Library (' + (w.slug === 'iliad' ? '1924' : '1919') + '), set beside the Greek lines each of his passages translates. Each word’s dictionary form and parsing: the Ancient Greek Dependency Treebank (Perseus; Celano, Crane, Almas and others). '
         + 'Texts, commentaries and dictionaries from the Perseus Digital Library, CC BY-SA 3.0.'));
@@ -379,7 +400,7 @@
     var w = cur.w, b = cur.b, i = WORKS.indexOf(w), n = el('nav', 'cnav');
     var prev = b > 1 ? [w, b - 1] : i > 0 ? [WORKS[i - 1], partCount(WORKS[i - 1])] : null;
     var next = b < partCount(w) ? [w, b + 1] : i < WORKS.length - 1 ? [WORKS[i + 1], 1] : null;
-    var label = function (p) { return PLATO ? p[0].name + (partCount(p[0]) > 1 ? ', ' + partLabel(p[0], p[1]) : '') : refText(p[0], p[1]); };
+    var label = function (p) { return PROSE ? p[0].name + (partCount(p[0]) > 1 ? ', ' + partLabel(p[0], p[1]) : '') : refText(p[0], p[1]); };
     var a = function (p, cls) { return '<a class="' + cls + '" href="#' + esc(encodeURIComponent(refText(p[0], p[1]))) + '">' + esc(label(p)) + '</a>'; };
     n.innerHTML = (prev ? a(prev, 'prev') : '<span></span>') + '<span class="fleuron" aria-hidden="true">❧</span>' + (next ? a(next, 'next') : '<span></span>');
     return n;
@@ -390,8 +411,8 @@
   function isName(h) { var c = (h || '').charAt(0); return !!c && c !== c.toLowerCase(); }
   function lex(id) { return get('lex/' + Math.floor(id / BUCKET) + '.json').then(function (d) { return d[id]; }); }
   /* how often a word is used: in the poem (Homer's counts are by work), or in all of Plato */
-  function cnt(e, wi) { return !e ? 0 : PLATO ? (e.t || 0) : (e.n ? e.n[wi] : 0); }
-  function inWork(e, wi) { return !e || !e.n ? 0 : (PLATO ? (e.n[wi] || 0) : e.n[wi]); }
+  function cnt(e, wi) { return !e ? 0 : PROSE ? (e.t || 0) : (e.n ? e.n[wi] : 0); }
+  function inWork(e, wi) { return !e || !e.n ? 0 : (PROSE ? (e.n[wi] || 0) : e.n[wi]); }
   function lexMany(ids) {
     var bs = {};
     ids.forEach(function (i) { bs[Math.floor(i / BUCKET)] = 1; });
@@ -440,7 +461,7 @@
     var tools = el('div', 'tools'), pane = el('div', 'pane');
     if (full) {
       var tabs = el('div', 'tabs');
-      tabs.appendChild(el('span', 'tname', 'Study ' + esc(PLATO ? w.short + ' ' + c[0] : w.short + ' ' + b + '.' + (c[1] === c[2] ? c[1] : c[1] + '–' + c[2]))));
+      tabs.appendChild(el('span', 'tname', 'Study ' + esc(PROSE ? w.short + ' ' + c[0] : w.short + ' ' + b + '.' + (c[1] === c[2] ? c[1] : c[1] + '–' + c[2]))));
       var close = el('button', 'close', '×');
       close.type = 'button'; close.setAttribute('aria-label', 'Close');
       close.addEventListener('click', function (e) { e.stopPropagation(); toggleFull(node); });
@@ -473,7 +494,7 @@
             + '</span>';
         });
       });
-      if (parts.wbw) h += '</div><p class="src">' + (murray ? 'Glosses keyed to Murray’s translation.' : PLATO ? 'Glosses from Middle Liddell.' : 'Glosses from Cunliffe’s Homeric lexicon.')
+      if (parts.wbw) h += '</div><p class="src">' + (murray ? 'Glosses keyed to Murray’s translation.' : PROSE ? 'Glosses from Middle Liddell.' : 'Glosses from Cunliffe’s Homeric lexicon.')
         + ' Tap a red word for its dictionary entry.</p>';
       if (parts.voc) h += vocab(lines, L, wi, common);
       pane.innerHTML = h;
@@ -632,7 +653,7 @@
       var rl = relLine(me);
       if (rl) h += '<p class="prel">' + rl + '</p>';
       var times = function (k) { return k.toLocaleString('en') + (k === 1 ? ' time' : ' times'); };
-      if (e.n && PLATO) h += '<p class="pn">' + times(cnt(e, wi)) + ' in Plato, ' + inWork(e, wi).toLocaleString('en') + ' in the ' + esc(w.name)
+      if (e.n && PROSE) h += '<p class="pn">' + times(cnt(e, wi)) + ' in ' + AUTHOR + ', ' + inWork(e, wi).toLocaleString('en') + ' in the ' + esc(w.name)
         + (cnt(e, wi) >= opt.core ? '; one of his common words' : '') + '</p>';
       else if (e.n) h += '<p class="pn">' + times(e.n[wi]) + ' in the ' + esc(w.name)
         + (e.n[wi] >= opt.core ? ', one of its common words' : '') + '</p>';
@@ -658,14 +679,14 @@
     var all = d.n[under] || [];
     var cells = (d.g.filter(function (g) { return g[0] === line; })[0] || [null, []])[1];
     var h = '<p class="num">' + esc(shortRef(w, b, line)) + (x != null && cells[x] ? ' · <span lang="grc">' + esc(cells[x][0]) + '</span>' : '') + '</p>'
-      + '<h2>' + (x != null ? 'The notes on this word' : PLATO ? 'The notes on this section' : 'The notes on this line') + '</h2>'
+      + '<h2>' + (x != null ? 'The notes on this word' : PROSE ? 'The notes on this section' : 'The notes on this line') + '</h2>'
       + '<p class="pv" lang="grc">' + cells.map(function (c, i) { return i === x ? '<b>' + esc(c[0]) + '</b>' : esc(c[0]); }).join(' ') + '</p>';
     all.forEach(function (n) {
       var ps = n[1].filter(function (p, pi) { return !want || want[n[0] + ':' + pi]; });
       if (!ps.length) return;
       h += '<h3>' + esc(w.comm[n[0]][0]) + '</h3><div class="cbody">' + paras(ps) + '</div><p class="src">' + esc(w.comm[n[0]][1]) + '.</p>';
     });
-    if (x != null) h += '<p><button type="button" class="more" data-nl="' + esc(under) + '">All the notes on ' + (PLATO ? '' : 'line ') + esc(String(under).replace(/\.\d+$/, '')) + '</button></p>';
+    if (x != null) h += '<p><button type="button" class="more" data-nl="' + esc(under) + '">All the notes on ' + (PROSE ? '' : 'line ') + esc(secOf(under)) + '</button></p>';
     body.innerHTML = h;
     body.scrollTop = 0;
   }
@@ -726,7 +747,7 @@
     var body = openSheet([id, form, tag], push);
     Promise.all([lex(id), get('conc/' + Math.floor(id / BUCKET) + '.json')]).then(function (r) {
       var e = r[0] || {}, refs = r[1][id] || [];
-      if (PLATO) {                     // (a word twice in a speech: the speech once)
+      if (PROSE) {                     // (a word twice in a speech: the speech once)
         var seen = {}, u = [];
         for (var j = 0; j < refs.length; j += 3) {
           var key = refs[j] + ' ' + refs[j + 1] + ' ' + refs[j + 2];
@@ -745,9 +766,9 @@
       if (e.l) h += '<details class="ls" open><summary>Middle Liddell, An Intermediate Greek-English Lexicon</summary><div class="hx">' + e.l + '</div></details>';
       h += '<p class="deriv"><a href="https://logeion.uchicago.edu/' + encodeURIComponent(e.h || form) + '" target="_blank" rel="noopener">Liddell and Scott, and more, at Logeion</a></p>';
       var count = refs.length / 3;
-      h += '<h3>' + count.toLocaleString('en') + (PLATO ? (count === 1 ? ' passage' : ' passages') + ' in Plato' : (count === 1 ? ' line' : ' lines') + ' in Homer')
+      h += '<h3>' + count.toLocaleString('en') + (PROSE ? (count === 1 ? ' passage' : ' passages') + ' in ' + AUTHOR : (count === 1 ? ' line' : ' lines') + ' in ' + AUTHOR)
         + '</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>';
-      h += PLATO ? '<p class="src">Middle Liddell (1889), the Perseus Digital Library’s edition (CC BY-SA). The dictionary form and parsing from GLAUx (Keersmaekers, CC BY-SA). The IPA is the classical pronunciation, from Wiktionary.</p>'
+      h += PROSE ? '<p class="src">Middle Liddell (1889), the Perseus Digital Library’s edition (CC BY-SA). The dictionary form and parsing from GLAUx (Keersmaekers, CC BY-SA). The IPA is the classical pronunciation, from Wiktionary.</p>'
         : '<p class="src">Cunliffe (1924), Middle Liddell (1889) and Autenrieth (1895, in part), the Perseus Digital Library’s editions (CC BY-SA). The dictionary form and parsing from the Ancient Greek Dependency Treebank. The IPA is the classical pronunciation, from Wiktionary.</p>';
       body.innerHTML = h;
       body.scrollTop = 0;
@@ -761,7 +782,7 @@
               var ln = d.g.filter(function (x) { return x[0] === l; })[0];
               if (!ln) return;
               var cs = ln[1], a = 0, z = cs.length;
-              if (PLATO) {                 // a speech: the words about the first use, as a line of verse would be
+              if (PROSE) {                 // a speech: the words about the first use, as a line of verse would be
                 var at = 0;
                 while (at < cs.length && cs[at][1] !== id) at++;
                 a = Math.max(0, at - 6); z = Math.min(cs.length, at + 7);
@@ -849,7 +870,7 @@
     $('s-go').addEventListener('submit', function (e) {
       e.preventDefault();
       var r = parseRef($('s-ref').value);
-      if (!r) { $('s-ref').setCustomValidity(PLATO ? 'Try a reference such as Rep. 514a or Phaedo 64.' : 'Try a reference such as Il. 1.1 or Odyssey 9.105.'); $('s-ref').reportValidity(); return; }
+      if (!r) { $('s-ref').setCustomValidity('Try a reference such as ' + s-ref.placeholder.replace(' or ', ' or ') + '.'); $('s-ref').reportValidity(); return; }
       $('s-ref').value = '';
       go(r.w, Math.min(r.b, partCount(r.w)), r.l);
     });

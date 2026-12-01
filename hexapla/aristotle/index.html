@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aristotle | Hexapla | Soφia</title>
+<meta name="description" content="Aristotle in Greek, every word parsed and explained, with the Loeb English and Cope’s commentary on the Rhetoric.">
+<link rel="canonical" href="https://sophia.antepub.org/hexapla/aristotle/">
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="Aristotle | Hexapla | Soφia">
+<meta property="og:description" content="Aristotle in Greek, every word parsed and explained, with the Loeb English and Cope’s commentary on the Rhetoric.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://sophia.antepub.org/og.png">
+<meta property="og:url" content="https://sophia.antepub.org/hexapla/aristotle/">
+<link rel="preload" href="/fonts/eb-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/eb-garamond-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/sophia.css?v=1c815e46">
+<link rel="stylesheet" href="/hexapla/hexapla.css?v=5e29f3e2">
+<link rel="stylesheet" href="/hexapla/homer/homer.css?v=475864a8">
+<meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top"><a class="home" href="/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav aria-label="Tools"><a href="/hexapla/" aria-current="page">Hexapla</a></nav><button type="button" class="theme">Dark</button></header>
+<main class="hexapla" id="aristotle" data-col="aristotle">
+<div class="sbar">
+<select id="s-col" aria-label="Collection" autocomplete="off" onchange="location.href=this.value"><option value="/hexapla/">Bible</option><option value="/hexapla/homer/">Homer</option><option value="/hexapla/plato/">Plato</option><option value="/hexapla/aristotle/" selected>Aristotle</option></select>
+<select id="s-work" aria-label="Work"></select>
+<select id="s-book" aria-label="Part"></select>
+<form id="s-go"><input type="text" id="s-ref" placeholder="NE 1094a1 or Pol. 1253a2" aria-label="Go to a section" autocomplete="off"><button type="submit">Go</button></form>
+<details class="opts" id="opts"><summary>Reading options</summary>
+<div class="opanel">
+<fieldset><legend>The text</legend>
+<label><input type="checkbox" data-o="en"> The English beside the Greek</label>
+<label><input type="checkbox" data-o="marks"> Mark the words the commentaries discuss</label>
+<label><input type="checkbox" data-o="cases"> Colour the nouns and adjectives by case</label>
+</fieldset>
+<fieldset><legend>Under every passage</legend>
+<label><input type="checkbox" data-o="wbw"> Interlinear</label>
+<label><input type="checkbox" data-o="voc"> Vocabulary of the less common words</label>
+<label><input type="checkbox" data-o="notes"> The commentaries&#8217; notes</label>
+<label class="ocore">Common words: those used <select data-core data-def="100" aria-label="How often a common word is used"><option>50</option><option>100</option><option>250</option><option>500</option></select> or more times in Aristotle</label>
+</fieldset>
+<fieldset><legend>Layout</legend>
+<span class="osize" role="radiogroup" aria-label="Text size"><span class="olg">Text size</span>
+<label><input type="radio" name="o-size" data-size value="s"> Smaller</label>
+<label><input type="radio" name="o-size" data-size value="m"> Usual</label>
+<label><input type="radio" name="o-size" data-size value="l"> Larger</label>
+<label><input type="radio" name="o-size" data-size value="xl"> Largest</label></span>
+</fieldset>
+<button type="button" class="oreset">Restore the defaults</button>
+</div></details>
+</div>
+<div class="rbar" id="rbar">
+<div class="modes" role="group" aria-label="Reading mode"><button type="button" data-mode="read">Read</button><button type="button" data-mode="learn">Learn</button><button type="button" data-mode="study">Study</button><button type="button" data-mode="translation">Translation</button></div>
+<div class="quick"><label><input type="checkbox" data-o="en"> English</label><label><input type="checkbox" data-o="voc"> Vocabulary</label><label><input type="checkbox" data-o="notes"> Notes</label></div>
+</div>
+<div id="chapter"><p class="wait">Loading&#8230;</p></div>
+</main>
+<aside class="sheet" id="sheet" hidden aria-label="Sidebar: the dictionary"><div class="shead"><button type="button" class="back" hidden>&#8592; Back</button><button type="button" class="x" aria-label="Close">&#215;</button></div><div class="sbody"></div></aside>
+<footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
+<script src="/sophia.js?v=260c7ac7" defer></script>
+<script src="/hexapla/homer/homer.js?v=aa4ad89e" defer></script>
+</body>
+</html>

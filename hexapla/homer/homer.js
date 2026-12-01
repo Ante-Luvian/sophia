@@ -926,8 +926,37 @@
   })();
 
   // ── wiring ────────────────────────────────────────────────────────────────
+  /* with a mouse: resting on a word shows its card, a click opens its entry in the sidebar; on a touch screen the first
+     tap shows the card and the second opens the entry (wordPop) */
+  var lastPointer = '', hovT = null, leaveT = null;
+  document.addEventListener('pointerdown', function (e) { lastPointer = e.pointerType; }, true);
+  var hoverWord = function (e) { return e.pointerType === 'mouse' && e.target.closest && e.target.closest('#chapter .tag[data-i]'); };
+  document.addEventListener('pointerover', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    if (pop && pop.contains(e.target)) { clearTimeout(leaveT); return; }
+    var g = hoverWord(e);
+    if (!g) return;
+    clearTimeout(leaveT); clearTimeout(hovT);
+    if (popFor === g) return;
+    hovT = setTimeout(function () { if (popFor !== g) wordPop(g); }, 180);
+  });
+  document.addEventListener('pointerout', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    var g = hoverWord(e), inPop = pop && pop.contains(e.target), to = e.relatedTarget;
+    if (!g && !inPop) return;
+    if (to && ((g && g.contains(to)) || (pop && pop.contains(to)))) return;
+    clearTimeout(hovT);
+    // (a moment to cross from the word to its card)
+    leaveT = setTimeout(function () { if (pop && !pop.matches(':hover') && !(popFor && popFor.matches(':hover'))) closePop(); }, 300);
+  });
   document.addEventListener('click', function (e) {
     var g = e.target.closest('#chapter .tag[data-i]');
+    if (g && lastPointer === 'mouse') {
+      e.preventDefault(); clearTimeout(hovT); closePop();
+      var me = cur.idx[+g.dataset.k];
+      entry(+g.dataset.i, g.textContent, me ? me.c[2] : '');
+      return;
+    }
     if (g) { e.preventDefault(); wordPop(g); return; }
     if (pop && e.target.closest('.pop .px')) { closePop(); return; }
     var hg = pop && e.target.closest('.pop .hg[data-hk]');

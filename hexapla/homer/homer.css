@@ -35,6 +35,8 @@
 .voc [lang=grc] { font-family: "EB Garamond", "Gentium Plus", "Times New Roman", serif; }
 .voc .vh { font: inherit; font-weight: 600; color: var(--red); background: none; border: 0; padding: 0; cursor: pointer; }
 .voc .vh:hover { text-decoration: underline; }
+.vrange { margin: .9rem 0 .3rem; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
+.psec + .vrange { margin-top: 0; }
 .opanel .ocore select { font: inherit; }
 .pane > .psec:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 

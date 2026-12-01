@@ -381,7 +381,6 @@
         var span = PROSE ? c[0] : (c[1] === c[2] ? c[1] : c[1] + '–' + c[2]);
         var named = PROSE || w.books === 1 ? w.short + ' ' + span : w.short + ' ' + bl(w, b) + '.' + span;
         var vn = '<a class="vn" href="#' + esc(encodeURIComponent(refText(w, b, c[1]))) + '" aria-label="Study ' + esc(named) + '">' + esc(c[1]) + '</a> ';
-        var study = ' <button type="button" class="study" aria-expanded="false" aria-label="Study ' + esc(named) + '">Study</button>';
         var eng = en[c[0]] || '';
         // (a section the translation marks no break at, Ion 539d, a quotation of Homer: its English is the one before's)
         if (typeof eng !== 'string' && !eng.length && ci > 0)
@@ -390,10 +389,10 @@
           eng = eng.map(function (u) { return '<span class="eu">' + (u[0] ? '<span class="spk">' + esc(u[0]) + '</span> ' : '') + esc(u[1]) + '</span>'; }).join('');
         else eng = esc(eng);
         if (side) {
-          v.innerHTML = '<div class="pk">' + vn + '<span class="vt">' + eng + '</span>' + study + '</div>'
+          v.innerHTML = '<div class="pk">' + vn + '<span class="vt">' + eng + '</span></div>'
             + '<div class="pc pc-g" lang="' + LANG + '" data-name="' + TONGUE + '">' + greek + '</div>';
         } else {
-          v.innerHTML = vn + '<span class="vt" lang="' + LANG + '">' + greek + '</span>' + study;
+          v.innerHTML = vn + '<span class="vt" lang="' + LANG + '">' + greek + '</span>';
         }
         body.appendChild(v);
       });
@@ -567,20 +566,43 @@
       + (e.g ? ', <span lang="' + LANG + '">' + esc(e.g) + '</span>' : '')
       + (e.v ? ': ' + esc(e.v) : isName(e.h) ? ': a name' : '') + ', ' + n + '</p>';
   }
+  /* a long passage of verse (Aen. 1.12-33): its vocabulary in lists of about VOC_LINES lines, each ending where a
+     sentence does, as a commentary's facing page; a passage of up to VOC_MAX lines is one list */
+  var VOC_LINES = 12, VOC_MAX = 16;
+  function vocGroups(lines) {
+    if (PROSE || lines.length <= VOC_MAX) return [lines];
+    var ends = function (ln) { var cs = ln[1], last = cs.length ? cs[cs.length - 1][0] : ''; return /[.;:!?·;]/.test(last.slice(-3)); };   // (a full stop, perhaps inside a closing quotation mark)
+    var out = [], s = 0;
+    while (lines.length - s > VOC_MAX) {
+      var cut = -1, best = 1e9;
+      for (var e = s + 7; e <= Math.min(s + 16, lines.length - 6); e++) {
+        if (ends(lines[e]) && Math.abs(e - (s + VOC_LINES - 1)) < best) { best = Math.abs(e - (s + VOC_LINES - 1)); cut = e; }
+      }
+      if (cut < 0) cut = s + VOC_LINES - 1;
+      out.push(lines.slice(s, cut + 1));
+      s = cut + 1;
+    }
+    out.push(lines.slice(s));
+    return out;
+  }
   function vocab(lines, L, wi, common) {
-    var seen = {}, list = [];
-    lines.forEach(function (ln) {
-      ln[1].forEach(function (x) {
-        var e = x[1] != null ? L[x[1]] : null;
-        if (!e || seen[x[1]] || common(e)) return;
-        seen[x[1]] = 1;
-        list.push({ id: x[1], h: e.h, e: e });
+    var seen = {}, groups = vocGroups(lines), h = '<h3 class="psec">Vocabulary</h3>';
+    groups.forEach(function (g) {
+      var list = [];              // (a word in the list of the lines it first comes in)
+      g.forEach(function (ln) {
+        ln[1].forEach(function (x) {
+          var e = x[1] != null ? L[x[1]] : null;
+          if (!e || seen[x[1]] || common(e)) return;
+          seen[x[1]] = 1;
+          list.push({ id: x[1], h: e.h, e: e });
+        });
       });
+      list.sort(byGreek);
+      if (groups.length > 1) h += '<p class="vrange">Lines ' + esc(g[0][0]) + '–' + esc(g[g.length - 1][0]) + '</p>';
+      h += list.length ? '<div class="voc">' + list.map(function (x) { return vocEntry(x.id, x.e, cnt(x.e, wi)); }).join('') + '</div>'
+        : '<p class="src">' + (groups.length > 1 ? 'Every word in these lines is a common one or listed above.' : 'Every word here is a common one.') + '</p>';
     });
-    list.sort(byGreek);
-    return '<h3 class="psec">Vocabulary</h3>'
-      + (list.length ? '<div class="voc">' + list.map(function (x) { return vocEntry(x.id, x.e, cnt(x.e, wi)); }).join('') + '</div>'
-        : '<p class="src">Every word here is a common one.</p>');
+    return h;
   }
   function paras(ps) { return ps.map(function (p) { return '<p>' + p + '</p>'; }).join(''); }
   function toggleFull(node) {

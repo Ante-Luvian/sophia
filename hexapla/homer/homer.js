@@ -17,10 +17,14 @@
   var cache = {};
   function get(path) {
     if (!cache[path]) {
-      cache[path] = fetch(D + path).then(function (r) {
-        if (!r.ok) throw new Error(r.status);
-        return r.json();
-      });
+      var once = function () {
+        return fetch(D + path).then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          return r.json();
+        });
+      };
+      // (once more, after a second, before giving up: a file the site is publishing at that moment, a dropped connection)
+      cache[path] = once().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1000); }).then(once); });
       cache[path].catch(function () { delete cache[path]; });
     }
     return cache[path];
@@ -552,7 +556,7 @@
         if (i === start) btn.click();
       });
       pane.appendChild(pick); pane.appendChild(cbody);
-    }).catch(function () { pane.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
+    }).catch(function (err) { console.error('study panel', err); pane.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
   }
   /* the vocabulary, as the page facing the Greek in Steadman's commentaries: every word of the passage not on the core
      list, once, in alphabetical order, "headword, endings: meaning, how often in the poem" */

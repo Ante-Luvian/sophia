@@ -25,6 +25,9 @@
 .sheet .hx .d { margin-left: 1rem; }
 .sheet .hx hr { border: 0; border-top: 1px solid var(--rule); margin: .8rem 0; }
 .sheet .pv[lang=grc] { font-family: "EB Garamond", "Gentium Plus", serif; }
+/* a cross-reference ("see Πηλείδης", "= πόλις"): the word it names, red as a tapped word's dictionary form, opening its entry */
+.sheet .xr { font: inherit; font-family: "EB Garamond", "Gentium Plus", "Times New Roman", serif; color: var(--red); background: none; border: 0; padding: 0; cursor: pointer; }
+.sheet .xr:hover { text-decoration: underline; }
 
 /* the vocabulary under a passage, and the common words in the sidebar: Steadman's two alphabetical columns */
 .voc { columns: 2 16rem; column-gap: 1.6rem; font-size: .86rem; line-height: 1.45; margin: .3rem 0 .4rem; }
@@ -96,3 +99,11 @@ button.pr.nl { text-decoration: underline dotted; text-underline-offset: .2em; }
 .cn { color: var(--c-nom); } .cg { color: var(--c-gen); } .cd { color: var(--c-dat); } .ca { color: var(--c-acc); } .cv { color: var(--c-voc); }
 .caselegend { text-align: center; font-size: .85rem; margin: -.6rem 0 1.2rem; color: var(--muted); }
 @media print { .rbar, .pop { display: none; } }
+
+/* Plato: a section's speeches, each a paragraph with its speaker's name, in Greek and in English */
+.gline.sp, .eu { display: block; margin: 0 0 .35rem; }
+.gline.sp:last-child, .eu:last-child { margin-bottom: 0; }
+.eu.none { font-style: italic; color: var(--muted); }
+.spk { font-variant: small-caps; letter-spacing: .04em; color: var(--red); }
+.gline .spk { font-size: .85em; }
+.chead .steph { margin: -.8rem 0 1.4rem; text-align: center; font-size: .85rem; font-style: italic; color: var(--muted); }

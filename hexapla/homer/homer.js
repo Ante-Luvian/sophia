@@ -1,9 +1,15 @@
-/* sophia.antepub.org/hexapla/homer/: the Iliad and Odyssey in Greek with Murray's English beside them; every word opens
-   its dictionary entry and parsing, and each line's study panel has it word by word with the old commentaries' notes.
-   Everything is read from static files under /hexapla/homer/data/ (made by make_homer.py). */
+/* sophia.antepub.org/hexapla/homer/ and /hexapla/plato/: the Greek with its English beside it; every word opens its
+   dictionary entry, parsing and place in its sentence, and each passage's study panel has it word by word with the old
+   commentaries' notes. One reader for both: the page's main element names the collection (data-col), and everything is
+   read from static files under /hexapla/<collection>/data/ (made by make_homer.py and make_plato.py). Homer's rows are
+   Murray's five-line passages, numbered by line; Plato's are Stephanus's sections, a speech to a paragraph. */
 (function () {
   'use strict';
-  var D = '/hexapla/homer/data/';
+  var MAIN = document.querySelector('main.hexapla');
+  var COL = (MAIN && MAIN.dataset.col) || 'homer';
+  var PLATO = COL === 'plato';
+  var AUTHOR = PLATO ? 'Plato' : 'Homer';
+  var D = '/hexapla/' + COL + '/data/';
   var cache = {};
   function get(path) {
     if (!cache[path]) {
@@ -42,7 +48,8 @@
     ['study', 'Study', { en: true, wbw: true, voc: true, notes: true, marks: true }],
     ['translation', 'Translation', { en: true, wbw: false, voc: false, notes: false, marks: false }]
   ];
-  var DEF = { en: false, wbw: false, voc: true, notes: false, marks: true, cases: false, core: 50, size: 'm' };
+  // (common: 50 times in a poem of Homer's; 250 in all of Plato, about the same few hundred words)
+  var DEF = { en: false, wbw: false, voc: true, notes: false, marks: true, cases: false, core: PLATO ? 250 : 50, size: 'm' };
   var opt = {};
   function setOpts(o) { for (var k in DEF) opt[k] = (o && k in o) ? o[k] : DEF[k]; }
   function modeOf() {
@@ -56,7 +63,7 @@
   var SHARED = ['size'];
   function stored(key) { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { return {}; } }
   (function () {
-    var o = stored('homer-opts'), h = stored('hexapla-opts');
+    var o = stored(COL + '-opts'), h = stored('hexapla-opts');
     if (o.v !== 3) o = {};                   // (the options before the modes: start again from Learn)
     SHARED.forEach(function (k) { if (k in h) o[k] = h[k]; });
     setOpts(o);
@@ -65,7 +72,7 @@
     try {
       var o = { v: 3 };
       for (var k in opt) o[k] = opt[k];
-      localStorage.setItem('homer-opts', JSON.stringify(o));
+      localStorage.setItem(COL + '-opts', JSON.stringify(o));
       var h = stored('hexapla-opts');
       SHARED.forEach(function (k) { h[k] = opt[k]; });
       localStorage.setItem('hexapla-opts', JSON.stringify(h));
@@ -135,13 +142,41 @@
     }
     return null;
   }
+  /* Plato's references are Stephanus's: "Rep. 514a", "Phaedo 64" (its page's first section); a work's parts are the
+     files it is cut into, a book of the Republic or some ten pages of a dialogue (make_plato.py) */
+  function steph(k) { var m = /^(\d+)([a-e])?/.exec(k || ''); return m ? +m[1] * 10 + (m[2] ? m[2].charCodeAt(0) - 96 : 0) : -1; }
+  function partOf(w, sec) {
+    var n = steph(sec);
+    for (var i = 0; i < w.parts.length; i++) if (n <= steph(w.parts[i][2])) return i + 1;
+    return w.parts.length;
+  }
   function parseRef(s) {
+    if (PLATO) {
+      var p = String(s).trim().match(/^(.*?)\s*(\d+)\s*([a-e])?(?:\.\d+)?\s*$/i);
+      var pw = p ? findWork(p[1] || (cur.w ? cur.w.name : '')) : findWork(s);
+      if (!pw) return null;
+      if (!p) return { w: pw, b: 1, l: null };
+      var sec = p[2] + (p[3] ? p[3].toLowerCase() : '');
+      if (+p[2] <= pw.parts.length && +p[2] < steph(pw.parts[0][1]) / 10) return { w: pw, b: +p[2], l: null };   // a part's number
+      if (!p[3]) sec += 'a';
+      return { w: pw, b: partOf(pw, sec), l: sec };
+    }
     var m = String(s).trim().match(/^(.*?)\s*(\d+)(?:\s*[.:,]\s*(\d+\w?))?\s*$/);
     var w = m ? findWork(m[1] || (cur.w ? cur.w.name : '')) : findWork(s);
     if (!w) return null;
     return { w: w, b: m ? +m[2] : 1, l: m && m[3] ? m[3] : null };
   }
-  function refText(w, b, l) { return w.name + ' ' + b + (l ? '.' + l : ''); }
+  function refText(w, b, l) {
+    if (PLATO) return w.name + ' ' + (l ? String(l).replace(/\.\d+$/, '') : w.parts[b - 1][1]);
+    return w.name + ' ' + b + (l ? '.' + l : '');
+  }
+  function shortRef(w, b, l) { return PLATO ? w.short + ' ' + String(l).replace(/\.\d+$/, '') : w.short + ' ' + b + '.' + l; }
+  function partCount(w) { return PLATO ? w.parts.length : w.books; }
+  function partLabel(w, i) {
+    if (!PLATO) return 'Book ' + i + ' (' + GREEK_NUM[i] + ')';
+    var p = w.parts[i - 1], range = p[1] + '–' + p[2];
+    return p[0] ? w.books + ' ' + p[0] + ': ' + range : range;
+  }
   function go(w, b, l) { location.hash = encodeURIComponent(refText(w, b, l)); }
 
   // ── the book ──────────────────────────────────────────────────────────────
@@ -154,25 +189,25 @@
   function route() {
     var h = decodeURIComponent(location.hash.slice(1));
     var r = (h && parseRef(h)) || { w: WORKS[0], b: 1, l: null };
-    var b = Math.min(Math.max(r.b, 1), r.w.books);
+    var b = Math.min(Math.max(r.b, 1), partCount(r.w));
     var same = cur.w === r.w && cur.b === b;
     cur.w = r.w; cur.b = b;
     $('s-work').value = r.w.slug;
     var bs = $('s-book');
     if (bs.dataset.w !== r.w.slug) {
       bs.innerHTML = '';
-      for (var i = 1; i <= r.w.books; i++) { var o = el('option', null, 'Book ' + i + ' (' + GREEK_NUM[i] + ')'); o.value = i; bs.appendChild(o); }
+      for (var i = 1; i <= partCount(r.w); i++) { var o = el('option', null, esc(partLabel(r.w, i))); o.value = i; bs.appendChild(o); }
       bs.dataset.w = r.w.slug;
     }
     bs.value = b;
-    document.title = refText(r.w, b) + ' | Homer | Hexapla | Soφia';
+    document.title = (PLATO ? r.w.name + (partCount(r.w) > 1 && r.w.parts[b - 1][0] ? ', ' + r.w.books + ' ' + r.w.parts[b - 1][0] : '') : refText(r.w, b)) + ' | ' + AUTHOR + ' | Hexapla | Soφia';
     (same ? Promise.resolve() : render()).then(function () {
       var k = r.l != null && cur.data ? chunkOf(cur.data, r.l) : null;
       if (k != null) {
         var n = document.querySelector('.verse[data-v="' + k + '"]');
         if (n) { showPanel(n, true); n.scrollIntoView({ block: 'center' }); }
       } else if (!same) {
-        window.scrollTo(0, $('homer').offsetTop - 16);
+        window.scrollTo(0, MAIN.offsetTop - 16);
       }
     });
   }
@@ -232,6 +267,12 @@
     return out;
   }
   function chunkOf(d, line) {      // the chunk a line is in (a reference to Il. 1.3 opens chunk 1.1)
+    if (PLATO) {
+      var s = String(line).replace(/\.\d+$/, '');
+      for (var j = 0; j < d.c.length; j++) if (d.c[j][0] === s) return s;
+      for (j = 0; j < d.c.length; j++) if (steph(d.c[j][0]) >= steph(s)) return d.c[j][0];   // (a page's first section is not always a)
+      return null;
+    }
     var n = parseInt(line, 10);
     for (var i = 0; i < d.c.length; i++) if (parseInt(d.c[i][1], 10) <= n && n <= parseInt(d.c[i][2], 10)) return d.c[i][0];
     return null;
@@ -247,14 +288,20 @@
       var en = {};
       d.e.forEach(function (e) { en[e[0]] = e[1]; });
       box.innerHTML = '';
-      var place = !location.hash && stored('homer-place');
+      var place = !location.hash && stored(COL + '-place');
       if (place && BY[place.w] && !(place.w === w.slug && place.b === b && (!place.l || place.l === (d.g[0] && d.g[0][0])))) {
         var pw = BY[place.w];
         box.appendChild(el('p', 'resume', 'Continue where you left off: <a href="#' + esc(encodeURIComponent(refText(pw, place.b, place.l))) + '">'
-          + esc(pw.name + ' ' + place.b + (place.l ? '.' + place.l : '')) + '</a>'));
+          + esc(refText(pw, place.b, place.l)) + '</a>'));
       }
       var head = el('div', 'chead');
-      head.innerHTML = '<p class="work">Homer <span>' + esc(w.name) + '</span></p><h1>Book <span>' + b + '</span></h1>';
+      if (PLATO) {
+        var pt = w.parts[b - 1];
+        head.innerHTML = '<p class="work">Plato <span>' + esc(w.name) + '</span></p><h1>' + (pt[0] ? esc(w.books) + ' <span>' + esc(pt[0]) + '</span>' : esc(w.name)) + '</h1>'
+          + '<p class="steph">Stephanus ' + esc(pt[1] + '–' + pt[2]) + '</p>';
+      } else {
+        head.innerHTML = '<p class="work">Homer <span>' + esc(w.name) + '</span></p><h1>Book <span>' + b + '</span></h1>';
+      }
       box.appendChild(head);
       if (opt.cases) box.appendChild(el('p', 'caselegend', 'Colours by case: <span class="cn">nominative</span> · <span class="cg">genitive</span> · '
         + '<span class="cd">dative</span> · <span class="ca">accusative</span> · <span class="cv">vocative</span>'));
@@ -262,25 +309,36 @@
       document.body.classList.toggle('side', !!opt.en);
       if (opt.en) {
         body.style.setProperty('--cols', 2);
-        body.appendChild(el('div', 'phead', '<span>English (Murray)</span><span>Greek</span>'));
+        body.appendChild(el('div', 'phead', '<span>English (' + esc(PLATO ? w.trans.replace(/\s*\(.*$/, '').split(' ').pop() : 'Murray') + ')</span><span>Greek</span>'));
       }
-      d.c.forEach(function (c) {
+      d.c.forEach(function (c, ci) {
         var v = el('div', 'verse');
         v.dataset.v = c[0];
         var lines = chunkLines(d, c);
         var greek = lines.map(function (ln) {
+          if (PLATO)            // a speech, or its part in this section: its speaker's name where it begins
+            return '<span class="gline sp">' + (ln[2] ? '<span class="spk">' + esc(ln[2]) + '</span> ' : '') + lineHtml(ln[0], ln[1], d.m[ln[0]]) + '</span>';
           // a line the commentators note: its number opens their notes
           var pr = opt.marks && d.n[ln[0]] ? '<button type="button" class="pr nl" data-nl="' + esc(ln[0]) + '" title="The notes on this line">' + esc(ln[0]) + '</button>'
             : '<span class="pr">' + esc(ln[0]) + '</span>';
           return '<span class="gline">' + pr + ' ' + lineHtml(ln[0], ln[1], d.m[ln[0]]) + '</span>';
         }).join('');
-        // numbered by its first Greek line (Murray's key 1.5 is lines 6-10: the row is 6), as a Bible verse by its number
+        // numbered by its first Greek line (Murray's key 1.5 is lines 6-10: the row is 6), as a Bible verse by its number;
+        // Plato's by its Stephanus section
         v.dataset.l = c[1];
-        var span = c[1] === c[2] ? c[1] : c[1] + '–' + c[2];
-        var vn = '<a class="vn" href="#' + esc(encodeURIComponent(refText(w, b, c[1]))) + '" aria-label="Study ' + esc(w.short + ' ' + b + '.' + span) + '">' + esc(c[1]) + '</a> ';
-        var study = ' <button type="button" class="study" aria-expanded="false" aria-label="Study ' + esc(w.short + ' ' + b + '.' + span) + '">Study</button>';
+        var span = PLATO ? c[0] : (c[1] === c[2] ? c[1] : c[1] + '–' + c[2]);
+        var named = PLATO ? w.short + ' ' + span : w.short + ' ' + b + '.' + span;
+        var vn = '<a class="vn" href="#' + esc(encodeURIComponent(refText(w, b, c[1]))) + '" aria-label="Study ' + esc(named) + '">' + esc(c[1]) + '</a> ';
+        var study = ' <button type="button" class="study" aria-expanded="false" aria-label="Study ' + esc(named) + '">Study</button>';
+        var eng = en[c[0]] || '';
+        // (a section the translation marks no break at, Ion 539d, a quotation of Homer: its English is the one before's)
+        if (typeof eng !== 'string' && !eng.length && ci > 0)
+          eng = '<span class="eu none">Translated with ' + esc(d.c[ci - 1][0]) + '.</span>';
+        else if (typeof eng !== 'string')         // Plato's: [[speaker, text] ...]
+          eng = eng.map(function (u) { return '<span class="eu">' + (u[0] ? '<span class="spk">' + esc(u[0]) + '</span> ' : '') + esc(u[1]) + '</span>'; }).join('');
+        else eng = esc(eng);
         if (opt.en) {
-          v.innerHTML = '<div class="pk">' + vn + '<span class="vt">' + esc(en[c[0]] || '') + '</span>' + study + '</div>'
+          v.innerHTML = '<div class="pk">' + vn + '<span class="vt">' + eng + '</span>' + study + '</div>'
             + '<div class="pc pc-g" lang="grc" data-name="Greek">' + greek + '</div>';
         } else {
           v.innerHTML = vn + '<span class="vt" lang="grc">' + greek + '</span>' + study;
@@ -289,7 +347,10 @@
       });
       box.appendChild(body);
       openAll(body);
-      box.appendChild(el('p', 'src', 'Greek: ' + (w.slug === 'iliad' ? 'D. B. Monro and T. W. Allen, Oxford Classical Text (1920)' : 'A. T. Murray, Loeb Classical Library (1919)')
+      if (PLATO) box.appendChild(el('p', 'src', 'Greek: John Burnet, Oxford Classical Text (1900–07). English: ' + esc(w.trans)
+        + ', Loeb Classical Library. Each word’s dictionary form, parsing and place in its sentence: GLAUx (Keersmaekers), CC BY-SA 4.0. '
+        + 'Texts, dictionary and commentaries from the Perseus Digital Library, CC BY-SA 3.0.'));
+      else box.appendChild(el('p', 'src', 'Greek: ' + (w.slug === 'iliad' ? 'D. B. Monro and T. W. Allen, Oxford Classical Text (1920)' : 'A. T. Murray, Loeb Classical Library (1919)')
         + '. English: A. T. Murray, Loeb Classical Library (' + (w.slug === 'iliad' ? '1924' : '1919') + '), set beside the Greek lines each of his passages translates. Each word’s dictionary form and parsing: the Ancient Greek Dependency Treebank (Perseus; Celano, Crane, Almas and others). '
         + 'Texts, commentaries and dictionaries from the Perseus Digital Library, CC BY-SA 3.0.'));
       box.appendChild(nav());
@@ -316,15 +377,21 @@
   }
   function nav() {
     var w = cur.w, b = cur.b, i = WORKS.indexOf(w), n = el('nav', 'cnav');
-    var prev = b > 1 ? [w, b - 1] : i > 0 ? [WORKS[i - 1], WORKS[i - 1].books] : null;
-    var next = b < w.books ? [w, b + 1] : i < WORKS.length - 1 ? [WORKS[i + 1], 1] : null;
-    var a = function (p, cls) { return '<a class="' + cls + '" href="#' + esc(encodeURIComponent(refText(p[0], p[1]))) + '">' + esc(refText(p[0], p[1])) + '</a>'; };
+    var prev = b > 1 ? [w, b - 1] : i > 0 ? [WORKS[i - 1], partCount(WORKS[i - 1])] : null;
+    var next = b < partCount(w) ? [w, b + 1] : i < WORKS.length - 1 ? [WORKS[i + 1], 1] : null;
+    var label = function (p) { return PLATO ? p[0].name + (partCount(p[0]) > 1 ? ', ' + partLabel(p[0], p[1]) : '') : refText(p[0], p[1]); };
+    var a = function (p, cls) { return '<a class="' + cls + '" href="#' + esc(encodeURIComponent(refText(p[0], p[1]))) + '">' + esc(label(p)) + '</a>'; };
     n.innerHTML = (prev ? a(prev, 'prev') : '<span></span>') + '<span class="fleuron" aria-hidden="true">❧</span>' + (next ? a(next, 'next') : '<span></span>');
     return n;
   }
 
   // ── the dictionary ────────────────────────────────────────────────────────
+  /* a name: its headword capitalized (not merely a letter between Ἀ and Ὧ, which takes in ὦ and ὥς) */
+  function isName(h) { var c = (h || '').charAt(0); return !!c && c !== c.toLowerCase(); }
   function lex(id) { return get('lex/' + Math.floor(id / BUCKET) + '.json').then(function (d) { return d[id]; }); }
+  /* how often a word is used: in the poem (Homer's counts are by work), or in all of Plato */
+  function cnt(e, wi) { return !e ? 0 : PLATO ? (e.t || 0) : (e.n ? e.n[wi] : 0); }
+  function inWork(e, wi) { return !e || !e.n ? 0 : (PLATO ? (e.n[wi] || 0) : e.n[wi]); }
   function lexMany(ids) {
     var bs = {};
     ids.forEach(function (i) { bs[Math.floor(i / BUCKET)] = 1; });
@@ -373,7 +440,7 @@
     var tools = el('div', 'tools'), pane = el('div', 'pane');
     if (full) {
       var tabs = el('div', 'tabs');
-      tabs.appendChild(el('span', 'tname', 'Study ' + esc(w.short + ' ' + b + '.' + (c[1] === c[2] ? c[1] : c[1] + '–' + c[2]))));
+      tabs.appendChild(el('span', 'tname', 'Study ' + esc(PLATO ? w.short + ' ' + c[0] : w.short + ' ' + b + '.' + (c[1] === c[2] ? c[1] : c[1] + '–' + c[2]))));
       var close = el('button', 'close', '×');
       close.type = 'button'; close.setAttribute('aria-label', 'Close');
       close.addEventListener('click', function (e) { e.stopPropagation(); toggleFull(node); });
@@ -387,7 +454,7 @@
     lines.forEach(function (ln) { ln[1].forEach(function (x) { if (x[1] != null) ids.push(x[1]); }); });
     var wi = WORKS.indexOf(w);
     lexMany(ids).then(function (L) {
-      var common = function (e) { return e && e.n && e.n[wi] >= opt.core; };
+      var common = function (e) { return cnt(e, wi) >= opt.core; };
       var murray = false;
       var h = '';
       if (parts.wbw) h += '<div class="il">';
@@ -406,7 +473,7 @@
             + '</span>';
         });
       });
-      if (parts.wbw) h += '</div><p class="src">' + (murray ? 'Glosses keyed to Murray’s translation.' : 'Glosses from Cunliffe’s Homeric lexicon.')
+      if (parts.wbw) h += '</div><p class="src">' + (murray ? 'Glosses keyed to Murray’s translation.' : PLATO ? 'Glosses from Middle Liddell.' : 'Glosses from Cunliffe’s Homeric lexicon.')
         + ' Tap a red word for its dictionary entry.</p>';
       if (parts.voc) h += vocab(lines, L, wi, common);
       pane.innerHTML = h;
@@ -445,7 +512,7 @@
   function vocEntry(id, e, n) {
     return '<p><button type="button" class="vh" lang="grc" data-w="' + id + '">' + esc(e.h) + '</button>'
       + (e.g ? ', <span lang="grc">' + esc(e.g) + '</span>' : '')
-      + (e.v ? ': ' + esc(e.v) : /^[Α-ΩἈ-Ὧ]/.test(e.h) ? ': a name' : '') + ', ' + n + '</p>';
+      + (e.v ? ': ' + esc(e.v) : isName(e.h) ? ': a name' : '') + ', ' + n + '</p>';
   }
   function vocab(lines, L, wi, common) {
     var seen = {}, list = [];
@@ -459,7 +526,7 @@
     });
     list.sort(byGreek);
     return '<h3 class="psec">Vocabulary</h3>'
-      + (list.length ? '<div class="voc">' + list.map(function (x) { return vocEntry(x.id, x.e, x.e.n[wi]); }).join('') + '</div>'
+      + (list.length ? '<div class="voc">' + list.map(function (x) { return vocEntry(x.id, x.e, cnt(x.e, wi)); }).join('') + '</div>'
         : '<p class="src">Every word here is a common one.</p>');
   }
   function paras(ps) { return ps.map(function (p) { return '<p>' + p + '</p>'; }).join(''); }
@@ -559,10 +626,13 @@
       var h = '<div class="ph"><span class="pf" lang="grc">' + esc(form) + '</span>' + (tag ? ' <span class="pp">' + esc(parseLong(tag)) + '</span>' : '')
         + '<button type="button" class="px" aria-label="Close">×</button></div>';
       h += '<p class="pm"><b lang="grc">' + esc(e.h || form) + '</b>' + (e.g ? ', <span lang="grc">' + esc(e.g) + '</span>' : '')
-        + (e.v ? ': ' + esc(e.v) : /^[Α-ΩἈ-Ὧ]/.test(e.h || '') ? ': a name' : '') + '</p>';
+        + (e.v ? ': ' + esc(e.v) : isName(e.h || '') ? ': a name' : '') + '</p>';
       var rl = relLine(me);
       if (rl) h += '<p class="prel">' + rl + '</p>';
-      if (e.n) h += '<p class="pn">' + e.n[wi].toLocaleString('en') + (e.n[wi] === 1 ? ' time' : ' times') + ' in the ' + esc(w.name)
+      var times = function (k) { return k.toLocaleString('en') + (k === 1 ? ' time' : ' times'); };
+      if (e.n && PLATO) h += '<p class="pn">' + times(cnt(e, wi)) + ' in Plato, ' + inWork(e, wi).toLocaleString('en') + ' in the ' + esc(w.name)
+        + (cnt(e, wi) >= opt.core ? '; one of his common words' : '') + '</p>';
+      else if (e.n) h += '<p class="pn">' + times(e.n[wi]) + ' in the ' + esc(w.name)
         + (e.n[wi] >= opt.core ? ', one of its common words' : '') + '</p>';
       var notes = ((cur.data.m || {})[line] || []).filter(function (m) { return m[0] === x; });
       var by = [];
@@ -577,21 +647,23 @@
   /* the commentators' notes on a line in the sidebar: all of them, or those on one of its words */
   function noteSheet(line, x, push) {
     var w = cur.w, b = cur.b, d = cur.data, body = openSheet(['notes', line, x], push);
-    var all = d.n[line] || [], want = null;
+    // (Plato's notes are on a section, under its first unit: a word's mark names that unit, its 4th place)
+    var under = line, want = null;
     if (x != null) {
       want = {};
-      ((d.m || {})[line] || []).forEach(function (m) { if (m[0] === x) want[m[1] + ':' + m[2]] = 1; });
+      ((d.m || {})[line] || []).forEach(function (m) { if (m[0] === x) { want[m[1] + ':' + m[2]] = 1; if (m[3]) under = m[3]; } });
     }
+    var all = d.n[under] || [];
     var cells = (d.g.filter(function (g) { return g[0] === line; })[0] || [null, []])[1];
-    var h = '<p class="num">' + esc(w.short + ' ' + b + '.' + line) + (x != null && cells[x] ? ' · <span lang="grc">' + esc(cells[x][0]) + '</span>' : '') + '</p>'
-      + '<h2>' + (x != null ? 'The notes on this word' : 'The notes on this line') + '</h2>'
+    var h = '<p class="num">' + esc(shortRef(w, b, line)) + (x != null && cells[x] ? ' · <span lang="grc">' + esc(cells[x][0]) + '</span>' : '') + '</p>'
+      + '<h2>' + (x != null ? 'The notes on this word' : PLATO ? 'The notes on this section' : 'The notes on this line') + '</h2>'
       + '<p class="pv" lang="grc">' + cells.map(function (c, i) { return i === x ? '<b>' + esc(c[0]) + '</b>' : esc(c[0]); }).join(' ') + '</p>';
     all.forEach(function (n) {
       var ps = n[1].filter(function (p, pi) { return !want || want[n[0] + ':' + pi]; });
       if (!ps.length) return;
       h += '<h3>' + esc(w.comm[n[0]][0]) + '</h3><div class="cbody">' + paras(ps) + '</div><p class="src">' + esc(w.comm[n[0]][1]) + '.</p>';
     });
-    if (x != null) h += '<p><button type="button" class="more" data-nl="' + esc(line) + '">All the notes on line ' + esc(line) + '</button></p>';
+    if (x != null) h += '<p><button type="button" class="more" data-nl="' + esc(under) + '">All the notes on ' + (PLATO ? '' : 'line ') + esc(String(under).replace(/\.\d+$/, '')) + '</button></p>';
     body.innerHTML = h;
     body.scrollTop = 0;
   }
@@ -602,7 +674,7 @@
     var w = g.split(/,\s*/);
     g = w[0] + (w[1] && (w[0] + w[1]).length < 22 ? ', ' + w[1] : '');
     if (g.length > 30) g = g.slice(0, 28).replace(/\s+\S*$/, '') + '…';
-    return /^[Α-ΩἈ-Ὧ]/.test(head || '') ? g : g.charAt(0).toLowerCase() + g.slice(1);
+    return isName(head || '') ? g : g.charAt(0).toLowerCase() + g.slice(1);
   }
 
   /* what the options put under every passage: each passage's as it nears the screen */
@@ -628,7 +700,7 @@
       placeT = null;
       var v = verseAtTop();
       if (!v || !cur.w) return;
-      try { localStorage.setItem('homer-place', JSON.stringify({ w: cur.w.slug, b: cur.b, l: v.dataset.l })); } catch (e) {}
+      try { localStorage.setItem(COL + '-place', JSON.stringify({ w: cur.w.slug, b: cur.b, l: v.dataset.l })); } catch (e) {}
     }, 600);
   }, { passive: true });
 
@@ -652,29 +724,47 @@
     var body = openSheet([id, form, tag], push);
     Promise.all([lex(id), get('conc/' + Math.floor(id / BUCKET) + '.json')]).then(function (r) {
       var e = r[0] || {}, refs = r[1][id] || [];
+      if (PLATO) {                     // (a word twice in a speech: the speech once)
+        var seen = {}, u = [];
+        for (var j = 0; j < refs.length; j += 3) {
+          var key = refs[j] + ' ' + refs[j + 1] + ' ' + refs[j + 2];
+          if (!seen[key]) { seen[key] = 1; u.push(refs[j], refs[j + 1], refs[j + 2]); }
+        }
+        refs = u;
+      }
       var h = '';
-      if (form) h += '<p class="num"><span lang="grc">' + esc(form) + '</span>' + (tag ? ' · ' + esc(parseLong(tag)) : '') + '</p>';
+      if (form && (tag || form !== e.h)) h += '<p class="num"><span lang="grc">' + esc(form) + '</span>' + (tag ? ' · ' + esc(parseLong(tag)) : '') + '</p>';
       h += '<h2 lang="grc">' + esc(e.h || '') + '</h2>';
       if (e.h) h += '<p class="tl"><i>' + esc(translit(e.h)) + '</i>' + (e.ipa ? ' <span class="ipa" title="IPA, the restored classical pronunciation with its pitch accent">/' + esc(e.ipa) + '/</span>' : '') + '</p>';
-      if (e.s) h += '<p>' + esc(e.s) + '</p>';
-      else h += '<p class="none">' + (/^[Α-ΩἈ-Ὧ]/.test(e.h || '') ? 'A name. ' : '') + 'None of the dictionaries here has this word.</p>';
+      if (e.s) h += '<p>' + (e.sx || esc(e.s)) + '</p>';   // sx: the same, its cross-references buttons (.xr)
+      else h += '<p class="none">' + (isName(e.h || '') ? 'A name. ' : '') + 'None of the dictionaries here has this word.</p>';
       if (e.c) h += '<details class="ls" open><summary>Cunliffe, A Lexicon of the Homeric Dialect</summary><div class="hx">' + e.c + '</div></details>';
       if (e.a) h += '<details class="ls"' + (e.c ? '' : ' open') + '><summary>Autenrieth, A Homeric Dictionary</summary><div class="hx">' + e.a + '</div></details>';
+      if (e.l) h += '<details class="ls" open><summary>Middle Liddell, An Intermediate Greek-English Lexicon</summary><div class="hx">' + e.l + '</div></details>';
       h += '<p class="deriv"><a href="https://logeion.uchicago.edu/' + encodeURIComponent(e.h || form) + '" target="_blank" rel="noopener">Liddell and Scott, and more, at Logeion</a></p>';
       var count = refs.length / 3;
-      h += '<h3>' + count + (count === 1 ? ' line' : ' lines') + ' in Homer</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>';
-      h += '<p class="src">Cunliffe (1924), Middle Liddell (1889) and Autenrieth (1895, in part), the Perseus Digital Library’s editions (CC BY-SA). The dictionary form and parsing from the Ancient Greek Dependency Treebank. The IPA is the classical pronunciation, from Wiktionary.</p>';
+      h += '<h3>' + count.toLocaleString('en') + (PLATO ? (count === 1 ? ' passage' : ' passages') + ' in Plato' : (count === 1 ? ' line' : ' lines') + ' in Homer')
+        + '</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>';
+      h += PLATO ? '<p class="src">Middle Liddell (1889), the Perseus Digital Library’s edition (CC BY-SA). The dictionary form and parsing from GLAUx (Keersmaekers, CC BY-SA). The IPA is the classical pronunciation, from Wiktionary.</p>'
+        : '<p class="src">Cunliffe (1924), Middle Liddell (1889) and Autenrieth (1895, in part), the Perseus Digital Library’s editions (CC BY-SA). The dictionary form and parsing from the Ancient Greek Dependency Treebank. The IPA is the classical pronunciation, from Wiktionary.</p>';
       body.innerHTML = h;
       body.scrollTop = 0;
       var ol = body.querySelector('.conc'), btn = body.querySelector('.more'), shown = 0;
       function more() {
         for (var i = shown; i < Math.min(shown + 25, count); i++) {
           (function (w, b, l) {
-            var li = el('li', null, '<a class="ref" href="#' + esc(encodeURIComponent(refText(w, b, l))) + '">' + esc(w.short + ' ' + b + '.' + l) + '</a> <span class="pv" lang="grc"></span>');
+            var li = el('li', null, '<a class="ref" href="#' + esc(encodeURIComponent(refText(w, b, l))) + '">' + esc(shortRef(w, b, l)) + '</a> <span class="pv" lang="grc"></span>');
             ol.appendChild(li);
             get(w.slug + '/' + b + '.json').then(function (d) {
               var ln = d.g.filter(function (x) { return x[0] === l; })[0];
-              if (ln) li.querySelector('.pv').innerHTML = ln[1].map(function (c) { return c[1] === id ? '<b>' + esc(c[0]) + '</b>' : esc(c[0]); }).join(' ');
+              if (!ln) return;
+              var cs = ln[1], a = 0, z = cs.length;
+              if (PLATO) {                 // a speech: the words about the first use, as a line of verse would be
+                var at = 0;
+                while (at < cs.length && cs[at][1] !== id) at++;
+                a = Math.max(0, at - 6); z = Math.min(cs.length, at + 7);
+              }
+              li.querySelector('.pv').innerHTML = (a > 0 ? '… ' : '') + cs.slice(a, z).map(function (c) { return c[1] === id ? '<b>' + esc(c[0]) + '</b>' : esc(c[0]); }).join(' ') + (z < cs.length ? ' …' : '');
             });
           })(WORKS[refs[i * 3]], refs[i * 3 + 1], refs[i * 3 + 2]);
         }
@@ -747,9 +837,9 @@
     $('s-go').addEventListener('submit', function (e) {
       e.preventDefault();
       var r = parseRef($('s-ref').value);
-      if (!r) { $('s-ref').setCustomValidity('Try a reference such as Il. 1.1 or Odyssey 9.105.'); $('s-ref').reportValidity(); return; }
+      if (!r) { $('s-ref').setCustomValidity(PLATO ? 'Try a reference such as Rep. 514a or Phaedo 64.' : 'Try a reference such as Il. 1.1 or Odyssey 9.105.'); $('s-ref').reportValidity(); return; }
       $('s-ref').value = '';
-      go(r.w, Math.min(r.b, r.w.books), r.l);
+      go(r.w, Math.min(r.b, partCount(r.w)), r.l);
     });
     $('s-ref').addEventListener('input', function () { this.setCustomValidity(''); });
     var ob = $('opts'), rb = $('rbar');

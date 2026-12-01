@@ -93,12 +93,12 @@ button.pr.nl { text-decoration: underline dotted; text-underline-offset: .2em; }
 .sheet h3 { margin-top: 1.2rem; }
 
 /* the colours by case */
-:root { --c-nom: #2a5a9a; --c-gen: #2f7a3a; --c-dat: #85408f; --c-acc: #a35a12; --c-voc: #18797a; }
+:root { --c-nom: #2a5a9a; --c-gen: #2f7a3a; --c-dat: #85408f; --c-acc: #a35a12; --c-voc: #18797a; --c-abl: #6f6a10; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --c-nom: #7fa9e2; --c-gen: #86c28c; --c-dat: #c993d6; --c-acc: #e0a15a; --c-voc: #6cc6c3; }
+  :root:not([data-theme="light"]) { --c-nom: #7fa9e2; --c-gen: #86c28c; --c-dat: #c993d6; --c-acc: #e0a15a; --c-voc: #6cc6c3; --c-abl: #cfc768; }
 }
-:root[data-theme="dark"] { --c-nom: #7fa9e2; --c-gen: #86c28c; --c-dat: #c993d6; --c-acc: #e0a15a; --c-voc: #6cc6c3; }
-.cn { color: var(--c-nom); } .cg { color: var(--c-gen); } .cd { color: var(--c-dat); } .ca { color: var(--c-acc); } .cv { color: var(--c-voc); }
+:root[data-theme="dark"] { --c-nom: #7fa9e2; --c-gen: #86c28c; --c-dat: #c993d6; --c-acc: #e0a15a; --c-voc: #6cc6c3; --c-abl: #cfc768; }
+.cn { color: var(--c-nom); } .cg { color: var(--c-gen); } .cd { color: var(--c-dat); } .ca { color: var(--c-acc); } .cv { color: var(--c-voc); } .cb { color: var(--c-abl); }
 .caselegend { text-align: center; font-size: .85rem; margin: -.6rem 0 1.2rem; color: var(--muted); }
 @media print { .rbar, .pop { display: none; } }
 
@@ -109,3 +109,13 @@ button.pr.nl { text-decoration: underline dotted; text-underline-offset: .2em; }
 .spk { font-variant: small-caps; letter-spacing: .04em; color: var(--red); }
 .gline .spk { font-size: .85em; }
 .chead .steph { margin: -.8rem 0 1.4rem; text-align: center; font-size: .85rem; font-style: italic; color: var(--muted); }
+
+/* Latin (Virgil, Ovid): the translator's verse a line to a line; Lewis and Short's entry, its senses indented by level */
+body.latin .eu { margin: 0; }
+body.latin .eu .spk { display: block; margin-top: .35rem; }
+.lsx p { margin: 0 0 .4rem; }
+.lsx .lg { font-style: italic; color: var(--muted); }
+.lsx .et { font-style: normal; }
+.lsx .ls1 { margin-left: 1em; } .lsx .ls2 { margin-left: 2em; } .lsx .ls3 { margin-left: 3em; } .lsx .ls4 { margin-left: 4em; }
+.lsx .bb { font-size: .85em; color: var(--muted); }
+.lsx .lmore { color: var(--muted); }

@@ -371,7 +371,7 @@
         var v = el('div', 'verse');
         v.dataset.v = c[0];
         var lines = chunkLines(d, c);
-        var greek = lines.map(function (ln) {
+        var greek = lines.map(function (ln, li) {
           if (PROSE)            // a speech, or its part in this section: its speaker's name where it begins
             return '<span class="gline sp">' + (ln[2] ? '<span class="spk">' + esc(ln[2]) + '</span> ' : '') + lineHtml(ln[0], ln[1], d.m[ln[0]]) + '</span>';
           // a line the commentators note: its number opens their notes
@@ -379,7 +379,9 @@
             : '<span class="pr">' + esc(ln[0]) + '</span>';
           // (a play: the speaker's name over the first line of each speech)
           return (ln[2] ? '<span class="spk gspk" lang="' + LANG + '">' + esc(ln[2]) + '</span>' : '')
-            + '<span class="gline">' + pr + ' ' + lineHtml(ln[0], ln[1], d.m[ln[0]]) + '</span>';
+            + '<span class="gline">' + pr + ' ' + lineHtml(ln[0], ln[1], d.m[ln[0]]) + '</span>'
+            // (verse: the vocabulary of each VOC_LINES lines straight after them, filled in by showPanel)
+            + ((li + 1) % VOC_LINES === 0 || li === lines.length - 1 ? '<span class="vslot" lang="en"></span>' : '');
         }).join('');
         // numbered by its first Greek line (Murray's key 1.5 is lines 6-10: the row is 6), as a Bible verse by its number;
         // Plato's by its Stephanus section
@@ -514,6 +516,8 @@
   function showPanel(node, full) {
     var old = node.querySelector('.tools');
     if (old) old.remove();
+    var slots = node.querySelectorAll('.vslot');
+    slots.forEach(function (s) { s.innerHTML = ''; });
     node.classList.remove('open', 'auto');
     var parts = full ? { wbw: true, voc: true, notes: true } : autoParts();
     var sb = node.querySelector('.study');
@@ -561,8 +565,11 @@
       });
       if (parts.wbw) h += '</div><p class="src">' + (murray ? 'Glosses keyed to Murray’s translation.' : PROSE || TRAGIC ? 'Glosses from Middle Liddell.' : LATIN ? 'Glosses from Whitaker’s Words, else Lewis and Short.' : COL === 'hesiod' ? 'Glosses from Cunliffe’s Homeric lexicon, Autenrieth and Middle Liddell.' : 'Glosses from Cunliffe’s Homeric lexicon.')
         + ' Tap a red word for its dictionary entry.</p>';
-      if (parts.voc) h += vocab(lines, L, wi, common);
+      if (parts.voc && slots.length) vocSlots(lines, slots, L, wi, common);
+      else if (parts.voc) h += vocab(lines, L, wi, common);
       pane.innerHTML = h;
+      // (only the vocabulary asked for, and it in the Greek: no panel under the passage)
+      if (!h && !full && !parts.notes) { tools.remove(); node.classList.remove('auto'); return; }
       if (!parts.notes) return;
       // the commentators' notes, as the Bible's NET notes: on each line of the passage, under the words
       var byComm = {};
@@ -600,38 +607,38 @@
       + (e.g ? ', <span lang="' + LANG + '">' + esc(e.g) + '</span>' : '')
       + (e.v ? ': ' + esc(e.v) : isName(e.h) ? ': a name' : '') + ', ' + n + '</p>';
   }
-  /* a long passage of verse (Aen. 1.12-33): its vocabulary in lists of about VOC_LINES lines, each ending where a
-     sentence does, as a commentary's facing page; a passage of up to VOC_MAX lines is one list */
-  var VOC_LINES = 12, VOC_MAX = 16;
+  /* verse: the vocabulary of every VOC_LINES lines, straight after them in the Greek, so that a reader learns a few
+     words at a time; prose (Plato's sections), one list */
+  var VOC_LINES = 5;
   function vocGroups(lines) {
-    if (PROSE || lines.length <= VOC_MAX) return [lines];
-    var ends = function (ln) { var cs = ln[1], last = cs.length ? cs[cs.length - 1][0] : ''; return /[.;:!?·;]/.test(last.slice(-3)); };   // (a full stop, perhaps inside a closing quotation mark)
-    var out = [], s = 0;
-    while (lines.length - s > VOC_MAX) {
-      var cut = -1, best = 1e9;
-      for (var e = s + 7; e <= Math.min(s + 16, lines.length - 6); e++) {
-        if (ends(lines[e]) && Math.abs(e - (s + VOC_LINES - 1)) < best) { best = Math.abs(e - (s + VOC_LINES - 1)); cut = e; }
-      }
-      if (cut < 0) cut = s + VOC_LINES - 1;
-      out.push(lines.slice(s, cut + 1));
-      s = cut + 1;
-    }
-    out.push(lines.slice(s));
+    if (PROSE) return [lines];
+    var out = [];
+    for (var s = 0; s < lines.length; s += VOC_LINES) out.push(lines.slice(s, s + VOC_LINES));
     return out;
+  }
+  function vocList(g, L, seen, common) {
+    var list = [];              // (a word in the list of the lines it first comes in)
+    g.forEach(function (ln) {
+      ln[1].forEach(function (x) {
+        var e = x[1] != null ? L[x[1]] : null;
+        if (!e || seen[x[1]] || common(e)) return;
+        seen[x[1]] = 1;
+        list.push({ id: x[1], h: e.h, e: e });
+      });
+    });
+    return list.sort(byGreek);
+  }
+  function vocSlots(lines, slots, L, wi, common) {
+    var seen = {};
+    vocGroups(lines).forEach(function (g, i) {
+      var list = vocList(g, L, seen, common);
+      if (slots[i] && list.length) slots[i].innerHTML = '<span class="voc">' + list.map(function (x) { return vocEntry(x.id, x.e, cnt(x.e, wi)); }).join('') + '</span>';
+    });
   }
   function vocab(lines, L, wi, common) {
     var seen = {}, groups = vocGroups(lines), h = '<h3 class="psec">Vocabulary</h3>';
     groups.forEach(function (g) {
-      var list = [];              // (a word in the list of the lines it first comes in)
-      g.forEach(function (ln) {
-        ln[1].forEach(function (x) {
-          var e = x[1] != null ? L[x[1]] : null;
-          if (!e || seen[x[1]] || common(e)) return;
-          seen[x[1]] = 1;
-          list.push({ id: x[1], h: e.h, e: e });
-        });
-      });
-      list.sort(byGreek);
+      var list = vocList(g, L, seen, common);
       if (groups.length > 1) h += '<p class="vrange">Lines ' + esc(g[0][0]) + '–' + esc(g[g.length - 1][0]) + '</p>';
       h += list.length ? '<div class="voc">' + list.map(function (x) { return vocEntry(x.id, x.e, cnt(x.e, wi)); }).join('') + '</div>'
         : '<p class="src">' + (groups.length > 1 ? 'Every word in these lines is a common one or listed above.' : 'Every word here is a common one.') + '</p>';

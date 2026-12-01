@@ -127,3 +127,9 @@ body.drama .eu .spk { display: block; margin-top: .35rem; }
 .lsx .lmore { color: var(--muted); }
 /* (EB Garamond's Latin forms turn u to v: Ovid's and Virgil's text as the edition prints it) */
 [lang=la], :is(.hexapla, .sheet) [lang=la][lang] { font-feature-settings: "locl" 0; }
+
+/* verse: the vocabulary of each five lines, under them in the Greek */
+.vslot { display: block; }
+.vslot:empty { display: none; }
+.vslot .voc { display: block; margin: .25rem 0 .7rem 1.6rem; padding: .3rem 0 .3rem .7rem; border-left: 2px solid var(--rule, rgba(128,128,128,.35)); }
+.vslot .voc p { font-family: "EB Garamond", Georgia, serif; }

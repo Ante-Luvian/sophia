@@ -119,3 +119,5 @@ body.latin .eu .spk { display: block; margin-top: .35rem; }
 .lsx .ls1 { margin-left: 1em; } .lsx .ls2 { margin-left: 2em; } .lsx .ls3 { margin-left: 3em; } .lsx .ls4 { margin-left: 4em; }
 .lsx .bb { font-size: .85em; color: var(--muted); }
 .lsx .lmore { color: var(--muted); }
+/* (EB Garamond's Latin forms turn u to v: Ovid's and Virgil's text as the edition prints it) */
+[lang=la], :is(.hexapla, .sheet) [lang=la][lang] { font-feature-settings: "locl" 0; }

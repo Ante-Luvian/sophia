@@ -182,6 +182,15 @@
       var sec = paged ? p[2] + (p[3] ? p[3].toLowerCase() + (p[4] || '') : 'a') : p[2] + (p[5] ? '.' + p[5] : '.1');
       return { w: pw, b: partOf(pw, sec), l: sec };
     }
+    // (a work of a book's poems, Ovid's Amores: "Am. 1.5.10" is poem 1.5, line 10; "Am. 2" its second book's first poem)
+    var mm = String(s).trim().match(/^(.*?)\s*(\d+(?:\s*[.:,]\s*\w+)*)\s*$/);
+    var lw = mm ? findWork(mm[1] || (cur.w ? cur.w.name : '')) : null;
+    if (lw && lw.labels) {
+      var ns = mm[2].split(/\s*[.:,]\s*/), li = lw.labels.indexOf(ns[0] + '.' + ns[1]);
+      if (ns.length > 1 && li >= 0) return { w: lw, b: li + 1, l: ns[2] || null };
+      for (var q = 0; q < lw.labels.length; q++) if (lw.labels[q].split('.')[0] === ns[0]) return { w: lw, b: q + 1, l: null };
+      return { w: lw, b: 1, l: null };
+    }
     var m = String(s).trim().match(/^(.*?)\s*(\d+)(?:\s*[.:,]\s*(\d+\w?))?\s*$/);
     var w = m ? findWork(m[1] || (cur.w ? cur.w.name : '')) : findWork(s);
     if (!w) return null;
@@ -193,12 +202,14 @@
   function refText(w, b, l) {
     if (PROSE) return w.name + ' ' + (l ? secOf(l) : w.parts[b - 1][1]);
     if (w.books === 1) return w.name + (l ? ' ' + l : '');
-    return w.name + ' ' + b + (l ? '.' + l : '');
+    return w.name + ' ' + bl(w, b) + (l ? '.' + l : '');
   }
-  function shortRef(w, b, l) { return PROSE ? w.short + ' ' + secOf(l) : w.books === 1 ? w.short + ' ' + l : w.short + ' ' + b + '.' + l; }
+  /* a part's number as references give it: the book's, or a book's poem's (w.labels: "1.5") */
+  function bl(w, b) { return w.labels ? w.labels[b - 1] : String(b); }
+  function shortRef(w, b, l) { return PROSE ? w.short + ' ' + secOf(l) : w.books === 1 ? w.short + ' ' + l : w.short + ' ' + bl(w, b) + '.' + l; }
   function partCount(w) { return PROSE ? w.parts.length : w.books; }
   function partLabel(w, i) {
-    if (!PROSE) return w.books === 1 ? w.name : LATIN ? (w.unit || 'Book') + ' ' + i : 'Book ' + i + ' (' + GREEK_NUM[i] + ')';
+    if (!PROSE) return w.books === 1 ? w.name : LATIN ? (w.unit || 'Book') + ' ' + bl(w, i) : 'Book ' + i + ' (' + GREEK_NUM[i] + ')';
     var p = w.parts[i - 1], range = p[1] + '–' + p[2];
     return p[0] ? w.books + ' ' + p[0] + ': ' + range : range;
   }
@@ -335,17 +346,18 @@
           + '<p class="steph">' + (w.refs ? esc(w.refs) + ' ' : '') + esc(pt[1] + '–' + pt[2]) + '</p>'
           + (w.trans ? '' : '<p class="steph">No English translation of this work is here; the Greek alone.</p>');
       } else {
-        head.innerHTML = '<p class="work">' + AUTHOR + (w.books === 1 ? '' : ' <span>' + esc(w.name) + '</span>') + '</p><h1>' + (w.books === 1 ? esc(w.name) : esc(w.unit || 'Book') + ' <span>' + b + '</span>') + '</h1>';
+        head.innerHTML = '<p class="work">' + AUTHOR + (w.books === 1 ? '' : ' <span>' + esc(w.name) + '</span>') + '</p><h1>' + (w.books === 1 ? esc(w.name) : esc(w.unit || 'Book') + ' <span>' + esc(bl(w, b)) + '</span>') + '</h1>'
+          + (LATIN && !w.trans ? '<p class="steph">No English translation of this work is here; the Latin alone.</p>' : '');
       }
       box.appendChild(head);
       if (opt.cases) box.appendChild(el('p', 'caselegend', 'Colours by case: <span class="cn">nominative</span> · <span class="cg">genitive</span> · '
         + '<span class="cd">dative</span> · <span class="ca">accusative</span> · ' + (LATIN ? '<span class="cb">ablative</span> · ' : '') + '<span class="cv">vocative</span>'));
-      var side = opt.en && !(PROSE && !w.trans);
+      var side = opt.en && !((PROSE || LATIN) && !w.trans);
       var body = el('div', 'verses' + (side ? ' par' : ''));
       document.body.classList.toggle('side', !!side);
       if (side) {
         body.style.setProperty('--cols', 2);
-        body.appendChild(el('div', 'phead', '<span>English (' + esc(w.trans ? w.trans.replace(/\s*\(.*$/, '').split(' ').pop() : 'Murray') + ')</span><span>' + TONGUE + '</span>'));
+        body.appendChild(el('div', 'phead', '<span>English (' + esc(w.tshort || (w.trans ? w.trans.replace(/\s*\(.*$/, '').split(' ').pop() : 'Murray')) + ')</span><span>' + TONGUE + '</span>'));
       }
       d.c.forEach(function (c, ci) {
         var v = el('div', 'verse');
@@ -363,7 +375,7 @@
         // Plato's by its Stephanus section
         v.dataset.l = c[1];
         var span = PROSE ? c[0] : (c[1] === c[2] ? c[1] : c[1] + '–' + c[2]);
-        var named = PROSE || w.books === 1 ? w.short + ' ' + span : w.short + ' ' + b + '.' + span;
+        var named = PROSE || w.books === 1 ? w.short + ' ' + span : w.short + ' ' + bl(w, b) + '.' + span;
         var vn = '<a class="vn" href="#' + esc(encodeURIComponent(refText(w, b, c[1]))) + '" aria-label="Study ' + esc(named) + '">' + esc(c[1]) + '</a> ';
         var study = ' <button type="button" class="study" aria-expanded="false" aria-label="Study ' + esc(named) + '">Study</button>';
         var eng = en[c[0]] || '';

@@ -9,7 +9,10 @@
   var COL = (MAIN && MAIN.dataset.col) || 'homer';
   // prose (Plato, Aristotle): rows are a page's sections; verse (Homer, Hesiod): rows are the translator's passages
   var PROSE = COL === 'plato' || COL === 'aristotle';
-  var AUTHOR = { homer: 'Homer', plato: 'Plato', aristotle: 'Aristotle', hesiod: 'Hesiod', virgil: 'Virgil', ovid: 'Ovid' }[COL] || 'Homer';
+  var AUTHOR = { homer: 'Homer', plato: 'Plato', aristotle: 'Aristotle', hesiod: 'Hesiod', virgil: 'Virgil', ovid: 'Ovid',
+    sophocles: 'Sophocles', aeschylus: 'Aeschylus', euripides: 'Euripides' }[COL] || 'Homer';
+  // (the tragedians: plays of speeches, each play one part, Middle Liddell's meanings)
+  var TRAGIC = COL === 'sophocles' || COL === 'aeschylus' || COL === 'euripides';
   // (Latin, Virgil's and Ovid's: Lewis and Short for the dictionary, LASLA's parsing, a part a book or a poem)
   var LATIN = COL === 'virgil' || COL === 'ovid';
   var LANG = LATIN ? 'la' : 'grc', TONGUE = LATIN ? 'Latin' : 'Greek';
@@ -42,6 +45,7 @@
   var BUCKET = 250;
   document.body.classList.add('homer');
   if (COL === 'virgil' || COL === 'ovid') document.body.classList.add('latin');
+  if (TRAGIC) document.body.classList.add('drama');
 
   var WORKS = [], BY = {};
   var cur = { w: null, b: 1, data: null };
@@ -373,7 +377,9 @@
           // a line the commentators note: its number opens their notes
           var pr = opt.marks && d.n[ln[0]] ? '<button type="button" class="pr nl" data-nl="' + esc(ln[0]) + '" title="The notes on this line">' + esc(ln[0]) + '</button>'
             : '<span class="pr">' + esc(ln[0]) + '</span>';
-          return '<span class="gline">' + pr + ' ' + lineHtml(ln[0], ln[1], d.m[ln[0]]) + '</span>';
+          // (a play: the speaker's name over the first line of each speech)
+          return (ln[2] ? '<span class="spk gspk" lang="' + LANG + '">' + esc(ln[2]) + '</span>' : '')
+            + '<span class="gline">' + pr + ' ' + lineHtml(ln[0], ln[1], d.m[ln[0]]) + '</span>';
         }).join('');
         // numbered by its first Greek line (Murray's key 1.5 is lines 6-10: the row is 6), as a Bible verse by its number;
         // Plato's by its Stephanus section
@@ -469,7 +475,7 @@
   function lex(id) { return get('lex/' + Math.floor(id / BUCKET) + '.json').then(function (d) { return d[id]; }); }
   /* how often a word is used: in the poem (Homer's counts are by work), or in all of Plato */
   // (Hesiod's poems are short: his words counted in all three, as Plato's in all the dialogues)
-  var ALL = PROSE || COL === 'hesiod' || LATIN;
+  var ALL = PROSE || COL === 'hesiod' || LATIN || TRAGIC;
   function cnt(e, wi) { return !e ? 0 : ALL ? (e.t != null ? e.t : (e.n || []).reduce(function (a, x) { return a + x; }, 0)) : (e.n ? e.n[wi] : 0); }
   function inWork(e, wi) { return !e || !e.n ? 0 : (PROSE ? (e.n[wi] || 0) : e.n[wi]); }
   function lexMany(ids) {
@@ -553,7 +559,7 @@
             + '</span>';
         });
       });
-      if (parts.wbw) h += '</div><p class="src">' + (murray ? 'Glosses keyed to Murray’s translation.' : PROSE ? 'Glosses from Middle Liddell.' : LATIN ? 'Glosses from Whitaker’s Words, else Lewis and Short.' : COL === 'hesiod' ? 'Glosses from Cunliffe’s Homeric lexicon, Autenrieth and Middle Liddell.' : 'Glosses from Cunliffe’s Homeric lexicon.')
+      if (parts.wbw) h += '</div><p class="src">' + (murray ? 'Glosses keyed to Murray’s translation.' : PROSE || TRAGIC ? 'Glosses from Middle Liddell.' : LATIN ? 'Glosses from Whitaker’s Words, else Lewis and Short.' : COL === 'hesiod' ? 'Glosses from Cunliffe’s Homeric lexicon, Autenrieth and Middle Liddell.' : 'Glosses from Cunliffe’s Homeric lexicon.')
         + ' Tap a red word for its dictionary entry.</p>';
       if (parts.voc) h += vocab(lines, L, wi, common);
       pane.innerHTML = h;
@@ -854,6 +860,7 @@
         + '</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>';
       h += LATIN ? '<p class="src">Lewis and Short (1879), the Perseus Digital Library’s edition (CC BY-SA); the short meaning from William Whitaker’s Words, where it has the word. The dictionary form and parsing from LASLA (Université de Liège), by way of LiLa (CC BY-NC-SA). The IPA is the restored classical pronunciation, its vowel lengths Lewis and Short’s; a vowel it leaves unmarked is written short.</p>'
         : PROSE ? '<p class="src">Middle Liddell (1889), the Perseus Digital Library’s edition (CC BY-SA). The dictionary form and parsing from GLAUx (Keersmaekers, CC BY-SA). The IPA is the classical pronunciation, from Wiktionary.</p>'
+        : TRAGIC ? '<p class="src">Middle Liddell (1889), else Cunliffe (1924) and Autenrieth (1895, in part), the Perseus Digital Library’s editions (CC BY-SA). The dictionary form and parsing from the Ancient Greek Dependency Treebank, or GLAUx (Keersmaekers) where the play’s source line says so (CC BY-SA). The IPA is the classical pronunciation, from Wiktionary.</p>'
         : '<p class="src">Cunliffe (1924), Middle Liddell (1889) and Autenrieth (1895, in part), the Perseus Digital Library’s editions (CC BY-SA). The dictionary form and parsing from the Ancient Greek Dependency Treebank. The IPA is the classical pronunciation, from Wiktionary.</p>';
       body.innerHTML = h;
       body.scrollTop = 0;

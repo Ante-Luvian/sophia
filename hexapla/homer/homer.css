@@ -115,6 +115,10 @@ button.pr.nl { text-decoration: underline dotted; text-underline-offset: .2em; }
 /* Latin (Virgil, Ovid): the translator's verse a line to a line; Lewis and Short's entry, its senses indented by level */
 body.latin .eu { margin: 0; }
 body.latin .eu .spk { display: block; margin-top: .35rem; }
+body.drama .eu { margin: 0; }
+body.drama .eu .spk { display: block; margin-top: .35rem; }
+.gspk { display: block; margin: .5rem 0 .05rem; font-size: .8em; }
+.verse .gspk:first-child { margin-top: 0; }
 .lsx p { margin: 0 0 .4rem; }
 .lsx .lg { font-style: italic; color: var(--muted); }
 .lsx .et { font-style: normal; }

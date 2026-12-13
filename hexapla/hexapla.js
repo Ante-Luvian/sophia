@@ -30,7 +30,7 @@
   var cur = { book: null, ch: 1 };
   /* the reading options (the menu under the book picker), remembered in this browser */
   /* all: every verse's study panel open; tab: the panel's tab that opens first */
-  var DEF = { tagged: true, side: true, refs: true, accents: true, cols: 'ogsl', all: true, tab: 'words', lay: 'cols', size: 1, vn: 1, v: 2 };
+  var DEF = { tagged: true, side: true, refs: true, accents: true, cols: 'ogsl', all: true, tab: 'words', lay: 'cols', size: 1, txt: 1.3, vn: 1.3, v: 2 };   // (the verses a little larger than the word by word's 1.25rem Greek)
   var opt = {};
   function setOpts(o) {
     if (o && !(o.v >= 2)) delete o.all;      // (every panel open became the default: older saved options had it off)
@@ -44,8 +44,9 @@
   function saveOpts() { try { localStorage.setItem('hexapla-opts', JSON.stringify(opt)); } catch (e) {} }
   function applySize() {
     var s = document.documentElement.style;
-    s.setProperty('--hx-zoom', +opt.size || 1);
-    s.setProperty('--hx-vn', +opt.vn || 1);     // the verse-number slider
+    // (opt.size is the classical readers' whole-page size, kept here only so the two stay in step; the Bible scales its text alone)
+    s.setProperty('--hx-txt', +opt.txt || 1);   // the Scripture's own text, not the notes or the study panels
+    s.setProperty('--hx-vn', +opt.vn || 1);     // the verse numbers
   }
   applySize();
   /* Hebrew without its cantillation marks (and meteg), keeping the vowels */
@@ -194,7 +195,7 @@
       if (i.value === 'words') i.closest('label').lastChild.textContent = ' ' + (b && b.t === 'nt' ? 'Greek' : 'Hebrew') + ' word by word, with the NET notes';
     });
     box.querySelectorAll('[data-lay]').forEach(function (i) { i.checked = opt.lay === i.value; i.disabled = !opt.side; });
-    box.querySelectorAll('[data-zoom]').forEach(function (i) { i.value = opt.size; i.nextElementSibling.value = (+opt.size) + '×'; });
+    box.querySelectorAll('[data-txt]').forEach(function (i) { i.value = opt.txt; i.nextElementSibling.value = (+opt.txt) + '×'; });
     box.querySelectorAll('[data-vn]').forEach(function (i) { i.value = opt.vn; i.nextElementSibling.value = (+opt.vn) + '×'; });
   }
 
@@ -700,14 +701,14 @@
     $('s-ref').addEventListener('input', function () { this.setCustomValidity(''); });
     var ob = $('opts');
     ob.addEventListener('input', function (e) {         // the slider moves the numbers as it is dragged
-      var i = e.target, k = 'vn' in i.dataset ? 'vn' : 'zoom' in i.dataset ? 'size' : null;
+      var i = e.target, k = 'vn' in i.dataset ? 'vn' : 'txt' in i.dataset ? 'txt' : null;
       if (!k) return;
       opt[k] = +i.value; i.nextElementSibling.value = opt[k] + '×';
       saveOpts(); applySize();
     });
     ob.addEventListener('change', function (e) {
       var i = e.target, d = i.dataset;
-      if ('vn' in d || 'zoom' in d) return;
+      if ('vn' in d || 'txt' in d) return;
       if (d.o) opt[d.o] = i.checked;
       else if (d.col) opt.cols = i.checked ? opt.cols + d.col : opt.cols.replace(d.col, '');
       else if ('tab' in d) opt.tab = i.value;

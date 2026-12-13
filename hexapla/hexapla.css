@@ -33,6 +33,9 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .sbar .oreset { grid-column: 1 / -1; justify-self: center; background: none; color: var(--red); font-style: italic; font-size: .85rem; padding: .2rem; }
 .sbar .oreset:hover { text-decoration: underline; }
 #chapter { zoom: var(--hx-zoom, 1); }
+/* the Scripture text alone (the reader's slider); notes and study panels keep their size */
+.verse .vt { font-size: calc(1em * var(--hx-txt, 1)); }
+.par .pc { zoom: var(--hx-txt, 1); }
 /* the sidebar's contents too (not the sidebar itself, whose height must stay the window's) */
 .sheet .sbody > * { zoom: var(--hx-zoom, 1); }
 

@@ -36,8 +36,10 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 /* the Scripture text alone (the reader's slider); notes and study panels keep their size */
 .verse .vt { font-size: calc(1em * var(--hx-txt, 1)); }
 .par .pc { zoom: var(--hx-txt, 1); }
-/* the sidebar's contents too (not the sidebar itself, whose height must stay the window's) */
-.sheet .sbody > * { zoom: var(--hx-zoom, 1); }
+/* the study panels (word by word, notes, cross-references) and the sidebar have their own slider */
+.verse .tools { zoom: var(--hx-notes, 1); }
+/* (the sidebar's contents, not the sidebar itself, whose height must stay the window's; the classical readers size it with their page) */
+.sheet .sbody > * { zoom: var(--hx-notes, var(--hx-zoom, 1)); }
 
 .chead .work { margin: 0 0 .3rem; text-align: center; font-size: .78rem; letter-spacing: .2em; text-transform: uppercase; color: var(--red); }
 .chead .work span { color: var(--muted); }

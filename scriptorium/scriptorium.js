@@ -10,7 +10,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var PAGE = 60;
   var cat, groups, tags, works, byTag, workBy = {};
-  var state = { inc: [], exc: [], q: '', s: 'title', shown: PAGE };
+  var state = { inc: [], exc: [], q: '', s: 'shelf', shown: PAGE };
   var openGroups = {};
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -31,7 +31,7 @@
       groups = c.groups;                 // [[key, label]...]
       tags = c.tags;                     // [[group, value]...]
       works = c.works.map(function (w, i) {
-        var o = { i: i, slug: w[0], title: w[1], author: w[2], words: w[3], tags: w[4], hex: w[5], shelf: w[6] };
+        var o = { i: i, slug: w[0], title: w[1], author: w[2], words: w[3], tags: w[4], hex: w[5], shelf: w[6], chapters: w[7] || 1 };
         o.key = fold(w[1] + ' ' + w[2]);
         var cs = w[4].map(function (t) { return tags[t][0] === 'cent' ? centNum(tags[t][1]) : null; }).filter(function (x) { return x != null; });
         o.date = cs.length ? Math.min.apply(null, cs) : 99;
@@ -47,7 +47,7 @@
     state.inc = t.filter(function (x) { return x >= 0 && !Object.is(x, -0) && tags[x]; });
     state.exc = t.filter(function (x) { return x < 0 || Object.is(x, -0); }).map(function (x) { return -x - 1; }).filter(function (x) { return tags[x]; });
     state.q = p.get('q') || '';
-    state.s = p.get('s') || 'title';
+    state.s = p.get('s') || 'shelf';
     state.shown = PAGE;
   }
   function writeHash() {
@@ -55,7 +55,7 @@
     var p = [];
     if (t.length) p.push('t=' + t.join('.'));
     if (state.q) p.push('q=' + encodeURIComponent(state.q));
-    if (state.s !== 'title') p.push('s=' + state.s);
+    if (state.s !== 'shelf') p.push('s=' + state.s);
     var h = p.length ? '#?' + p.join('&') : '#';
     if (location.hash !== h && !(h === '#' && !location.hash)) history.replaceState(null, '', h === '#' ? location.pathname : h);
   }
@@ -69,9 +69,11 @@
     });
   }
   var SORTS = {
+    shelf: function (a, b) { return a.i - b.i; },
+    late: function (a, b) { return b.date === 99 ? -1 : a.date === 99 ? 1 : b.date - a.date || a.i - b.i; },
     title: function (a, b) { return a.title.localeCompare(b.title, 'en'); },
     author: function (a, b) { return (a.author || '~').localeCompare(b.author || '~', 'en') || a.title.localeCompare(b.title, 'en'); },
-    date: function (a, b) { return a.date - b.date || a.title.localeCompare(b.title, 'en'); },
+    date: function (a, b) { return a.date - b.date || a.i - b.i; },
     long: function (a, b) { return b.words - a.words; },
     short: function (a, b) { return a.words - b.words; }
   };
@@ -93,7 +95,7 @@
       '<span class="tv">' + esc(tags[t][1]) + '</span>' + (count != null ? '<span class="tc">' + num(count) + '</span>' : '') + '</button>';
   }
   function renderCat() {
-    var list = matches().sort(SORTS[state.s] || SORTS.title);
+    var list = matches().sort(SORTS[state.s] || SORTS.shelf);
     var counts = {};
     list.forEach(function (w) { w.tags.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
     // the tags, by group, the commonest first (centuries, periods and lengths in their own order)
@@ -132,11 +134,32 @@
     if (!c.length) return '';
     return c.length === 1 ? c[0] : c[0].replace(/ (BC|AD)$/, (/BC$/.test(c[0]) && /AD$/.test(c[c.length - 1])) ? ' $1' : '') + '–' + c[c.length - 1];
   }
+  /* a tag as a link: choosing it adds it to the filters */
+  function tlink(t, cls) {
+    return '<a class="tl' + (cls ? ' ' + cls : '') + '" href="#?t=' + t + '" data-t="' + t + '">' + esc(tags[t][1]) + '</a>';
+  }
+  function ids(w, gs) { return w.tags.filter(function (t) { return gs.indexOf(tags[t][0]) >= 0; }); }
+  /* a book as AO3 shows a work: title by author, its traditions under it, the date on the right; then every tag,
+     the canon first in bold, genres and schools boxed, places and times, subjects; the shelf; the figures */
   function workItem(w) {
-    var bits = [tagsOf(w, 'lang')[0], span(w), tagsOf(w, 'genre').slice(0, 2).join(', '), num(w.words) + ' words'].filter(Boolean);
-    return '<li><a href="#read/' + w.slug + '"><span class="wt">' + esc(w.title) + '</span>' +
-      (w.author ? '<span class="wa">' + esc(w.author) + '</span>' : '') + '</a>' +
-      '<p class="wm">' + esc(bits.join(' · ')) + '</p></li>';
+    var au = ids(w, ['author'])[0];
+    var head = '<div class="bh"><h3><a class="wt" href="#read/' + w.slug + '">' + esc(w.title) + '</a>' +
+      (au != null ? ' <span class="by">by</span> ' + tlink(au, 'au') : '') + '</h3>' +
+      '<p class="fand">' + ids(w, ['trad', 'school']).map(function (t) { return tlink(t); }).join(', ') + '</p>' +
+      '<p class="bdate">' + esc(span(w)) + '</p></div>';
+    var list = ids(w, ['canon']).map(function (t) { return '<li class="warn">' + tlink(t) + '</li>'; })
+      .concat(ids(w, ['genre', 'form']).map(function (t) { return '<li class="rel">' + tlink(t) + '</li>'; }))
+      .concat(ids(w, ['period', 'region']).map(function (t) { return '<li class="chr">' + tlink(t) + '</li>'; }))
+      .concat(ids(w, ['subj']).map(function (t) { return '<li class="free">' + tlink(t) + '</li>'; }));
+    var stat = function (label, v) { return v === '' || v == null ? '' : '<span class="st"><span class="sk">' + label + ':</span> ' + v + '</span>'; };
+    var lang = ids(w, ['lang']).map(function (t) { return tlink(t); }).join(', ');
+    var tr = ids(w, ['trans']).map(function (t) { return tlink(t); }).join(', ');
+    var diff = ids(w, ['diff']).map(function (t) { return tlink(t); }).join(', ');
+    return '<li class="blurb">' + head + (list.length ? '<ul class="btags">' + list.join('') + '</ul>' : '') +
+      (w.shelf ? '<p class="shelf">' + esc(w.shelf) + '</p>' : '') +
+      '<p class="stats">' + stat('Language', lang) + stat('Translator', tr) + stat('Words', num(w.words)) +
+      stat('Chapters', w.chapters > 1 ? num(w.chapters) : '') + stat('Difficulty', diff) +
+      (w.hex ? '<span class="st"><a href="' + w.hex + '">In the Hexapla</a></span>' : '') + '</p></li>';
   }
 
   // ── the reader ────────────────────────────────────────────────────────────
@@ -242,6 +265,16 @@
       var b = e.target.closest('.tag'), m = e.target.closest('.fmore');
       if (b) cycle(+b.dataset.t);
       if (m) { openGroups[m.dataset.g] = !openGroups[m.dataset.g]; renderCat(); }
+    });
+    $('c-works').addEventListener('click', function (e) {     // a tag in a book's entry joins the filters
+      var a = e.target.closest('a.tl');
+      if (!a) return;
+      e.preventDefault();
+      var t = +a.dataset.t;
+      state.exc = state.exc.filter(function (y) { return y !== t; });
+      if (state.inc.indexOf(t) < 0) state.inc.push(t);
+      state.shown = PAGE; writeHash(); renderCat();
+      $('c-count').scrollIntoView({ block: 'start' });
     });
     $('c-chosen').addEventListener('click', function (e) {
       var x = e.target.closest('.x');

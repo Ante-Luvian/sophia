@@ -16,7 +16,7 @@
 <link rel="preload" href="/fonts/eb-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/eb-garamond-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/sophia.css?v=1c815e46">
-<link rel="stylesheet" href="/hexapla/hexapla.css?v=5e29f3e2">
+<link rel="stylesheet" href="/hexapla/hexapla.css?v=b9e5f47a">
 <link rel="stylesheet" href="/hexapla/homer/homer.css?v=6e208641">
 <meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
@@ -44,11 +44,8 @@
 <label class="ocore">Common words: those used <select data-core data-def="10" aria-label="How often a common word is used"><option>5</option><option>10</option><option>15</option><option>25</option></select> or more times in Hesiod</label>
 </fieldset>
 <fieldset><legend>Layout</legend>
-<span class="osize" role="radiogroup" aria-label="Text size"><span class="olg">Text size</span>
-<label><input type="radio" name="o-size" data-size value="s"> Smaller</label>
-<label><input type="radio" name="o-size" data-size value="m"> Usual</label>
-<label><input type="radio" name="o-size" data-size value="l"> Larger</label>
-<label><input type="radio" name="o-size" data-size value="xl"> Largest</label></span>
+<span class="osize"><span class="olg">Text size</span>
+<label class="ovn"><input type="range" data-zoom min="0.8" max="2" step="0.05" aria-label="Text size"> <output>1×</output></label></span>
 </fieldset>
 <button type="button" class="oreset">Restore the defaults</button>
 </div></details>
@@ -62,6 +59,6 @@
 <aside class="sheet" id="sheet" hidden aria-label="Sidebar: the dictionary"><div class="shead"><button type="button" class="back" hidden>&#8592; Back</button><button type="button" class="x" aria-label="Close">&#215;</button></div><div class="sbody"></div></aside>
 <footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
 <script src="/sophia.js?v=260c7ac7" defer></script>
-<script src="/hexapla/homer/homer.js?v=02e169d2" defer></script>
+<script src="/hexapla/homer/homer.js?v=78c82a7a" defer></script>
 </body>
 </html>

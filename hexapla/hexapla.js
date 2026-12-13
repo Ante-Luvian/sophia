@@ -30,20 +30,21 @@
   var cur = { book: null, ch: 1 };
   /* the reading options (the menu under the book picker), remembered in this browser */
   /* all: every verse's study panel open; tab: the panel's tab that opens first */
-  var DEF = { tagged: true, side: true, refs: true, accents: true, cols: 'ogsl', all: true, tab: 'words', lay: 'cols', size: 'm', vn: 1, v: 2 };
+  var DEF = { tagged: true, side: true, refs: true, accents: true, cols: 'ogsl', all: true, tab: 'words', lay: 'cols', size: 1, vn: 1, v: 2 };
   var opt = {};
   function setOpts(o) {
     if (o && !(o.v >= 2)) delete o.all;      // (every panel open became the default: older saved options had it off)
     for (var k in DEF) opt[k] = (o && k in o) ? o[k] : DEF[k];
     opt.v = DEF.v;
+    if (typeof opt.size === 'string') opt.size = SIZES[opt.size] || 1;   // (text size was four steps before the slider)
     if (['words', 'Cross-references', 'Quoted'].indexOf(opt.tab) < 0) opt.tab = 'words';   // (NET notes and Commentary were tabs once)
   }
+  var SIZES = { s: 0.88, m: 1, l: 1.15, xl: 1.3 };
   try { setOpts(JSON.parse(localStorage.getItem('hexapla-opts') || '{}')); } catch (e) { setOpts(); }
   function saveOpts() { try { localStorage.setItem('hexapla-opts', JSON.stringify(opt)); } catch (e) {} }
-  var SIZES = { s: 0.88, m: 1, l: 1.15, xl: 1.3 };
   function applySize() {
     var s = document.documentElement.style;
-    s.setProperty('--hx-zoom', SIZES[opt.size] || 1);
+    s.setProperty('--hx-zoom', +opt.size || 1);
     s.setProperty('--hx-vn', +opt.vn || 1);     // the verse-number slider
   }
   applySize();
@@ -193,7 +194,7 @@
       if (i.value === 'words') i.closest('label').lastChild.textContent = ' ' + (b && b.t === 'nt' ? 'Greek' : 'Hebrew') + ' word by word, with the NET notes';
     });
     box.querySelectorAll('[data-lay]').forEach(function (i) { i.checked = opt.lay === i.value; i.disabled = !opt.side; });
-    box.querySelectorAll('[data-size]').forEach(function (i) { i.checked = opt.size === i.value; });
+    box.querySelectorAll('[data-zoom]').forEach(function (i) { i.value = opt.size; i.nextElementSibling.value = (+opt.size) + '×'; });
     box.querySelectorAll('[data-vn]').forEach(function (i) { i.value = opt.vn; i.nextElementSibling.value = (+opt.vn) + '×'; });
   }
 
@@ -699,19 +700,18 @@
     $('s-ref').addEventListener('input', function () { this.setCustomValidity(''); });
     var ob = $('opts');
     ob.addEventListener('input', function (e) {         // the slider moves the numbers as it is dragged
-      var i = e.target;
-      if (!('vn' in i.dataset)) return;
-      opt.vn = +i.value; i.nextElementSibling.value = opt.vn + '×';
+      var i = e.target, k = 'vn' in i.dataset ? 'vn' : 'zoom' in i.dataset ? 'size' : null;
+      if (!k) return;
+      opt[k] = +i.value; i.nextElementSibling.value = opt[k] + '×';
       saveOpts(); applySize();
     });
     ob.addEventListener('change', function (e) {
       var i = e.target, d = i.dataset;
-      if ('vn' in d) return;
+      if ('vn' in d || 'zoom' in d) return;
       if (d.o) opt[d.o] = i.checked;
       else if (d.col) opt.cols = i.checked ? opt.cols + d.col : opt.cols.replace(d.col, '');
       else if ('tab' in d) opt.tab = i.value;
       else if ('lay' in d) opt.lay = i.value;
-      else if ('size' in d) { opt.size = i.value; saveOpts(); applySize(); return; }
       else return;
       saveOpts();
       rerender();

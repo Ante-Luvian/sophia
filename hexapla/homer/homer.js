@@ -65,9 +65,13 @@
   // hundred words)
   var CORE = MAIN && MAIN.querySelector('[data-core]');
   var DEF = { en: false, wbw: false, voc: true, notes: false, marks: true, cases: false,
-    core: CORE && CORE.dataset.def ? +CORE.dataset.def : PROSE ? 250 : 50, size: 'm' };
+    core: CORE && CORE.dataset.def ? +CORE.dataset.def : PROSE ? 250 : 50, size: 1 };
   var opt = {};
-  function setOpts(o) { for (var k in DEF) opt[k] = (o && k in o) ? o[k] : DEF[k]; }
+  var SIZES = { s: 0.88, m: 1, l: 1.15, xl: 1.3 };
+  function setOpts(o) {
+    for (var k in DEF) opt[k] = (o && k in o) ? o[k] : DEF[k];
+    if (typeof opt.size === 'string') opt.size = SIZES[opt.size] || 1;   // (text size was four steps before the slider)
+  }
   function modeOf() {
     for (var i = 0; i < MODES.length; i++) {
       var m = MODES[i][2], same = true;
@@ -94,8 +98,7 @@
       localStorage.setItem('hexapla-opts', JSON.stringify(h));
     } catch (e) {}
   }
-  var SIZES = { s: 0.88, m: 1, l: 1.15, xl: 1.3 };
-  function applySize() { document.documentElement.style.setProperty('--hx-zoom', SIZES[opt.size] || 1); }
+  function applySize() { document.documentElement.style.setProperty('--hx-zoom', +opt.size || 1); }
   applySize();
   var GREEK_NUM = ' ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ';
 
@@ -260,7 +263,7 @@
     [$('opts'), $('rbar')].forEach(function (box) {
       box.querySelectorAll('[data-o]').forEach(function (i) { i.checked = !!opt[i.dataset.o]; });
     });
-    $('opts').querySelectorAll('[data-size]').forEach(function (i) { i.checked = opt.size === i.value; });
+    $('opts').querySelectorAll('[data-zoom]').forEach(function (i) { i.value = opt.size; i.nextElementSibling.value = (+opt.size) + '×'; });
     var cs = $('opts').querySelector('[data-core]');
     if (cs) cs.value = String(opt.core);
     var m = modeOf();
@@ -270,7 +273,7 @@
   function barHeight() {
     var h = $('rbar').offsetHeight;
     document.documentElement.style.setProperty('--rbar-h', h + 'px');
-    document.documentElement.style.setProperty('--rbar-hz', (h / (SIZES[opt.size] || 1)) + 'px');
+    document.documentElement.style.setProperty('--rbar-hz', (h / (+opt.size || 1)) + 'px');
   }
 
   // a case's class, for the colours by case (nominative ... vocative)
@@ -1009,11 +1012,16 @@
       var i = e.target, d = i.dataset;
       if (d.o) opt[d.o] = i.checked;
       else if ('core' in d) opt.core = +i.value;
-      else if ('size' in d) { opt.size = i.value; saveOpts(); applySize(); barHeight(); return; }
       else return;
       saveOpts();
       rerender();
     }
+    ob.addEventListener('input', function (e) {         // the text-size slider works as it is dragged
+      var i = e.target;
+      if (!('zoom' in i.dataset)) return;
+      opt.size = +i.value; i.nextElementSibling.value = opt.size + '×';
+      saveOpts(); applySize(); barHeight();
+    });
     ob.addEventListener('change', changed);
     rb.addEventListener('change', changed);
     rb.addEventListener('click', function (e) {

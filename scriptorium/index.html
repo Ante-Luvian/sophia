@@ -16,7 +16,7 @@
 <link rel="preload" href="/fonts/eb-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/eb-garamond-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/sophia.css?v=1c815e46">
-<link rel="stylesheet" href="/scriptorium/scriptorium.css?v=4e61d7dd">
+<link rel="stylesheet" href="/scriptorium/scriptorium.css?v=a800f9f7">
 <meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -26,13 +26,18 @@
 <main class="scriptorium" id="scriptorium" data-texts="https://ante-luvian.github.io/scriptorium-texts/" data-catalogue="/scriptorium/catalogue.json?v=bb39d0a6">
 <section id="cat" class="cat" aria-label="The catalogue">
 <div class="rhead"><p class="kicker">Soφia</p><h1>Scriptorium</h1>
-<p class="from">Every book in the ScriptureBot library, for reading straight through. Choose tags to narrow the shelves; choose a tag again to leave it out.</p></div>
+<p class="from">Every book in the ScriptureBot library, for reading straight through. Narrow the shelves by tag in the panel beside the list; a tag under a book opens everything with that tag.</p></div>
 <form class="csearch" id="c-search" role="search"><input type="search" id="c-q" placeholder="Title or author" aria-label="Search titles and authors" autocomplete="off">
 <select id="c-sort" aria-label="Order"><option value="shelf">As the library shelves them</option><option value="date">Oldest first</option><option value="late">Newest first</option><option value="title">By title</option><option value="author">By author</option><option value="long">Longest first</option><option value="short">Shortest first</option></select></form>
 <div class="cgrid">
-<details class="facets" id="facets" open><summary>Tags</summary><div id="c-groups"></div></details>
-<div class="cmain"><div class="chosen" id="c-chosen"></div><p class="ccount" id="c-count"></p><ol class="works" id="c-works"></ol>
+<div class="cmain"><p class="ccount" id="c-count"></p><ol class="works" id="c-works"></ol>
 <button type="button" class="more" id="c-more" hidden>Show more</button></div>
+<details class="facets" id="facets" open><summary>Narrow down by tags</summary>
+<div class="fmode" role="group" aria-label="What choosing a tag does"><button type="button" data-m="inc" aria-pressed="true">Include</button><button type="button" data-m="exc" aria-pressed="false">Exclude</button></div>
+<p class="fhint" id="c-hint">Choose tags the books must have.</p>
+<div class="chosen" id="c-chosen"></div>
+<input type="search" id="c-tagq" placeholder="Find a tag" aria-label="Find a tag" autocomplete="off">
+<div id="c-groups"></div></details>
 </div>
 </section>
 <section id="reader" class="reader" hidden aria-label="Reading">
@@ -57,6 +62,6 @@
 </main>
 <footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
 <script src="/sophia.js?v=260c7ac7" defer></script>
-<script src="/scriptorium/scriptorium.js?v=807a2eb4" defer></script>
+<script src="/scriptorium/scriptorium.js?v=ff96d239" defer></script>
 </body>
 </html>

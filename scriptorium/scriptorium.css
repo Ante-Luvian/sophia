@@ -9,12 +9,22 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .csearch { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; padding: .8rem 0; border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule); margin-bottom: 1.4rem; }
 .csearch input { width: min(22rem, 70vw); }
-.cgrid { display: grid; grid-template-columns: 17rem 1fr; gap: 2rem; align-items: start; }
-.facets summary { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--red); cursor: pointer; list-style: none; display: none; }
-.facets summary::-webkit-details-marker { display: none; }
-.fgroup { margin-bottom: 1.1rem; }
-.fgroup h3 { margin: 0 0 .35rem; font-weight: 400; font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+.cgrid { display: grid; grid-template-columns: 1fr 17rem; gap: 2rem; align-items: start; }
+/* the panel beside the list: Narrow down by tags */
+.facets { border: 1px solid var(--rule); background: var(--field); padding: .8rem .8rem .4rem; position: sticky; top: 1rem;
+  max-height: calc(100vh - 2rem); overflow-y: auto; }
+.facets > summary { font-size: 1.05rem; color: var(--ink); cursor: pointer; list-style: none; margin-bottom: .6rem; pointer-events: none; }
+.facets > summary::-webkit-details-marker { display: none; }
+.fmode { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--red); }
+.fmode button { font: inherit; font-size: .85rem; padding: .25rem; background: none; border: 0; color: var(--red); cursor: pointer; }
+.fmode button[aria-pressed=true] { background: var(--red); color: var(--on-red); }
+.fhint { margin: .4rem 0 .5rem; font-size: .8rem; font-style: italic; color: var(--muted); }
+#c-tagq { width: 100%; margin: .2rem 0 .7rem; }
+.fgroup { border-top: 1px solid var(--hair); padding: .35rem 0; }
+.fgroup > summary { font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: var(--red); cursor: pointer; padding: .15rem 0; }
+.fgroup[open] > summary { margin-bottom: .25rem; }
 .ftags { display: flex; flex-direction: column; }
+.facets.excl .tag:not(.inc):not(.exc):hover .tv { text-decoration: line-through; }
 .tag { display: flex; justify-content: space-between; gap: .6rem; font: inherit; font-size: .86rem; line-height: 1.3; text-align: left;
   color: var(--ink); background: none; border: 0; padding: .14rem .3rem; cursor: pointer; border-left: 2px solid transparent; }
 .tag:hover { color: var(--red); background: var(--field); }
@@ -25,7 +35,8 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .tag.exc .tv { text-decoration: line-through; }
 .fmore { font: inherit; font-size: .8rem; font-style: italic; color: var(--red); background: none; border: 0; padding: .15rem .3rem; cursor: pointer; }
 .chosen { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
-.chip { font-size: .82rem; border: 1px solid var(--rule); background: var(--field); padding: .1rem .2rem .1rem .5rem; }
+.chip { font-size: .82rem; border: 1px solid var(--red); background: var(--paper); padding: .1rem .2rem .1rem .5rem; }
+.chip.exc { border-color: var(--faint); text-decoration: line-through; text-decoration-color: var(--faint); }
 .chip.exc { color: var(--muted); }
 .chip .cg, .wtags .cg { font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
 .chip .x { font: inherit; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 .25rem; }
@@ -61,8 +72,10 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .scriptorium .more { display: block; margin: 1rem auto 0; font: inherit; font-size: .85rem; color: var(--on-red); background: var(--red); border: 0; padding: .3rem .9rem; cursor: pointer; }
 @media (max-width: 50rem) {
   .cgrid { grid-template-columns: 1fr; gap: .6rem; }
-  .facets summary { display: block; padding: .3rem 0; }
-  .facets[open] summary { margin-bottom: .6rem; }
+  .facets { order: -1; position: static; max-height: none; }
+  .facets > summary { pointer-events: auto; margin: 0; }
+  .facets > summary::after { content: " \25BE"; color: var(--red); }
+  .facets[open] > summary { margin-bottom: .6rem; }
   .ftags { flex-direction: row; flex-wrap: wrap; gap: .2rem; }
   .tag { border: 1px solid var(--rule); }
 }

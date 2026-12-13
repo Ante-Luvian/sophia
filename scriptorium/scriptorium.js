@@ -79,11 +79,16 @@
   };
   var ORDERED = { cent: true, period: true, len: true };
   function tagState(t) { return state.inc.indexOf(t) >= 0 ? 'inc' : state.exc.indexOf(t) >= 0 ? 'exc' : ''; }
-  function cycle(t) {
+  // the panel: its groups in the order a reader narrows by; which are open at first; Include or Exclude mode
+  var PANEL = ['trad', 'genre', 'lang', 'period', 'cent', 'region', 'school', 'form', 'canon', 'subj', 'len', 'diff', 'orig', 'author', 'trans'];
+  var OPEN = { trad: true, genre: true, lang: true };
+  var folded = {}, mode = 'inc';
+  /* choosing a tag: in Include mode it's required (again: let go); in Exclude mode it's left out (again: let go) */
+  function choose(t) {
     var s = tagState(t);
     state.inc = state.inc.filter(function (x) { return x !== t; });
     state.exc = state.exc.filter(function (x) { return x !== t; });
-    if (s === '') state.inc.push(t); else if (s === 'inc') state.exc.push(t);
+    if (s !== mode) state[mode].push(t);
     state.shown = PAGE;
     writeHash();
     renderCat();
@@ -91,32 +96,34 @@
   function tagButton(t, count) {
     var s = tagState(t);
     return '<button type="button" class="tag ' + s + '" data-t="' + t + '" aria-pressed="' + (s ? 'true' : 'false') + '"' +
-      ' title="' + (s === 'inc' ? 'Required: choose again to leave it out' : s === 'exc' ? 'Left out: choose again to let it go' : 'Choose to require this tag') + '">' +
+      ' title="' + (s === 'inc' ? 'Included: choose again to let it go' : s === 'exc' ? 'Excluded: choose again to let it go' : mode === 'inc' ? 'Show only books with this tag' : 'Hide books with this tag') + '">' +
       '<span class="tv">' + esc(tags[t][1]) + '</span>' + (count != null ? '<span class="tc">' + num(count) + '</span>' : '') + '</button>';
   }
   function renderCat() {
     var list = matches().sort(SORTS[state.s] || SORTS.shelf);
     var counts = {};
     list.forEach(function (w) { w.tags.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
-    // the tags, by group, the commonest first (centuries, periods and lengths in their own order)
-    var out = '';
-    groups.forEach(function (g) {
+    // the tags, by group (the panel's own order), the commonest first (centuries, periods and lengths in their own order)
+    var out = '', tq = fold($('c-tagq').value).trim();
+    PANEL.forEach(function (gk) {
+      var g = [gk, groupLabel(gk)];
       var ts = [];
-      for (var t = 0; t < tags.length; t++) if (tags[t][0] === g[0] && (counts[t] || tagState(t))) ts.push(t);
+      for (var t = 0; t < tags.length; t++) if (tags[t][0] === gk && (counts[t] || tagState(t)) && (!tq || fold(tags[t][1]).indexOf(tq) >= 0)) ts.push(t);
       if (!ts.length) return;
-      if (ORDERED[g[0]]) ts.sort(function (a, b) { return a - b; });
+      if (ORDERED[gk]) ts.sort(function (a, b) { return a - b; });
       else ts.sort(function (a, b) { return (counts[b] || 0) - (counts[a] || 0) || tags[a][1].localeCompare(tags[b][1]); });
-      if (g[0] === 'cent') ts.sort(function (a, b) { return centNum(tags[a][1]) - centNum(tags[b][1]); });
-      var all = openGroups[g[0]], cut = 8;
+      if (gk === 'cent') ts.sort(function (a, b) { return centNum(tags[a][1]) - centNum(tags[b][1]); });
+      var all = openGroups[gk] || tq, cut = 8;
       var shown = all ? ts : ts.filter(function (t, i) { return i < cut || tagState(t); });
-      out += '<div class="fgroup"><h3>' + esc(g[1]) + '</h3><div class="ftags">' +
+      var open = tq || (gk in folded ? !folded[gk] : OPEN[gk]);
+      out += '<details class="fgroup" data-g="' + gk + '"' + (open ? ' open' : '') + '><summary>' + esc(g[1]) + '</summary><div class="ftags">' +
         shown.map(function (t) { return tagButton(t, counts[t] || 0); }).join('') + '</div>' +
-        (ts.length > cut ? '<button type="button" class="fmore" data-g="' + g[0] + '">' + (all ? 'Fewer' : 'All ' + ts.length) + '</button>' : '') + '</div>';
+        (ts.length > cut && !tq ? '<button type="button" class="fmore" data-g="' + gk + '">' + (openGroups[gk] ? 'Fewer' : 'All ' + ts.length) + '</button>' : '') + '</details>';
     });
-    $('c-groups').innerHTML = out;
+    $('c-groups').innerHTML = out || '<p class="fhint">No tag matches.</p>';
     var chosen = state.inc.concat(state.exc);
     $('c-chosen').innerHTML = chosen.length ? chosen.map(function (t) {
-      return '<span class="chip ' + tagState(t) + '"><span class="cg">' + esc(groupLabel(tags[t][0])) + '</span> ' + (tagState(t) === 'exc' ? 'not ' : '') +
+      return '<span class="chip ' + tagState(t) + '">' + (tagState(t) === 'exc' ? 'not ' : '') +
         esc(tags[t][1]) + ' <button type="button" class="x" data-t="' + t + '" aria-label="Remove">&#215;</button></span>';
     }).join('') + '<button type="button" class="clear">Clear all</button>' : '';
     var one = state.inc.length === 1 && !state.exc.length && !state.q;      // a tag's own page, as AO3 has
@@ -267,9 +274,24 @@
   function wire() {
     $('c-groups').addEventListener('click', function (e) {
       var b = e.target.closest('.tag'), m = e.target.closest('.fmore');
-      if (b) cycle(+b.dataset.t);
+      if (b) choose(+b.dataset.t);
       if (m) { openGroups[m.dataset.g] = !openGroups[m.dataset.g]; renderCat(); }
     });
+    $('c-groups').addEventListener('toggle', function (e) {      // (a group opened or shut stays so)
+      var d = e.target;
+      if (d.matches && d.matches('details.fgroup') && !$('c-tagq').value) folded[d.dataset.g] = !d.open;
+    }, true);
+    $('facets').querySelector('.fmode').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      mode = b.dataset.m;
+      this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      $('c-hint').textContent = mode === 'inc' ? 'Choose tags the books must have.' : 'Choose tags to hide books that have them.';
+      $('facets').classList.toggle('excl', mode === 'exc');
+      renderCat();
+    });
+    var ttimer;
+    $('c-tagq').addEventListener('input', function () { clearTimeout(ttimer); ttimer = setTimeout(renderCat, 120); });
     $('c-chosen').addEventListener('click', function (e) {
       var x = e.target.closest('.x');
       if (x) { var t = +x.dataset.t; state.inc = state.inc.filter(function (y) { return y !== t; }); state.exc = state.exc.filter(function (y) { return y !== t; }); }

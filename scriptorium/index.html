@@ -16,19 +16,20 @@
 <link rel="preload" href="/fonts/eb-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/eb-garamond-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/sophia.css?v=8e052dde">
-<link rel="stylesheet" href="/scriptorium/scriptorium.css?v=112b7e49">
+<link rel="stylesheet" href="/scriptorium/scriptorium.css?v=e0f4fecd">
 <meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <header class="top"><a class="home" href="/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav aria-label="Tools"><a href="/hexapla/">Hexapla</a><a href="/scriptorium/" aria-current="page">Scriptorium</a></nav><button type="button" class="theme">Dark</button></header>
-<main class="scriptorium" id="scriptorium" data-texts="https://ante-luvian.github.io/scriptorium-texts/" data-catalogue="/scriptorium/catalogue.json?v=bb39d0a6">
+<main class="scriptorium" id="scriptorium" data-texts="https://ante-luvian.github.io/scriptorium-texts/" data-catalogue="/scriptorium/catalogue.json?v=97f837a0">
 <section id="cat" class="cat" aria-label="The catalogue">
 <div class="rhead"><p class="kicker">Soφia</p><h1>Scriptorium</h1>
-<p class="from">Every book in the ScriptureBot library, for reading straight through. Narrow the shelves by tag in the panel beside the list; a tag under a book opens everything with that tag.</p></div>
+<p class="from">Every book in the ScriptureBot library, for reading straight through. Narrow the shelves by tag in the panel beside the list; a tag under a book opens everything with that tag. Larger works made of many books, like the Bible or the Talmud, are listed once: open one to see its parts.</p></div>
 <form class="csearch" id="c-search" role="search"><input type="search" id="c-q" placeholder="Title or author" aria-label="Search titles and authors" autocomplete="off">
-<select id="c-sort" aria-label="Order"><option value="shelf">As the library shelves them</option><option value="date">Oldest first</option><option value="late">Newest first</option><option value="title">By title</option><option value="author">By author</option><option value="long">Longest first</option><option value="short">Shortest first</option></select></form>
+<select id="c-sort" aria-label="Order"><option value="shelf">As the library shelves them</option><option value="date">Oldest first</option><option value="late">Newest first</option><option value="title">By title</option><option value="author">By author</option><option value="long">Longest first</option><option value="short">Shortest first</option></select>
+<label class="csep"><input type="checkbox" id="c-sep"> List every part separately</label></form>
 <div class="cgrid">
 <div class="cmain"><p class="ccount" id="c-count"></p><ol class="works" id="c-works"></ol>
 <button type="button" class="more" id="c-more" hidden>Show more</button></div>
@@ -41,6 +42,10 @@
 <button type="button" class="fdone" id="c-done">Show the books</button></details>
 <button type="button" class="ffab" id="c-fab" aria-controls="facets">Narrow down by tags</button>
 </div>
+</section>
+<section id="coll" class="coll" hidden aria-label="A collection">
+<div class="rbar"><a class="back" href="#">&#8592; Catalogue</a></div>
+<div id="k-body"></div>
 </section>
 <section id="reader" class="reader" hidden aria-label="Reading">
 <div class="rbar"><a class="back" href="#">&#8592; Catalogue</a>
@@ -56,7 +61,7 @@
 <label><input type="checkbox" id="r-run"> Run the verses together as paragraphs</label>
 <button type="button" class="oreset">Restore the defaults</button>
 </div></details></div>
-<header class="whead"><p class="wauthor" id="r-author"></p><h1 id="r-title"></h1><p class="wsrc" id="r-src"></p><p class="whex" id="r-hex" hidden></p></header>
+<header class="whead"><p class="wcoll" id="r-coll" hidden></p><p class="wauthor" id="r-author"></p><h1 id="r-title"></h1><p class="wsrc" id="r-src"></p><p class="whex" id="r-hex" hidden></p></header>
 <h2 class="chhead" id="r-chname"></h2>
 <article id="r-text" class="text"></article>
 <button type="button" class="more" id="r-more" hidden>More of the book</button>
@@ -66,6 +71,6 @@
 </main>
 <footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
 <script src="/sophia.js?v=260c7ac7" defer></script>
-<script src="/scriptorium/scriptorium.js?v=0a4efc8a" defer></script>
+<script src="/scriptorium/scriptorium.js?v=7742aa00" defer></script>
 </body>
 </html>

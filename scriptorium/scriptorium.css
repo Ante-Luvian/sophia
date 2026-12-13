@@ -159,3 +159,29 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .wtags summary { font-style: italic; color: var(--muted); cursor: pointer; }
 .wtags p { margin: .35rem 0; }
 @media print { .rbar, .pager, .wtags, .top nav { display: none; } }
+
+/* collections: the larger works listed once, and their own pages */
+.csep { font-size: .88rem; color: var(--faint); display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; flex: 0 0 auto; }
+.csearch .csep input { width: auto; flex: none; margin: 0; padding: 0; accent-color: var(--red); }
+.blurb .cdesc { margin: .35rem 0 .2rem; font-size: .95rem; }
+.blurb .chits, .blurb .incoll { margin: .2rem 0; font-size: .88rem; color: var(--faint); font-style: italic; }
+.blurb .chits a, .blurb .incoll a { font-style: normal; }
+.blurb.isColl .wt::after { content: " \2192"; font-size: .8em; }
+.wcoll { margin: 0 0 .3rem; font-size: .9rem; color: var(--faint); font-style: italic; }
+.khead { text-align: center; }
+.kdesc { max-width: 38rem; margin: .8rem auto; font-size: 1.05rem; }
+.kstats { color: var(--faint); font-size: .9rem; }
+.kgo { display: flex; gap: 1.2rem; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 1.2rem; }
+.kstart { color: var(--on-red); background: var(--red); padding: .45rem 1rem; text-decoration: none; }
+.kstart:hover { filter: brightness(1.1); }
+.ksec { margin: 2.4rem 0 .4rem; font-weight: 400; font-size: 1.5rem; border-bottom: 1px solid var(--rule); padding-bottom: .3rem; }
+.ksub { margin: 1.4rem 0 .3rem; font-size: .85rem; letter-spacing: .12em; text-transform: uppercase; color: var(--red); font-weight: 400; }
+.kparts { margin: .2rem 0 0; padding-left: 2.2rem; }
+.kparts li { margin: .35rem 0; line-height: 1.45; }
+.kparts li::marker { color: var(--faint); font-size: .85em; }
+.kparts a { font-size: 1.08rem; }
+.kparts .ksum { display: block; font-size: .92rem; }
+.kparts .kn { display: block; font-size: .8rem; color: var(--faint); }
+.ktags { margin-top: 2.4rem; border-top: 1px solid var(--rule); padding-top: .8rem; font-size: .9rem; }
+.ktags .cg { color: var(--faint); margin-right: .3rem; }
+.coll { max-width: 46rem; margin: 0 auto; }

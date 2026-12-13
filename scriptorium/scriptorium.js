@@ -9,8 +9,8 @@
   var BASE = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? '/texts-local/' : MAIN.dataset.texts;
   var $ = function (id) { return document.getElementById(id); };
   var PAGE = 60;
-  var cat, groups, tags, works, byTag, workBy = {};
-  var state = { inc: [], exc: [], q: '', s: 'shelf', shown: PAGE };
+  var cat, groups, tags, works, byTag, workBy = {}, colls = [], collBy = {};
+  var state = { inc: [], exc: [], q: '', s: 'shelf', shown: PAGE, sep: false };
   var openGroups = {};
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -35,7 +35,26 @@
         o.key = fold(w[1] + ' ' + w[2]);
         var cs = w[4].map(function (t) { return tags[t][0] === 'cent' ? centNum(tags[t][1]) : null; }).filter(function (x) { return x != null; });
         o.date = cs.length ? Math.min.apply(null, cs) : 99;
+        o.colls = w[8] || [];
         workBy[o.slug] = o;
+        return o;
+      });
+      /* the larger works the books are parts of: listed once, their parts on their own page */
+      colls = (c.colls || []).map(function (x, k) {
+        var parts = [];
+        x[3].forEach(function (s) { parts = parts.concat(s[1]); });
+        var ex = x[6] || {};
+        var o = { k: k, isColl: true, slug: x[0], title: x[1], desc: x[2], sections: x[3], tags: x[4], words: x[5], summ: x[7] || {},
+          parts: parts, unit: ex.unit || 'Part', open: !!ex.open, add: ex.add || [], drop: ex.drop || [] };
+        o.i = Math.min.apply(null, parts);
+        o.date = Math.min.apply(null, parts.map(function (p) { return works[p].date; }));
+        var au = o.tags.filter(function (t) { return tags[t][0] === 'author'; })[0];
+        o.author = au != null ? tags[au][1] : '';
+        o.key = fold(o.title);
+        var hx = parts.map(function (p) { return works[p].hex; }).filter(Boolean)[0];
+        o.hex = hx ? hx.replace(/#.*$/, '') : '';
+        o.lead = new RegExp('^' + o.title.replace(/^The /, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' ');
+        collBy[o.slug] = o;
         return o;
       });
     });
@@ -48,6 +67,7 @@
     state.exc = t.filter(function (x) { return x < 0 || Object.is(x, -0); }).map(function (x) { return -x - 1; }).filter(function (x) { return tags[x]; });
     state.q = p.get('q') || '';
     state.s = p.get('s') || 'shelf';
+    state.sep = p.get('p') === '1';
     state.shown = PAGE;
   }
   function writeHash() {
@@ -56,18 +76,49 @@
     if (t.length) p.push('t=' + t.join('.'));
     if (state.q) p.push('q=' + encodeURIComponent(state.q));
     if (state.s !== 'shelf') p.push('s=' + state.s);
+    if (state.sep) p.push('p=1');
     var h = p.length ? '#?' + p.join('&') : '#';
     if (location.hash !== h && !(h === '#' && !location.hash)) history.replaceState(null, '', h === '#' ? location.pathname : h);
   }
+  function test(ts, key, q) {
+    for (var i = 0; i < state.inc.length; i++) if (ts.indexOf(state.inc[i]) < 0) return false;
+    for (var j = 0; j < state.exc.length; j++) if (ts.indexOf(state.exc[j]) >= 0) return false;
+    for (var k = 0; k < q.length; k++) if (key.indexOf(q[k]) < 0) return false;
+    return true;
+  }
+  function partTags(c, w) {        // (a part's tags as its collection counts them: the Tanakh's books are Jewish)
+    return c.add.length || c.drop.length ? w.tags.filter(function (t) { return c.drop.indexOf(t) < 0; }).concat(c.add) : w.tags;
+  }
+  /* what the list shows: the books that are no collection's parts, and each collection any of whose parts answers. A
+     search names the Bible's books themselves (an open collection); the checkbox lists every part on its own */
   function matches() {
     var q = fold(state.q).trim().split(/\s+/).filter(Boolean);
-    return works.filter(function (w) {
-      for (var i = 0; i < state.inc.length; i++) if (w.tags.indexOf(state.inc[i]) < 0) return false;
-      for (var j = 0; j < state.exc.length; j++) if (w.tags.indexOf(state.exc[j]) >= 0) return false;
-      for (var k = 0; k < q.length; k++) if (w.key.indexOf(q[k]) < 0) return false;
-      return true;
+    var list = works.filter(function (w) { return (state.sep || !w.colls.length) && test(w.tags, w.key, q); });
+    if (state.sep) return list;
+    colls.forEach(function (c) {
+      var hit = c.parts.filter(function (p) { return test(partTags(c, works[p]), works[p].key + ' ' + c.key, q); });
+      if (!hit.length) return;
+      if (c.open && q.length) {
+        var own = hit.filter(function (p) { return test(partTags(c, works[p]), works[p].key, q); });
+        own.forEach(function (p) { if (list.indexOf(works[p]) < 0) list.push(works[p]); });
+        if (own.length && !test([], c.key, q)) return;            // (the search named books, not the collection)
+      }
+      c.hit = hit;
+      list.push(c);
     });
+    return list;
   }
+  function partsOf(list) {         // the books themselves in a list of books and collections, each once
+    var seen = {}, out = [];
+    list.forEach(function (e) {
+      (e.isColl ? e.hit.map(function (p) { return [works[p], e]; }) : [[e, null]]).forEach(function (x) {
+        if (!seen[x[0].i]) { seen[x[0].i] = 1; out.push(x); }
+      });
+    });
+    return out;
+  }
+  function unitPl(c, n) { var u = c.unit.toLowerCase(); return n === 1 ? u : u === 'life' ? 'lives' : u + 's'; }
+  function shortT(c, w) { return w.title.replace(c.lead, ''); }
   var SORTS = {
     shelf: function (a, b) { return a.i - b.i; },
     late: function (a, b) { return b.date === 99 ? -1 : a.date === 99 ? 1 : b.date - a.date || a.i - b.i; },
@@ -102,7 +153,8 @@
   function renderCat() {
     var list = matches().sort(SORTS[state.s] || SORTS.shelf);
     var counts = {};
-    list.forEach(function (w) { w.tags.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+    partsOf(list).forEach(function (x) { (x[1] ? partTags(x[1], x[0]) : x[0].tags).forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+    var total = state.sep ? works.length : works.filter(function (w) { return !w.colls.length; }).length + colls.length;
     // the tags, by group (the panel's own order), the commonest first (centuries, periods and lengths in their own order)
     var out = '', tq = fold($('c-tagq').value).trim();
     PANEL.forEach(function (gk) {
@@ -127,9 +179,9 @@
         esc(tags[t][1]) + ' <button type="button" class="x" data-t="' + t + '" aria-label="Remove">&#215;</button></span>';
     }).join('') + '<button type="button" class="clear">Clear all</button>' : '';
     var one = state.inc.length === 1 && !state.exc.length && !state.q;      // a tag's own page, as AO3 has
-    $('c-count').textContent = list.length === works.length ? num(works.length) + ' books' :
+    $('c-count').textContent = !state.q && !chosen.length ? num(total) + ' books' :
       one ? num(list.length) + (list.length === 1 ? ' book' : ' books') + ' in ' + tags[state.inc[0]][1] :
-      num(list.length) + ' of ' + num(works.length) + ' books';
+      num(list.length) + ' of ' + num(total) + ' books';
     $('c-count').classList.toggle('one', one);
     $('c-fab').textContent = chosen.length ? 'Tags (' + chosen.length + ')' : 'Narrow down by tags';
     $('c-fab').classList.toggle('on', chosen.length > 0);
@@ -140,11 +192,12 @@
     $('c-more').hidden = list.length <= state.shown;
     $('c-q').value = state.q;
     $('c-sort').value = state.s;
+    $('c-sep').checked = state.sep;
   }
   function groupLabel(k) { for (var i = 0; i < groups.length; i++) if (groups[i][0] === k) return groups[i][1]; return k; }
   function tagsOf(w, g) { return w.tags.filter(function (t) { return tags[t][0] === g; }).map(function (t) { return tags[t][1]; }); }
   function span(w) {
-    var c = tagsOf(w, 'cent');
+    var c = tagsOf(w, 'cent').sort(function (a, b) { return centNum(a) - centNum(b); });
     if (!c.length) return '';
     return c.length === 1 ? c[0] : c[0].replace(/ (BC|AD)$/, (/BC$/.test(c[0]) && /AD$/.test(c[c.length - 1])) ? ' $1' : '') + '–' + c[c.length - 1];
   }
@@ -157,7 +210,8 @@
      the canon first in bold, genres and schools boxed, places and times, subjects; the shelf; the figures */
   function workItem(w) {
     var au = ids(w, ['author'])[0];
-    var head = '<div class="bh"><h3><a class="wt" href="#read/' + w.slug + '">' + esc(w.title) + '</a>' +
+    if (au != null && w.isColl && fold(w.title).indexOf(fold(tags[au][1])) >= 0) au = null;   // (not "the Talmud by Babylonian Talmud")
+    var head = '<div class="bh"><h3><a class="wt" href="#' + (w.isColl ? 'col/' : 'read/') + w.slug + '">' + esc(w.title) + '</a>' +
       (au != null ? ' <span class="by">by</span> ' + tlink(au, 'au') : '') + '</h3>' +
       '<p class="fand">' + ids(w, ['trad', 'school']).map(function (t) { return tlink(t); }).join(', ') + '</p>' +
       '<p class="bdate">' + esc(span(w)) + '</p></div>';
@@ -169,10 +223,24 @@
     var lang = ids(w, ['lang']).map(function (t) { return tlink(t); }).join(', ');
     var tr = ids(w, ['trans']).map(function (t) { return tlink(t); }).join(', ');
     var diff = ids(w, ['diff']).map(function (t) { return tlink(t); }).join(', ');
-    return '<li class="blurb">' + head + (list.length ? '<ul class="btags">' + list.join('') + '</ul>' : '') +
+    var extra = '';
+    if (w.isColl) {
+      extra = '<p class="cdesc">' + esc(w.desc) + '</p>';
+      if (w.hit.length < w.parts.length) {
+        var show = w.hit.slice(0, 12);
+        extra += '<p class="chits">' + num(w.hit.length) + ' of its ' + num(w.parts.length) + ' ' + unitPl(w, w.parts.length) + ': ' +
+          show.map(function (p) { return '<a href="#read/' + works[p].slug + '">' + esc(shortT(w, works[p])) + '</a>'; }).join(', ') +
+          (w.hit.length > show.length ? ', <a href="#col/' + w.slug + '">and ' + num(w.hit.length - show.length) + ' more</a>' : '') + '</p>';
+      }
+    } else if (w.colls.length) {
+      extra = '<p class="incoll">' + w.colls.map(function (k) { var c = colls[k];
+        return c.unit + ' ' + (c.parts.indexOf(w.i) + 1) + ' of ' + c.parts.length + ' in <a href="#col/' + c.slug + '">' + esc(c.title) + '</a>'; }).join('; ') + '</p>';
+    }
+    return '<li class="blurb' + (w.isColl ? ' isColl' : '') + '">' + head + extra + (list.length ? '<ul class="btags">' + list.join('') + '</ul>' : '') +
       (w.shelf ? '<p class="shelf">' + esc(w.shelf) + '</p>' : '') +
       '<p class="stats">' + stat('Language', lang) + stat('Translator', tr) + stat('Words', num(w.words)) +
-      stat('Chapters', w.chapters > 1 ? num(w.chapters) : '') + stat('Difficulty', diff) +
+      (w.isColl ? stat(w.unit === 'Part' ? 'Parts' : unitPl(w, 2).replace(/^./, function (x) { return x.toUpperCase(); }), num(w.parts.length)) :
+        stat('Chapters', w.chapters > 1 ? num(w.chapters) : '')) + stat('Difficulty', diff) +
       (w.hex ? '<span class="st"><a href="' + w.hex + '">In the Hexapla</a></span>' : '') + '</p></li>';
   }
 
@@ -226,7 +294,7 @@
     var chunkCount = b.ch[b.ch.length - 1][1] + 1;
     document.title = b.t + ' | Scriptorium | Soφia';
     $('r-chname').hidden = true;
-    $('r-prev').hidden = $('r-next').hidden = true;
+    pager(b, n, true);
     if (wholeOf !== b.slug) {
       wholeOf = b.slug; wholeNext = 0; wholeBusy = null;
       $('r-text').innerHTML = '';
@@ -270,9 +338,61 @@
     }
     if (wholeMore && $('r-text').getBoundingClientRect().bottom < innerHeight * 3) wholeMore();
   }
+  /* a book that is part of a collection: which one it's being read in (the one last opened, else its first), its
+     place there, and the pager going on into the next part at the end, back into the last one at the start */
+  function collFor(w) {
+    if (!w || !w.colls.length) return null;
+    var v = null;
+    try { v = collBy[sessionStorage.getItem('scr-via')]; } catch (e) {}
+    return v && v.parts.indexOf(w.i) >= 0 ? v : colls[w.colls[0]];
+  }
+  function pager(b, n, whole) {
+    var count = b.ch.length, w = workBy[b.slug], c = collFor(w), pos = c ? c.parts.indexOf(w.i) : -1;
+    var pw = c && pos > 0 ? works[c.parts[pos - 1]] : null, nw = c && pos < c.parts.length - 1 ? works[c.parts[pos + 1]] : null;
+    function set(a, href, label) { a.hidden = !href; if (href) { a.href = href; a.querySelector('span').textContent = label; } }
+    var u = c ? c.unit.toLowerCase() : '';
+    if (!whole && n > 1) set($('r-prev'), '#read/' + b.slug + '/' + (n - 1), b.ch[n - 2][0]);
+    else set($('r-prev'), pw && '#read/' + pw.slug + '/' + (whole ? 1 : pw.chapters), pw && 'Previous ' + u + ': ' + shortT(c, pw));
+    if (!whole && n < count) set($('r-next'), '#read/' + b.slug + '/' + (n + 1), b.ch[n][0]);
+    else set($('r-next'), nw && '#read/' + nw.slug + '/1', nw && 'Next ' + u + ': ' + shortT(c, nw));
+    $('r-coll').hidden = !c;
+    if (c) $('r-coll').innerHTML = c.unit + ' ' + (pos + 1) + ' of ' + c.parts.length + ' in <a href="#col/' + c.slug + '">' + esc(c.title) + '</a>';
+  }
+
+  // ── a collection's own page: what it is, and its parts under their headings ─
+  function showColl(slug) {
+    var c = collBy[slug];
+    if (!c) { location.hash = ''; return; }
+    $('cat').hidden = true; $('reader').hidden = true; $('coll').hidden = false;
+    try { sessionStorage.setItem('scr-via', slug); } catch (e) {}
+    document.title = c.title + ' | Scriptorium | Soφia';
+    var first = works[c.parts[0]];
+    var lang = ids(c, ['lang']).map(function (t) { return tlink(t); }).join(', ');
+    var html = '<header class="whead khead"><p class="wcoll">A collection of ' + num(c.parts.length) + ' ' + unitPl(c, c.parts.length) + '</p>' +
+      (c.author && fold(c.title).indexOf(fold(c.author)) < 0 ? '<p class="wauthor">' + esc(c.author) + '</p>' : '') + '<h1>' + esc(c.title) + '</h1>' +
+      '<p class="kdesc">' + esc(c.desc) + '</p>' +
+      '<p class="kstats">' + num(c.words) + ' words' + (lang ? ' &#183; ' + lang : '') + (span(c) ? ' &#183; ' + esc(span(c)) : '') + '</p>' +
+      '<p class="kgo"><a class="kstart" href="#read/' + first.slug + '/1">Start reading: ' + esc(shortT(c, first)) + '</a>' +
+      (c.hex ? ' <a href="' + c.hex + '">Study it in the Hexapla</a>' : '') + '</p></header>';
+    c.sections.forEach(function (s) {
+      if (s[0] && (c.sections.length > 1 || s[2] > 1)) html += s[2] === 1 ? '<h2 class="ksec">' + esc(s[0]) + '</h2>' : '<h3 class="ksub">' + esc(s[0]) + '</h3>';
+      if (!s[1].length) return;
+      html += '<ol class="kparts" start="' + (c.parts.indexOf(s[1][0]) + 1) + '">' + s[1].map(function (p) {
+        var w = works[p], sum = c.summ[p];
+        return '<li><a href="#read/' + w.slug + '">' + esc(shortT(c, w)) + '</a>' + (sum ? ' <span class="ksum">' + esc(sum) + '</span>' : '') +
+          ' <span class="kn">' + num(w.words) + ' words' + (w.chapters > 1 ? ', ' + num(w.chapters) + ' chapters' : '') + '</span></li>';
+      }).join('') + '</ol>';
+    });
+    html += '<div class="ktags">' + ['trad', 'genre', 'form', 'period', 'region', 'subj'].map(function (g) {
+      var ts = ids(c, [g]);
+      return ts.length ? '<p><span class="cg">' + esc(groupLabel(g)) + '</span> ' + ts.map(function (t) { return tlink(t); }).join(', ') + '</p>' : '';
+    }).join('') + '</div>';
+    $('k-body').innerHTML = html;
+    window.scrollTo(0, 0);
+  }
   function rerender() { wholeOf = null; if (book) showBook(book.slug, +$('r-ch').value); }
   function showBook(slug, n) {
-    $('cat').hidden = true; $('reader').hidden = false;
+    $('cat').hidden = true; $('coll').hidden = true; $('reader').hidden = false;
     var w = workBy[slug];
     var p = book && book.slug === slug ? Promise.resolve(book) : get(BASE + slug + '.json').then(function (b) {
       b.slug = slug; book = b; chunks = {};
@@ -307,10 +427,7 @@
       $('r-ch').value = n;
       $('r-chname').textContent = chapterLabel(c[0], count);
       $('r-chname').hidden = count < 2;
-      var prev = $('r-prev'), next = $('r-next');
-      prev.hidden = n <= 1; next.hidden = n >= count;
-      if (n > 1) { prev.href = '#read/' + slug + '/' + (n - 1); prev.querySelector('span').textContent = b.ch[n - 2][0]; }
-      if (n < count) { next.href = '#read/' + slug + '/' + (n + 1); next.querySelector('span').textContent = b.ch[n][0]; }
+      pager(b, n, false);
       return chunkOf(b, k).then(function (rows) {
         if (book !== b || +$('r-ch').value !== n) return;
         // (a chunk holds a run of chapters in order: this one's place in it)
@@ -328,7 +445,9 @@
     var h = decodeURIComponent(location.hash.slice(1));
     var m = /^read\/([^/]+)(?:\/(\d+))?$/.exec(h);
     if (m) { showBook(m[1], m[2] ? +m[2] : null); return; }
-    $('reader').hidden = true; $('cat').hidden = false;
+    var k = /^col\/([^/]+)$/.exec(h);
+    if (k) { showColl(k[1]); return; }
+    $('reader').hidden = true; $('coll').hidden = true; $('cat').hidden = false;
     document.title = 'Scriptorium | Soφia';
     readHash();
     renderCat();
@@ -372,6 +491,7 @@
     });
     $('c-search').addEventListener('submit', function (e) { e.preventDefault(); });
     $('c-sort').addEventListener('change', function () { state.s = this.value; writeHash(); renderCat(); });
+    $('c-sep').addEventListener('change', function () { state.sep = this.checked; state.shown = PAGE; writeHash(); renderCat(); });
     $('c-more').addEventListener('click', function () { state.shown += PAGE * 2; renderCat(); });
     $('r-ch').addEventListener('change', function () { location.hash = 'read/' + book.slug + '/' + this.value; });
     $('r-opts').addEventListener('input', function (e) {

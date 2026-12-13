@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scriptorium | Soφia</title>
+<meta name="description" content="A library for plain reading: scripture, the Fathers, the classics and the world&#x27;s sacred books, found by tag.">
+<link rel="canonical" href="https://sophia.antepub.org/scriptorium/">
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="Scriptorium | Soφia">
+<meta property="og:description" content="A library for plain reading: scripture, the Fathers, the classics and the world&#x27;s sacred books, found by tag.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://sophia.antepub.org/og.png">
+<meta property="og:url" content="https://sophia.antepub.org/scriptorium/">
+<link rel="preload" href="/fonts/eb-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/eb-garamond-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/sophia.css?v=1c815e46">
+<link rel="stylesheet" href="/scriptorium/scriptorium.css?v=958127fe">
+<meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top"><a class="home" href="/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav aria-label="Tools"><a href="/hexapla/">Hexapla</a><a href="/scriptorium/" aria-current="page">Scriptorium</a></nav><button type="button" class="theme">Dark</button></header>
+<main class="scriptorium" id="scriptorium" data-texts="https://ante-luvian.github.io/scriptorium-texts/" data-catalogue="/scriptorium/catalogue.json?v=6eb5c1c2">
+<section id="cat" class="cat" aria-label="The catalogue">
+<div class="rhead"><p class="kicker">Soφia</p><h1>Scriptorium</h1>
+<p class="from">Every book in the ScriptureBot library, for reading straight through. Choose tags to narrow the shelves; choose a tag again to leave it out.</p></div>
+<form class="csearch" id="c-search" role="search"><input type="search" id="c-q" placeholder="Title or author" aria-label="Search titles and authors" autocomplete="off">
+<select id="c-sort" aria-label="Order"><option value="title">By title</option><option value="author">By author</option><option value="date">Oldest first</option><option value="long">Longest first</option><option value="short">Shortest first</option></select></form>
+<div class="cgrid">
+<details class="facets" id="facets" open><summary>Tags</summary><div id="c-groups"></div></details>
+<div class="cmain"><div class="chosen" id="c-chosen"></div><p class="ccount" id="c-count"></p><ol class="works" id="c-works"></ol>
+<button type="button" class="more" id="c-more" hidden>Show more</button></div>
+</div>
+</section>
+<section id="reader" class="reader" hidden aria-label="Reading">
+<div class="rbar"><a class="back" href="#">&#8592; Catalogue</a>
+<select id="r-ch" aria-label="Chapter"></select>
+<details class="opts" id="r-opts"><summary>Reading options</summary>
+<div class="opanel">
+<span class="osize"><span class="olg">Text size</span>
+<label class="ovn"><input type="range" id="r-size" min="0.8" max="2" step="0.05" aria-label="Text size"> <output>1×</output></label></span>
+<span class="osize"><span class="olg">Line length</span>
+<label class="ovn"><input type="range" id="r-width" min="28" max="60" step="1" aria-label="Line length"> <output></output></label></span>
+<label><input type="checkbox" id="r-num"> Verse and section numbers</label>
+<label><input type="checkbox" id="r-run"> Run the verses together as paragraphs</label>
+<button type="button" class="oreset">Restore the defaults</button>
+</div></details></div>
+<header class="whead"><p class="wauthor" id="r-author"></p><h1 id="r-title"></h1><p class="wsrc" id="r-src"></p><p class="whex" id="r-hex" hidden></p></header>
+<h2 class="chhead" id="r-chname"></h2>
+<article id="r-text" class="text"></article>
+<nav class="pager" aria-label="Chapters"><a id="r-prev" href="#">&#8592; <span></span></a><a id="r-next" href="#"><span></span> &#8594;</a></nav>
+<details class="wtags"><summary>This book&#8217;s tags</summary><div id="r-tags"></div></details>
+</section>
+</main>
+<footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
+<script src="/sophia.js?v=260c7ac7" defer></script>
+<script src="/scriptorium/scriptorium.js?v=54bfa432" defer></script>
+</body>
+</html>

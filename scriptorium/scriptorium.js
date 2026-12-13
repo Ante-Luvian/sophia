@@ -1,0 +1,291 @@
+/* sophia.antepub.org/scriptorium/: the ScriptureBot library for plain reading. The catalogue (catalogue.json: every work
+   with its tags) is filtered by tag, AO3 fashion: a tag chosen once is required, chosen again is left out, a third time
+   is let go. A work's text comes from the texts repository (data-texts), a run of chapters at a time.
+   Routes: #  the catalogue;  #?t=3.-17&q=word&s=date  a filtered catalogue;  #read/<slug>/<chapter>  a book. */
+(function () {
+  'use strict';
+  var MAIN = document.getElementById('scriptorium');
+  if (!MAIN) return;
+  var BASE = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? '/texts-local/' : MAIN.dataset.texts;
+  var $ = function (id) { return document.getElementById(id); };
+  var PAGE = 60;
+  var cat, groups, tags, works, byTag, workBy = {};
+  var state = { inc: [], exc: [], q: '', s: 'title', shown: PAGE };
+  var openGroups = {};
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function fold(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function get(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function stored(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function num(n) { return n.toLocaleString('en-GB'); }
+
+  // ── the catalogue ─────────────────────────────────────────────────────────
+  function centNum(label) {
+    var m = /^(\d+)\S* c\. (BC|AD)/.exec(label);
+    return m ? (m[2] === 'BC' ? -m[1] : +m[1]) : null;
+  }
+  function load() {
+    return get(MAIN.dataset.catalogue).then(function (c) {
+      cat = c;
+      groups = c.groups;                 // [[key, label]...]
+      tags = c.tags;                     // [[group, value]...]
+      works = c.works.map(function (w, i) {
+        var o = { i: i, slug: w[0], title: w[1], author: w[2], words: w[3], tags: w[4], hex: w[5], shelf: w[6] };
+        o.key = fold(w[1] + ' ' + w[2]);
+        var cs = w[4].map(function (t) { return tags[t][0] === 'cent' ? centNum(tags[t][1]) : null; }).filter(function (x) { return x != null; });
+        o.date = cs.length ? Math.min.apply(null, cs) : 99;
+        workBy[o.slug] = o;
+        return o;
+      });
+    });
+  }
+  function readHash() {
+    var h = location.hash.slice(1);
+    var p = new URLSearchParams(h.charAt(0) === '?' ? h.slice(1) : '');
+    var t = (p.get('t') || '').split('.').filter(Boolean).map(Number);
+    state.inc = t.filter(function (x) { return x >= 0 && !Object.is(x, -0) && tags[x]; });
+    state.exc = t.filter(function (x) { return x < 0 || Object.is(x, -0); }).map(function (x) { return -x - 1; }).filter(function (x) { return tags[x]; });
+    state.q = p.get('q') || '';
+    state.s = p.get('s') || 'title';
+    state.shown = PAGE;
+  }
+  function writeHash() {
+    var t = state.inc.map(String).concat(state.exc.map(function (x) { return String(-x - 1); }));
+    var p = [];
+    if (t.length) p.push('t=' + t.join('.'));
+    if (state.q) p.push('q=' + encodeURIComponent(state.q));
+    if (state.s !== 'title') p.push('s=' + state.s);
+    var h = p.length ? '#?' + p.join('&') : '#';
+    if (location.hash !== h && !(h === '#' && !location.hash)) history.replaceState(null, '', h === '#' ? location.pathname : h);
+  }
+  function matches() {
+    var q = fold(state.q).trim().split(/\s+/).filter(Boolean);
+    return works.filter(function (w) {
+      for (var i = 0; i < state.inc.length; i++) if (w.tags.indexOf(state.inc[i]) < 0) return false;
+      for (var j = 0; j < state.exc.length; j++) if (w.tags.indexOf(state.exc[j]) >= 0) return false;
+      for (var k = 0; k < q.length; k++) if (w.key.indexOf(q[k]) < 0) return false;
+      return true;
+    });
+  }
+  var SORTS = {
+    title: function (a, b) { return a.title.localeCompare(b.title, 'en'); },
+    author: function (a, b) { return (a.author || '~').localeCompare(b.author || '~', 'en') || a.title.localeCompare(b.title, 'en'); },
+    date: function (a, b) { return a.date - b.date || a.title.localeCompare(b.title, 'en'); },
+    long: function (a, b) { return b.words - a.words; },
+    short: function (a, b) { return a.words - b.words; }
+  };
+  var ORDERED = { cent: true, period: true, len: true };
+  function tagState(t) { return state.inc.indexOf(t) >= 0 ? 'inc' : state.exc.indexOf(t) >= 0 ? 'exc' : ''; }
+  function cycle(t) {
+    var s = tagState(t);
+    state.inc = state.inc.filter(function (x) { return x !== t; });
+    state.exc = state.exc.filter(function (x) { return x !== t; });
+    if (s === '') state.inc.push(t); else if (s === 'inc') state.exc.push(t);
+    state.shown = PAGE;
+    writeHash();
+    renderCat();
+  }
+  function tagButton(t, count) {
+    var s = tagState(t);
+    return '<button type="button" class="tag ' + s + '" data-t="' + t + '" aria-pressed="' + (s ? 'true' : 'false') + '"' +
+      ' title="' + (s === 'inc' ? 'Required: choose again to leave it out' : s === 'exc' ? 'Left out: choose again to let it go' : 'Choose to require this tag') + '">' +
+      '<span class="tv">' + esc(tags[t][1]) + '</span>' + (count != null ? '<span class="tc">' + num(count) + '</span>' : '') + '</button>';
+  }
+  function renderCat() {
+    var list = matches().sort(SORTS[state.s] || SORTS.title);
+    var counts = {};
+    list.forEach(function (w) { w.tags.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+    // the tags, by group, the commonest first (centuries, periods and lengths in their own order)
+    var out = '';
+    groups.forEach(function (g) {
+      var ts = [];
+      for (var t = 0; t < tags.length; t++) if (tags[t][0] === g[0] && (counts[t] || tagState(t))) ts.push(t);
+      if (!ts.length) return;
+      if (ORDERED[g[0]]) ts.sort(function (a, b) { return a - b; });
+      else ts.sort(function (a, b) { return (counts[b] || 0) - (counts[a] || 0) || tags[a][1].localeCompare(tags[b][1]); });
+      if (g[0] === 'cent') ts.sort(function (a, b) { return centNum(tags[a][1]) - centNum(tags[b][1]); });
+      var all = openGroups[g[0]], cut = 8;
+      var shown = all ? ts : ts.filter(function (t, i) { return i < cut || tagState(t); });
+      out += '<div class="fgroup"><h3>' + esc(g[1]) + '</h3><div class="ftags">' +
+        shown.map(function (t) { return tagButton(t, counts[t] || 0); }).join('') + '</div>' +
+        (ts.length > cut ? '<button type="button" class="fmore" data-g="' + g[0] + '">' + (all ? 'Fewer' : 'All ' + ts.length) + '</button>' : '') + '</div>';
+    });
+    $('c-groups').innerHTML = out;
+    var chosen = state.inc.concat(state.exc);
+    $('c-chosen').innerHTML = chosen.length ? chosen.map(function (t) {
+      return '<span class="chip ' + tagState(t) + '"><span class="cg">' + esc(groupLabel(tags[t][0])) + '</span> ' + (tagState(t) === 'exc' ? 'not ' : '') +
+        esc(tags[t][1]) + ' <button type="button" class="x" data-t="' + t + '" aria-label="Remove">&#215;</button></span>';
+    }).join('') + '<button type="button" class="clear">Clear all</button>' : '';
+    $('c-count').textContent = list.length === works.length ? num(works.length) + ' books' :
+      num(list.length) + ' of ' + num(works.length) + ' books';
+    $('c-works').innerHTML = list.slice(0, state.shown).map(workItem).join('') +
+      (list.length ? '' : '<li class="none">No book has all of those tags.</li>');
+    $('c-more').hidden = list.length <= state.shown;
+    $('c-q').value = state.q;
+    $('c-sort').value = state.s;
+  }
+  function groupLabel(k) { for (var i = 0; i < groups.length; i++) if (groups[i][0] === k) return groups[i][1]; return k; }
+  function tagsOf(w, g) { return w.tags.filter(function (t) { return tags[t][0] === g; }).map(function (t) { return tags[t][1]; }); }
+  function span(w) {
+    var c = tagsOf(w, 'cent');
+    if (!c.length) return '';
+    return c.length === 1 ? c[0] : c[0].replace(/ (BC|AD)$/, (/BC$/.test(c[0]) && /AD$/.test(c[c.length - 1])) ? ' $1' : '') + '–' + c[c.length - 1];
+  }
+  function workItem(w) {
+    var bits = [tagsOf(w, 'lang')[0], span(w), tagsOf(w, 'genre').slice(0, 2).join(', '), num(w.words) + ' words'].filter(Boolean);
+    return '<li><a href="#read/' + w.slug + '"><span class="wt">' + esc(w.title) + '</span>' +
+      (w.author ? '<span class="wa">' + esc(w.author) + '</span>' : '') + '</a>' +
+      '<p class="wm">' + esc(bits.join(' · ')) + '</p></li>';
+  }
+
+  // ── the reader ────────────────────────────────────────────────────────────
+  var DEF = { size: 1, width: 36, num: true, run: false };
+  var opt = Object.assign({}, DEF, stored('scr-opts', {}));
+  var book = null, chunks = {};
+  function applyOpts() {
+    MAIN.style.setProperty('--scr-size', opt.size);
+    MAIN.style.setProperty('--scr-width', opt.width + 'rem');
+    $('r-text').classList.toggle('nonum', !opt.num);
+    $('r-size').value = opt.size; $('r-size').nextElementSibling.textContent = (+opt.size).toFixed(2).replace(/\.?0+$/, '') + '×';
+    $('r-width').value = opt.width; $('r-width').nextElementSibling.textContent = 'about ' + Math.round(opt.width * 2.1) + ' letters';
+    $('r-num').checked = opt.num; $('r-run').checked = opt.run;
+  }
+  function inline(s) {
+    return esc(s).replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>').replace(/\*([^*\n]+?)\*/g, '<i>$1</i>');
+  }
+  /* a verse's text as paragraphs: a blank line parts paragraphs, a single line break is kept (verse) */
+  function paras(t) {
+    return t.split(/\n\s*\n/).map(function (p) {
+      p = p.replace(/^\n+|\n+$/g, '');
+      var head = /^\*[^*\n]+\*$/.test(p) || /^\*\*[^*\n]+\*\*$/.test(p);
+      return { head: head, html: p.split('\n').map(inline).join('<br>'), poem: p.indexOf('\n') >= 0 };
+    }).filter(function (p) { return p.html; });
+  }
+  function renderChapter(rows) {
+    var html = '', run = '';
+    function flush() { if (run) { html += '<p>' + run + '</p>'; run = ''; } }
+    rows.forEach(function (r) {
+      var n = '<sup class="vn">' + esc(r[0]) + '</sup>';
+      var ps = paras(r[1]);
+      ps.forEach(function (p, i) {
+        var lead = i === 0 ? n : '';
+        if (p.head) { flush(); html += '<p class="h">' + p.html + '</p>'; return; }
+        if (opt.run && !p.poem && ps.length === 1) { run += (run ? ' ' : '') + lead + p.html; return; }
+        flush();
+        html += '<p' + (p.poem ? ' class="poem"' : '') + '>' + lead + p.html + '</p>';
+      });
+    });
+    flush();
+    return html;
+  }
+  function chapterLabel(l, count) { return count === 1 ? '' : l; }
+  function showBook(slug, n) {
+    $('cat').hidden = true; $('reader').hidden = false;
+    var w = workBy[slug];
+    var p = book && book.slug === slug ? Promise.resolve(book) : get(BASE + slug + '.json').then(function (b) {
+      b.slug = slug; book = b; chunks = {};
+      $('r-title').textContent = b.t;
+      $('r-author').textContent = b.a || '';
+      $('r-src').textContent = b.src || '';
+      var hex = $('r-hex');
+      hex.hidden = !(w && w.hex);
+      if (w && w.hex) hex.innerHTML = '<a href="' + w.hex + '">Study this in the Hexapla</a>, with the original text beside it.';
+      var sel = $('r-ch');
+      sel.innerHTML = b.ch.map(function (c, i) { return '<option value="' + (i + 1) + '">' + esc(c[0]) + '</option>'; }).join('');
+      sel.hidden = b.ch.length < 2;
+      $('r-tags').innerHTML = w ? groups.map(function (g) {
+        var ts = w.tags.filter(function (t) { return tags[t][0] === g[0]; });
+        return ts.length ? '<p><span class="cg">' + esc(g[1]) + '</span> ' + ts.map(function (t) {
+          return '<a href="#?t=' + t + '">' + esc(tags[t][1]) + '</a>'; }).join(', ') + '</p>' : '';
+      }).join('') + (w.shelf ? '<p><span class="cg">On the bot&#8217;s shelf</span> ' + esc(w.shelf) + '</p>' : '') : '';
+      return b;
+    });
+    $('r-text').innerHTML = '<p class="wait">Loading&#8230;</p>';
+    p.then(function (b) {
+      var count = b.ch.length;
+      n = Math.min(Math.max(n || stored('scr-place-' + slug, 1), 1), count);
+      store('scr-place-' + slug, n);
+      var c = b.ch[n - 1], k = c[1];
+      document.title = b.t + (count > 1 ? ', ' + c[0] : '') + ' | Scriptorium | Soφia';
+      $('r-ch').value = n;
+      $('r-chname').textContent = chapterLabel(c[0], count);
+      $('r-chname').hidden = count < 2;
+      var prev = $('r-prev'), next = $('r-next');
+      prev.hidden = n <= 1; next.hidden = n >= count;
+      if (n > 1) { prev.href = '#read/' + slug + '/' + (n - 1); prev.querySelector('span').textContent = b.ch[n - 2][0]; }
+      if (n < count) { next.href = '#read/' + slug + '/' + (n + 1); next.querySelector('span').textContent = b.ch[n][0]; }
+      return (chunks[k] || (chunks[k] = get(BASE + slug + '/' + k + '.json'))).then(function (rows) {
+        if (book !== b || +$('r-ch').value !== n) return;
+        // (a chunk holds a run of chapters in order: this one's place in it)
+        var mine = rows[n - 1 - b.ch.findIndex(function (x) { return x[1] === k; })];
+        $('r-text').innerHTML = mine ? renderChapter(mine[1]) : '<p class="wait">This chapter is missing.</p>';
+        window.scrollTo(0, 0);
+      });
+    }).catch(function () {
+      $('r-text').innerHTML = '<p class="wait">This book couldn&#8217;t be loaded. <a href="#">Back to the catalogue</a>.</p>';
+    });
+  }
+
+  // ── routes and controls ───────────────────────────────────────────────────
+  function route() {
+    var h = decodeURIComponent(location.hash.slice(1));
+    var m = /^read\/([^/]+)(?:\/(\d+))?$/.exec(h);
+    if (m) { showBook(m[1], m[2] ? +m[2] : null); return; }
+    $('reader').hidden = true; $('cat').hidden = false;
+    document.title = 'Scriptorium | Soφia';
+    readHash();
+    renderCat();
+  }
+  function wire() {
+    $('c-groups').addEventListener('click', function (e) {
+      var b = e.target.closest('.tag'), m = e.target.closest('.fmore');
+      if (b) cycle(+b.dataset.t);
+      if (m) { openGroups[m.dataset.g] = !openGroups[m.dataset.g]; renderCat(); }
+    });
+    $('c-chosen').addEventListener('click', function (e) {
+      var x = e.target.closest('.x');
+      if (x) { var t = +x.dataset.t; state.inc = state.inc.filter(function (y) { return y !== t; }); state.exc = state.exc.filter(function (y) { return y !== t; }); }
+      else if (e.target.closest('.clear')) { state.inc = []; state.exc = []; }
+      else return;
+      state.shown = PAGE; writeHash(); renderCat();
+    });
+    var timer;
+    $('c-q').addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { state.q = $('c-q').value; state.shown = PAGE; writeHash(); renderCat(); }, 150);
+    });
+    $('c-search').addEventListener('submit', function (e) { e.preventDefault(); });
+    $('c-sort').addEventListener('change', function () { state.s = this.value; writeHash(); renderCat(); });
+    $('c-more').addEventListener('click', function () { state.shown += PAGE * 2; renderCat(); });
+    $('r-ch').addEventListener('change', function () { location.hash = 'read/' + book.slug + '/' + this.value; });
+    $('r-opts').addEventListener('input', function (e) {
+      if (e.target.id === 'r-size') opt.size = +e.target.value;
+      else if (e.target.id === 'r-width') opt.width = +e.target.value;
+      else return;
+      store('scr-opts', opt); applyOpts();
+    });
+    $('r-opts').addEventListener('change', function (e) {
+      if (e.target.id === 'r-num') opt.num = e.target.checked;
+      else if (e.target.id === 'r-run') { opt.run = e.target.checked; store('scr-opts', opt); if (book) showBook(book.slug, +$('r-ch').value); return; }
+      else return;
+      store('scr-opts', opt); applyOpts();
+    });
+    $('r-opts').querySelector('.oreset').addEventListener('click', function () {
+      var rerun = opt.run !== DEF.run;
+      opt = Object.assign({}, DEF); store('scr-opts', opt); applyOpts();
+      if (rerun && book) showBook(book.slug, +$('r-ch').value);
+    });
+    document.addEventListener('keydown', function (e) {
+      if ($('reader').hidden || e.target.closest('input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
+      var a = e.key === 'ArrowLeft' ? $('r-prev') : e.key === 'ArrowRight' ? $('r-next') : null;
+      if (a && !a.hidden) location.hash = a.getAttribute('href');
+    });
+    if (matchMedia('(max-width: 50rem)').matches) $('facets').open = false;
+    window.addEventListener('hashchange', route);
+  }
+  applyOpts();
+  load().then(function () { wire(); route(); }).catch(function () {
+    $('c-works').innerHTML = '<li class="none">The catalogue couldn&#8217;t be loaded.</li>';
+  });
+})();

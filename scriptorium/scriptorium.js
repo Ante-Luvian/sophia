@@ -174,7 +174,7 @@
   }
 
   // ── the reader ────────────────────────────────────────────────────────────
-  var DEF = { size: 1, width: 36, num: true, run: false };
+  var DEF = { size: 1, width: 36, num: true, run: false, whole: false };
   var opt = Object.assign({}, DEF, stored('scr-opts', {}));
   var book = null, chunks = {};
   function applyOpts() {
@@ -214,6 +214,60 @@
     return html;
   }
   function chapterLabel(l, count) { return count === 1 ? '' : l; }
+  function chunkOf(b, k) { return chunks[k] || (chunks[k] = get(BASE + b.slug + '/' + k + '.json')); }
+
+  /* the entire book on one page: its chunks appended in order as the reader nears the end (a long book is never
+     fetched all at once), each chapter under its heading; the chapter in view is shown in the picker and remembered */
+  var wholeOf = null, wholeNext = 0, wholeBusy = null;
+  function showWhole(b, n) {
+    var chunkCount = b.ch[b.ch.length - 1][1] + 1;
+    document.title = b.t + ' | Scriptorium | Soφia';
+    $('r-chname').hidden = true;
+    $('r-prev').hidden = $('r-next').hidden = true;
+    if (wholeOf !== b.slug) {
+      wholeOf = b.slug; wholeNext = 0; wholeBusy = null;
+      $('r-text').innerHTML = '';
+    }
+    function more() {
+      if (wholeBusy) return wholeBusy;
+      if (wholeNext >= chunkCount) return Promise.resolve();
+      var k = wholeNext, first = b.ch.findIndex(function (x) { return x[1] === k; });
+      wholeBusy = chunkOf(b, k).then(function (rows) {
+        if (wholeOf !== b.slug) return;
+        $('r-text').insertAdjacentHTML('beforeend', rows.map(function (r, j) {
+          return '<section class="wch" data-n="' + (first + j + 1) + '"><h2 class="chhead" id="ch-' + (first + j + 1) + '">' +
+            esc(b.ch[first + j][0]) + '</h2>' + renderChapter(r[1]) + '</section>';
+        }).join(''));
+        wholeNext = k + 1;
+        wholeBusy = null;
+        $('r-more').hidden = wholeNext >= chunkCount;
+      });
+      return wholeBusy;
+    }
+    wholeMore = more;
+    var want = b.ch[n - 1][1];
+    function upTo() { return wholeNext > want ? Promise.resolve() : more().then(upTo); }
+    return upTo().then(function () {
+      if (n === 1) window.scrollTo(0, 0);
+      else { var h = $('ch-' + n); if (h) h.scrollIntoView(); }
+    });
+  }
+  var wholeMore = null;
+  function wholeScroll() {            // the chapter at the top of the screen; and more of the book near its end
+    if (!wholeOf || $('reader').hidden) return;
+    var secs = $('r-text').querySelectorAll('.wch'), cur = null;
+    for (var i = 0; i < secs.length; i++) { if (secs[i].getBoundingClientRect().top < 120) cur = secs[i]; else break; }
+    if (cur && book) {
+      var n = +cur.dataset.n;
+      if (+$('r-ch').value !== n) {
+        $('r-ch').value = n;
+        store('scr-place-' + book.slug, n);
+        history.replaceState(null, '', '#read/' + book.slug + '/' + n);
+      }
+    }
+    if (wholeMore && $('r-text').getBoundingClientRect().bottom < innerHeight * 3) wholeMore();
+  }
+  function rerender() { wholeOf = null; if (book) showBook(book.slug, +$('r-ch').value); }
   function showBook(slug, n) {
     $('cat').hidden = true; $('reader').hidden = false;
     var w = workBy[slug];
@@ -235,11 +289,16 @@
       }).join('') + (w.shelf ? '<p><span class="cg">On the bot&#8217;s shelf</span> ' + esc(w.shelf) + '</p>' : '') : '';
       return b;
     });
-    $('r-text').innerHTML = '<p class="wait">Loading&#8230;</p>';
+    if (wholeOf !== slug || !opt.whole) $('r-text').innerHTML = '<p class="wait">Loading&#8230;</p>';
     p.then(function (b) {
       var count = b.ch.length;
       n = Math.min(Math.max(n || stored('scr-place-' + slug, 1), 1), count);
       store('scr-place-' + slug, n);
+      $('r-whole').hidden = count < 2;
+      $('r-whole').textContent = opt.whole ? 'Chapter by chapter' : 'Entire book';
+      if (opt.whole && count > 1) return showWhole(b, n);
+      wholeOf = null;
+      $('r-more').hidden = true;
       var c = b.ch[n - 1], k = c[1];
       document.title = b.t + (count > 1 ? ', ' + c[0] : '') + ' | Scriptorium | Soφia';
       $('r-ch').value = n;
@@ -249,7 +308,7 @@
       prev.hidden = n <= 1; next.hidden = n >= count;
       if (n > 1) { prev.href = '#read/' + slug + '/' + (n - 1); prev.querySelector('span').textContent = b.ch[n - 2][0]; }
       if (n < count) { next.href = '#read/' + slug + '/' + (n + 1); next.querySelector('span').textContent = b.ch[n][0]; }
-      return (chunks[k] || (chunks[k] = get(BASE + slug + '/' + k + '.json'))).then(function (rows) {
+      return chunkOf(b, k).then(function (rows) {
         if (book !== b || +$('r-ch').value !== n) return;
         // (a chunk holds a run of chapters in order: this one's place in it)
         var mine = rows[n - 1 - b.ch.findIndex(function (x) { return x[1] === k; })];
@@ -290,6 +349,10 @@
       $('facets').classList.toggle('excl', mode === 'exc');
       renderCat();
     });
+    $('r-whole').addEventListener('click', function () { opt.whole = !opt.whole; store('scr-opts', opt); rerender(); });
+    $('r-more').addEventListener('click', function () { if (wholeMore) wholeMore(); });
+    var stimer;
+    window.addEventListener('scroll', function () { if (!stimer) stimer = setTimeout(function () { stimer = null; wholeScroll(); }, 150); }, { passive: true });
     var ttimer;
     $('c-tagq').addEventListener('input', function () { clearTimeout(ttimer); ttimer = setTimeout(renderCat, 120); });
     $('c-chosen').addEventListener('click', function (e) {
@@ -316,14 +379,14 @@
     });
     $('r-opts').addEventListener('change', function (e) {
       if (e.target.id === 'r-num') opt.num = e.target.checked;
-      else if (e.target.id === 'r-run') { opt.run = e.target.checked; store('scr-opts', opt); if (book) showBook(book.slug, +$('r-ch').value); return; }
+      else if (e.target.id === 'r-run') { opt.run = e.target.checked; store('scr-opts', opt); rerender(); return; }
       else return;
       store('scr-opts', opt); applyOpts();
     });
     $('r-opts').querySelector('.oreset').addEventListener('click', function () {
-      var rerun = opt.run !== DEF.run;
+      var rerun = opt.run !== DEF.run || opt.whole !== DEF.whole;
       opt = Object.assign({}, DEF); store('scr-opts', opt); applyOpts();
-      if (rerun && book) showBook(book.slug, +$('r-ch').value);
+      if (rerun) rerender();
     });
     document.addEventListener('keydown', function (e) {
       if ($('reader').hidden || e.target.closest('input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;

@@ -16,7 +16,7 @@
 <link rel="preload" href="/fonts/eb-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/eb-garamond-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/sophia.css?v=1c815e46">
-<link rel="stylesheet" href="/scriptorium/scriptorium.css?v=a800f9f7">
+<link rel="stylesheet" href="/scriptorium/scriptorium.css?v=26bdb071">
 <meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -43,6 +43,7 @@
 <section id="reader" class="reader" hidden aria-label="Reading">
 <div class="rbar"><a class="back" href="#">&#8592; Catalogue</a>
 <select id="r-ch" aria-label="Chapter"></select>
+<button type="button" id="r-whole" class="rwhole">Entire book</button>
 <details class="opts" id="r-opts"><summary>Reading options</summary>
 <div class="opanel">
 <span class="osize"><span class="olg">Text size</span>
@@ -56,12 +57,13 @@
 <header class="whead"><p class="wauthor" id="r-author"></p><h1 id="r-title"></h1><p class="wsrc" id="r-src"></p><p class="whex" id="r-hex" hidden></p></header>
 <h2 class="chhead" id="r-chname"></h2>
 <article id="r-text" class="text"></article>
+<button type="button" class="more" id="r-more" hidden>More of the book</button>
 <nav class="pager" aria-label="Chapters"><a id="r-prev" href="#">&#8592; <span></span></a><a id="r-next" href="#"><span></span> &#8594;</a></nav>
 <details class="wtags"><summary>This book&#8217;s tags</summary><div id="r-tags"></div></details>
 </section>
 </main>
 <footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
 <script src="/sophia.js?v=260c7ac7" defer></script>
-<script src="/scriptorium/scriptorium.js?v=ff96d239" defer></script>
+<script src="/scriptorium/scriptorium.js?v=89da9124" defer></script>
 </body>
 </html>

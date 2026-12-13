@@ -119,8 +119,12 @@
       return '<span class="chip ' + tagState(t) + '"><span class="cg">' + esc(groupLabel(tags[t][0])) + '</span> ' + (tagState(t) === 'exc' ? 'not ' : '') +
         esc(tags[t][1]) + ' <button type="button" class="x" data-t="' + t + '" aria-label="Remove">&#215;</button></span>';
     }).join('') + '<button type="button" class="clear">Clear all</button>' : '';
+    var one = state.inc.length === 1 && !state.exc.length && !state.q;      // a tag's own page, as AO3 has
     $('c-count').textContent = list.length === works.length ? num(works.length) + ' books' :
+      one ? num(list.length) + (list.length === 1 ? ' book' : ' books') + ' in ' + tags[state.inc[0]][1] :
       num(list.length) + ' of ' + num(works.length) + ' books';
+    $('c-count').classList.toggle('one', one);
+    document.title = (one ? tags[state.inc[0]][1] + ' | ' : '') + 'Scriptorium | Soφia';
     $('c-works').innerHTML = list.slice(0, state.shown).map(workItem).join('') +
       (list.length ? '' : '<li class="none">No book has all of those tags.</li>');
     $('c-more').hidden = list.length <= state.shown;
@@ -136,7 +140,7 @@
   }
   /* a tag as a link: choosing it adds it to the filters */
   function tlink(t, cls) {
-    return '<a class="tl' + (cls ? ' ' + cls : '') + '" href="#?t=' + t + '" data-t="' + t + '">' + esc(tags[t][1]) + '</a>';
+    return '<a class="tl' + (cls ? ' ' + cls : '') + '" href="/scriptorium/#?t=' + t + '" target="_blank">' + esc(tags[t][1]) + '</a>';
   }
   function ids(w, gs) { return w.tags.filter(function (t) { return gs.indexOf(tags[t][0]) >= 0; }); }
   /* a book as AO3 shows a work: title by author, its traditions under it, the date on the right; then every tag,
@@ -265,16 +269,6 @@
       var b = e.target.closest('.tag'), m = e.target.closest('.fmore');
       if (b) cycle(+b.dataset.t);
       if (m) { openGroups[m.dataset.g] = !openGroups[m.dataset.g]; renderCat(); }
-    });
-    $('c-works').addEventListener('click', function (e) {     // a tag in a book's entry joins the filters
-      var a = e.target.closest('a.tl');
-      if (!a) return;
-      e.preventDefault();
-      var t = +a.dataset.t;
-      state.exc = state.exc.filter(function (y) { return y !== t; });
-      if (state.inc.indexOf(t) < 0) state.inc.push(t);
-      state.shown = PAGE; writeHash(); renderCat();
-      $('c-count').scrollIntoView({ block: 'start' });
     });
     $('c-chosen').addEventListener('click', function (e) {
       var x = e.target.closest('.x');

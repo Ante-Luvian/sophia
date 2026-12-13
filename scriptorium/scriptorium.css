@@ -32,6 +32,7 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .chip .x:hover { color: var(--red); }
 .chosen .clear { font: inherit; font-size: .82rem; font-style: italic; color: var(--red); background: none; border: 0; cursor: pointer; }
 .ccount { margin: 0 0 .6rem; font-size: .85rem; color: var(--muted); font-style: italic; }
+.ccount.one { font-size: 1.4rem; font-style: normal; color: var(--ink); }
 .works { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
 /* a book's entry, laid out as AO3 lays out a work */
 .blurb { border-bottom: 1px solid var(--rule); padding: .9rem .2rem 1rem; font-size: .86rem; line-height: 1.45; }

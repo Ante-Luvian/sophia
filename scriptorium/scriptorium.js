@@ -131,6 +131,9 @@
       one ? num(list.length) + (list.length === 1 ? ' book' : ' books') + ' in ' + tags[state.inc[0]][1] :
       num(list.length) + ' of ' + num(works.length) + ' books';
     $('c-count').classList.toggle('one', one);
+    $('c-fab').textContent = chosen.length ? 'Tags (' + chosen.length + ')' : 'Narrow down by tags';
+    $('c-fab').classList.toggle('on', chosen.length > 0);
+    $('c-done').textContent = 'Show ' + num(list.length) + (list.length === 1 ? ' book' : ' books');
     document.title = (one ? tags[state.inc[0]][1] + ' | ' : '') + 'Scriptorium | Soφia';
     $('c-works').innerHTML = list.slice(0, state.shown).map(workItem).join('') +
       (list.length ? '' : '<li class="none">No book has all of those tags.</li>');
@@ -393,7 +396,19 @@
       var a = e.key === 'ArrowLeft' ? $('r-prev') : e.key === 'ArrowRight' ? $('r-next') : null;
       if (a && !a.hidden) location.hash = a.getAttribute('href');
     });
-    if (matchMedia('(max-width: 50rem)').matches) $('facets').open = false;
+    // on a phone the panel is a sheet, opened by a button that floats over the list
+    function sheet(open) {
+      $('facets').classList.toggle('sheet', open);
+      document.documentElement.classList.toggle('sheet-open', open);
+      if (!open) $('c-count').scrollIntoView({ block: 'start' });
+    }
+    $('c-fab').addEventListener('click', function () { sheet(true); });
+    $('c-done').addEventListener('click', function () { sheet(false); });
+    $('facets').querySelector('summary').addEventListener('click', function (e) {
+      e.preventDefault();                                     // (the panel never folds; on a phone its heading shuts the sheet)
+      if ($('facets').classList.contains('sheet')) sheet(false);
+    });
+    window.addEventListener('hashchange', function () { if ($('facets').classList.contains('sheet') && !$('reader').hidden) sheet(false); });
     window.addEventListener('hashchange', route);
   }
   applyOpts();

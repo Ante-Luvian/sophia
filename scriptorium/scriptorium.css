@@ -71,11 +71,41 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .works .none { color: var(--muted); font-style: italic; padding: 1rem .2rem; }
 .scriptorium .more { display: block; margin: 1rem auto 0; font: inherit; font-size: .85rem; color: var(--on-red); background: var(--red); border: 0; padding: .3rem .9rem; cursor: pointer; }
 @media (max-width: 50rem) {
-  .cgrid { grid-template-columns: 1fr; gap: .6rem; }
-  .facets { order: -1; position: static; max-height: none; }
-  .facets > summary { pointer-events: auto; margin: 0; }
-  .facets > summary::after { content: " \25BE"; color: var(--red); }
-  .facets[open] > summary { margin-bottom: .6rem; }
+  .cgrid { display: block; }
+  /* the panel: a sheet over the page, opened by the floating button */
+  .facets { display: none; position: fixed; inset: 0; z-index: 50; max-height: none; border: 0; padding: 1rem 1rem 0;
+    background: var(--paper); overflow-y: auto; overscroll-behavior: contain; }
+  .facets.sheet { display: block; }
+  .facets > summary { pointer-events: auto; font-size: 1.2rem; display: flex; justify-content: space-between; align-items: center; }
+  .facets > summary::after { content: "\00d7"; color: var(--red); font-size: 1.6rem; line-height: 1; }
+  .fdone { display: block; position: sticky; bottom: 0; width: calc(100% + 2rem); margin: 1rem -1rem 0; padding: .8rem; font: inherit;
+    font-size: 1rem; color: var(--on-red); background: var(--red); border: 0; cursor: pointer; }
+  .ffab { display: block; position: fixed; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 40; font: inherit;
+    font-size: .95rem; color: var(--on-red); background: var(--red); border: 0; padding: .6rem 1.1rem; border-radius: 2rem;
+    box-shadow: 0 3px 12px var(--shadow-up); cursor: pointer; }
+  [hidden] .ffab { display: none; }
+  .tag { padding: .35rem .3rem; font-size: .95rem; }
+  .fmode button { padding: .45rem; font-size: .95rem; }
+  .scriptorium .rhead h1 { font-size: 1.8rem; }
+  .scriptorium .rhead .from { font-size: .85rem; }
+  .csearch { flex-direction: column; align-items: stretch; }
+  .csearch input { width: 100%; }
+  .blurb { padding-left: 0; padding-right: 0; }
+  .blurb .bh { grid-template-columns: 1fr; }
+  .blurb .bdate { grid-column: 1; grid-row: auto; margin: .1rem 0 0; }
+  .blurb .stats { justify-content: flex-start; }
+  .works { margin-bottom: 4rem; }
+  .rbar { gap: .5rem; }
+  .rbar #r-ch { max-width: 100%; flex: 1 1 10rem; }
+  .whead h1 { font-size: 1.7rem; }
+  .text { font-size: calc(1.02rem * var(--scr-size, 1)); }
+  .opanel .ovn input { width: 100%; }
+}
+.ffab, .fdone { display: none; }
+:root.sheet-open, :root.sheet-open body { overflow: hidden; }
+@media (max-width: 50rem) {
+  .ffab { display: block; }
+  .fdone { display: block; }
   .ftags { flex-direction: row; flex-wrap: wrap; gap: .2rem; }
   .tag { border: 1px solid var(--rule); }
 }
@@ -96,7 +126,7 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .opts summary::before { content: "\2630\00a0"; font-style: normal; font-size: .85em; }
 .opts[open] { flex-basis: 100%; }
 .opts[open] summary { text-align: center; }
-.opanel { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .3rem 1.6rem; padding: .8rem 0 .2rem; }
+.opanel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .3rem 1.6rem; padding: .8rem 0 .2rem; }
 .opanel label { display: flex; gap: .45rem; align-items: baseline; font-size: .9rem; line-height: 1.35; margin: 0 0 .3rem; cursor: pointer; }
 .opanel input { accent-color: var(--red); flex: none; }
 .opanel .osize { display: block; font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }

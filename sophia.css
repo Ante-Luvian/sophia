@@ -85,7 +85,9 @@ footer { max-width: var(--measure); margin: 0 auto; padding: 1.6rem 0 3rem; bord
 footer p { margin: 0; }
 footer img { display: block; width: 2.2rem; height: 2.2rem; margin: 1rem auto 0; opacity: .9; }
 @media (max-width: 34rem) {
+  .top { flex-wrap: wrap; row-gap: .5rem; }
   .top .home .wordmark { font-size: 1.25rem; }
-  .top nav { gap: .9rem; }
+  .top .theme { margin-left: auto; }
+  .top nav { order: 3; width: 100%; margin-left: 0; justify-content: center; gap: 1.4rem; }
 }
 @media print { .top nav, .top .theme { display: none; } }

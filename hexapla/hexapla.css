@@ -27,6 +27,9 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .opanel .osize { display: block; font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--red); margin-top: .6rem; }
 .opanel .osize .olg { display: block; }
 .opanel .osize label { display: inline-flex; letter-spacing: 0; text-transform: none; color: var(--ink); margin: .3rem .8rem 0 0; }
+.opanel .ovn { align-items: center; }
+.opanel .ovn input { width: 9rem; }
+.opanel .ovn output { min-width: 2.6em; font-variant-numeric: tabular-nums; }
 .sbar .oreset { grid-column: 1 / -1; justify-self: center; background: none; color: var(--red); font-style: italic; font-size: .85rem; padding: .2rem; }
 .sbar .oreset:hover { text-decoration: underline; }
 #chapter { zoom: var(--hx-zoom, 1); }
@@ -40,7 +43,7 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .chead h1 span { color: var(--red); letter-spacing: 0; }
 .verses { line-height: 1.6; }
 .verse { margin: 0 0 .35rem; padding: .05rem 0; }
-.verse .vn { display: inline-block; min-width: 1.4em; color: var(--red); text-decoration: none; font-size: .78rem;
+.verse .vn { display: inline-block; min-width: 1.4em; color: var(--red); text-decoration: none; font-size: calc(.78rem * var(--hx-vn, 1));
   vertical-align: .35em; line-height: 1; font-variant-numeric: lining-nums; }
 .verse .vn:hover, .verse.open .vn { text-decoration: underline; }
 .verse.open > .vt { background: color-mix(in srgb, var(--red) 7%, transparent); }

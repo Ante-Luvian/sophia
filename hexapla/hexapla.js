@@ -30,7 +30,7 @@
   var cur = { book: null, ch: 1 };
   /* the reading options (the menu under the book picker), remembered in this browser */
   /* all: every verse's study panel open; tab: the panel's tab that opens first */
-  var DEF = { tagged: true, side: true, refs: true, accents: true, cols: 'ogsl', all: true, tab: 'words', lay: 'cols', size: 'm', v: 2 };
+  var DEF = { tagged: true, side: true, refs: true, accents: true, cols: 'ogsl', all: true, tab: 'words', lay: 'cols', size: 'm', vn: 1, v: 2 };
   var opt = {};
   function setOpts(o) {
     if (o && !(o.v >= 2)) delete o.all;      // (every panel open became the default: older saved options had it off)
@@ -41,7 +41,11 @@
   try { setOpts(JSON.parse(localStorage.getItem('hexapla-opts') || '{}')); } catch (e) { setOpts(); }
   function saveOpts() { try { localStorage.setItem('hexapla-opts', JSON.stringify(opt)); } catch (e) {} }
   var SIZES = { s: 0.88, m: 1, l: 1.15, xl: 1.3 };
-  function applySize() { document.documentElement.style.setProperty('--hx-zoom', SIZES[opt.size] || 1); }
+  function applySize() {
+    var s = document.documentElement.style;
+    s.setProperty('--hx-zoom', SIZES[opt.size] || 1);
+    s.setProperty('--hx-vn', +opt.vn || 1);     // the verse-number slider
+  }
   applySize();
   /* Hebrew without its cantillation marks (and meteg), keeping the vowels */
   function heb(s) { return opt.accents ? s : s.replace(/[֑-ֽ֯]/g, ''); }
@@ -190,6 +194,7 @@
     });
     box.querySelectorAll('[data-lay]').forEach(function (i) { i.checked = opt.lay === i.value; i.disabled = !opt.side; });
     box.querySelectorAll('[data-size]').forEach(function (i) { i.checked = opt.size === i.value; });
+    box.querySelectorAll('[data-vn]').forEach(function (i) { i.value = opt.vn; i.nextElementSibling.value = (+opt.vn) + '×'; });
   }
 
   function render() {
@@ -693,8 +698,15 @@
     });
     $('s-ref').addEventListener('input', function () { this.setCustomValidity(''); });
     var ob = $('opts');
+    ob.addEventListener('input', function (e) {         // the slider moves the numbers as it is dragged
+      var i = e.target;
+      if (!('vn' in i.dataset)) return;
+      opt.vn = +i.value; i.nextElementSibling.value = opt.vn + '×';
+      saveOpts(); applySize();
+    });
     ob.addEventListener('change', function (e) {
       var i = e.target, d = i.dataset;
+      if ('vn' in d) return;
       if (d.o) opt[d.o] = i.checked;
       else if (d.col) opt.cols = i.checked ? opt.cols + d.col : opt.cols.replace(d.col, '');
       else if ('tab' in d) opt.tab = i.value;
@@ -705,7 +717,7 @@
       rerender();
     });
     ob.querySelector('.oreset').addEventListener('click', function () {
-      setOpts(); saveOpts(); applySize(); rerender();
+      setOpts(); saveOpts(); applySize(); syncOpts(); rerender();
     });
     syncOpts();
     Promise.all([

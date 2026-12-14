@@ -38,3 +38,7 @@
   .ggrid .gtext { order: -1; }
   .gcol { position: static; max-height: 22rem; }
 }
+.glist { list-style: none; padding: 0; max-width: 40rem; margin: 1.5rem auto; }
+.glist li { margin: 0 0 1rem; text-align: justify; }
+.glist a { color: var(--red); font-size: 1.15rem; text-decoration: none; }
+.glist span { display: block; color: var(--muted); font-size: .92rem; }

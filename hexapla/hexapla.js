@@ -453,8 +453,9 @@
     node.appendChild(tools);
     var list = [];
     var net = hasNet(b, ch, v), lang = CFG.orig ? CFG.orig.name : QURAN ? 'Arabic' : b.t === 'ot' ? 'Hebrew' : 'Greek';
-    if (!net && CFG.notes && hasNotes(b, ch, v)) net = 'own';     // (a collection's own notes, where the Bible has the NET's)
-    if (b.il || net) list.push([b.il ? lang + (net ? ' & notes' : '') : net === 'own' ? 'Notes' : 'NET notes', function () { return langPane(b, ch, v, net); }, 'words']);
+    var own = hasNotes(b, ch, v);     // (a collection's own notes; in the Bible, beside the NET's)
+    if (!net && own) { net = 'own'; own = false; }
+    if (b.il || net) list.push([b.il ? lang + (net ? ' & notes' : '') : net === 'own' ? 'Notes' : 'NET notes', function () { return langPane(b, ch, v, net, own); }, 'words']);
     if (CFG.xref !== false) list.push(['Cross-references', function () { return xrefPane(b, ch, v); }]);
     if (COL === 'bible') list.push(['Quoted', function () { return quotesPane(ref); }]);
     if (!list.length && !hasComm(b, ch, v)) {      // (nothing to study on this passage: a hadith with no notes)
@@ -601,7 +602,7 @@
       /* a translation's verse with its note numbers, then the notes, as the NET's are shown:
          [label, [the verse in pieces], [note numbers], {number: note}]; or plain HTML notes */
       var h = ns.map(function (n) {
-        if (typeof n === 'string') return '<ol class="netn"><li>' + n + '</li></ol>';
+        if (typeof n === 'string') return n.charAt(0) === '<' && n.slice(0, 3) === '<p ' ? n : '<ol class="netn"><li>' + n + '</li></ol>';
         var vt = n[1].map(function (s, i) { return esc(s) + (i < n[2].length ? '<sup class="nm">' + n[2][i] + '</sup>' : ''); }).join('');
         return '<p class="netv"><span class="nk">' + esc(n[0]) + '</span> ' + vt + '</p><ol class="netn">'
           + n[2].concat(Object.keys(n[3]).filter(function (k) { return n[2].indexOf(k) < 0; })).filter(function (k) { return n[3][k]; }).map(function (k) {
@@ -620,11 +621,13 @@
   function hasNet(b, ch, v) { return !!(NETH[b.slug] && NETH[b.slug][ch] && NETH[b.slug][ch].indexOf(v) >= 0); }
   function hasComm(b, ch, v) { return !!(HAVE[b.slug] && HAVE[b.slug][ch] && HAVE[b.slug][ch].indexOf(v) >= 0); }
   /* the study panel's first tab: the Hebrew or Greek word by word, then the NET's notes on the verse */
-  function langPane(b, ch, v, net) {
+  function langPane(b, ch, v, net, also) {
     var fail = function () { return '<p class="wait">Could not be loaded.</p>'; };
     var own = net === 'own';
-    return Promise.all([b.il ? wordsPane(b, ch, v).catch(fail) : '', net ? (own ? notesPane : netPane)(b, ch, v).catch(fail) : '']).then(function (r) {
-      return r[0] + (r[1] ? (b.il ? '<h3 class="psec">' + (own ? esc(cfgOf('notes', b) || 'Notes') : 'NET notes') + '</h3>' : '') + r[1] : '');
+    return Promise.all([b.il ? wordsPane(b, ch, v).catch(fail) : '', net ? (own ? notesPane : netPane)(b, ch, v).catch(fail) : '',
+                        also ? notesPane(b, ch, v).catch(fail) : '']).then(function (r) {
+      return r[0] + (r[1] ? (b.il ? '<h3 class="psec">' + (own ? esc(cfgOf('notes', b) || 'Notes') : 'NET notes') + '</h3>' : '') + r[1] : '')
+        + (r[2] ? '<h3 class="psec">' + esc(cfgOf('notes', b) || 'Notes') + '</h3>' + r[2] : '');
     });
   }
   var commPick = null;      // the commentator last chosen: shown first on the next verse too, where he comments

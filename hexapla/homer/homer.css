@@ -133,3 +133,24 @@ body.drama .eu .spk { display: block; margin-top: .35rem; }
 .vslot:empty { display: none; }
 .vslot .voc { display: block; margin: .25rem 0 .7rem 1.6rem; padding: .3rem 0 .3rem .7rem; border-left: 2px solid var(--rule, rgba(128,128,128,.35)); }
 .vslot .voc p { font-family: "EB Garamond", Georgia, serif; }
+
+/* the Quran: Arabic, right to left, in Amiri Quran (its verse ring ۝ round the verse's number) */
+@font-face { font-family: "Amiri Quran"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/amiri-quran-arabic.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFC; }
+body.arabic [lang=ar] { font-family: "Amiri Quran", "Amiri", "Scheherazade New", "Noto Naskh Arabic", serif; letter-spacing: 0; font-variant-numeric: normal; }
+body.arabic .verse .vt[lang=ar], body.arabic .pc-g { direction: rtl; text-align: right; }
+body.arabic .verses:not(.par) .verse { direction: rtl; text-align: right; }
+body.arabic .verse > .tools, body.arabic .pk { direction: ltr; text-align: left; }
+body.arabic .gline { font-size: 1.55em; line-height: 2.25; }
+body.arabic .verses:not(.par) .vt .gline { font-family: "Amiri Quran", "Amiri", serif; }
+body.arabic .aya { white-space: nowrap; color: var(--red); }
+body.arabic .basmala { text-align: center; font-size: 1.9rem; line-height: 2.4; margin: .4rem 0 1rem; }
+body.arabic .il { direction: rtl; }
+body.arabic .il .w { direction: ltr; }
+body.arabic .il .o[lang=ar] { font-size: 1.55rem; line-height: 1.9; }
+body.arabic .il .sn[lang=ar] { font-size: 1.05rem; }
+body.arabic .pop .pf[lang=ar], body.arabic .pop .pm b[lang=ar] { font-size: 1.35em; }
+body.arabic .sheet h2[lang=ar] { font-size: 2.2rem; direction: rtl; }
+body.arabic .vslot .voc, body.arabic .voc .vh[lang=ar] { font-size: 1rem; }
+body.arabic .vslot { direction: ltr; text-align: left; font-size: 1rem; line-height: 1.5; display: block; }
+body.arabic .lane .lit { font-size: .75em; letter-spacing: .08em; color: var(--red); }
+body.arabic .lane { margin: 0 0 .7rem; }

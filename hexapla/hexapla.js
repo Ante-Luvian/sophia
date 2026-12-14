@@ -3,7 +3,13 @@
    Everything is read from static files under /hexapla/data/ (made by make_hexapla.py); nothing runs on a server. */
 (function () {
   'use strict';
-  var D = '/hexapla/data/';
+  /* the collection: the Bible, or a scripture laid out as it is (data-col on <main>: quran, made by make_quran_layout.py),
+     its own data under /hexapla/<col>/data/ in the same files */
+  var MAIN = document.getElementById('hexapla');
+  var COL = (MAIN && MAIN.dataset.col) || 'bible', QURAN = COL === 'quran';
+  var D = COL === 'bible' ? '/hexapla/data/' : '/hexapla/' + COL + '/data/';
+  var OKEY = COL === 'bible' ? 'hexapla-opts' : 'hexapla-opts-' + COL;
+  var ENGLISH = QURAN ? 'Pickthall' : 'King James';
   var cache = {};
   function get(path) {
     if (!cache[path]) {
@@ -30,7 +36,7 @@
   var cur = { book: null, ch: 1 };
   /* the reading options (the menu under the book picker), remembered in this browser */
   /* all: every verse's study panel open; tab: the panel's tab that opens first */
-  var DEF = { tagged: true, side: true, refs: true, accents: true, cols: 'ogsl', all: true, tab: 'words', lay: 'cols', size: 1, txt: 1.3, vn: 1.3, notes: 1, v: 2 };   // (the verses a little larger than the word by word's 1.25rem Greek)
+  var DEF = { tagged: true, side: true, refs: true, accents: true, cols: QURAN ? 'o' : 'ogsl', all: true, tab: 'words', lay: 'cols', size: 1, txt: 1.3, vn: 1.3, notes: 1, v: 2 };   // (the verses a little larger than the word by word's 1.25rem Greek)
   var opt = {};
   function setOpts(o) {
     if (o && !(o.v >= 2)) delete o.all;      // (every panel open became the default: older saved options had it off)
@@ -40,8 +46,8 @@
     if (['words', 'Cross-references', 'Quoted'].indexOf(opt.tab) < 0) opt.tab = 'words';   // (NET notes and Commentary were tabs once)
   }
   var SIZES = { s: 0.88, m: 1, l: 1.15, xl: 1.3 };
-  try { setOpts(JSON.parse(localStorage.getItem('hexapla-opts') || '{}')); } catch (e) { setOpts(); }
-  function saveOpts() { try { localStorage.setItem('hexapla-opts', JSON.stringify(opt)); } catch (e) {} }
+  try { setOpts(JSON.parse(localStorage.getItem(OKEY) || '{}')); } catch (e) { setOpts(); }
+  function saveOpts() { try { localStorage.setItem(OKEY, JSON.stringify(opt)); } catch (e) {} }
   function applySize() {
     var s = document.documentElement.style;
     // (opt.size is the classical readers' whole-page size, kept here only so the two stay in step; the Bible scales its text alone)
@@ -54,7 +60,7 @@
   function heb(s) { return opt.accents ? s : s.replace(/[֑-ֽ֯]/g, ''); }
   /* the side-by-side columns (make_parallel.py): o is the Hebrew, or the Greek in the New Testament */
   var COLS = {
-    o: { name: function (b) { return b.t === 'nt' ? 'Greek' : 'Hebrew'; }, lang: function (b) { return b.t === 'nt' ? 'grc' : 'he'; },
+    o: { name: function (b) { return QURAN ? 'Arabic' : b.t === 'nt' ? 'Greek' : 'Hebrew'; }, lang: function (b) { return QURAN ? 'ar' : b.t === 'nt' ? 'grc' : 'he'; },
       rtl: function (b) { return b.t !== 'nt'; } },
     g: { name: function () { return 'Septuagint'; }, lang: function () { return 'grc'; }, rtl: function () { return false; } },
     s: { name: function () { return 'Peshitta'; }, lang: function () { return 'syc'; }, rtl: function () { return true; } },
@@ -78,7 +84,7 @@
     '1th': '1 Thessalonians', '2th': '2 Thessalonians', '1tim': '1 Timothy', '2tim': '2 Timothy', tit: 'Titus',
     phlm: 'Philemon', philem: 'Philemon', heb: 'Hebrews', jas: 'James', jam: 'James', '1pet': '1 Peter', '2pet': '2 Peter',
     '1pt': '1 Peter', '2pt': '2 Peter', '1jn': '1 John', '2jn': '2 John', '3jn': '3 John', jud: 'Jude', rev: 'Revelation',
-    apoc: 'Revelation', apocalypse: 'Revelation', revelations: 'Revelation',
+    apoc: 'Revelation', apocalypse: 'Revelation', revelations: 'Revelation', q: 'Quran', koran: 'Quran', qur: 'Quran', surah: 'Quran', sura: 'Quran',
     '1esd': '1 Esdras', '2esd': '2 Esdras', tob: 'Tobit', jdt: 'Judith', wis: 'Wisdom of Solomon', wisdom: 'Wisdom of Solomon',
     sir: 'Sirach', ecclus: 'Sirach', ecclesiasticus: 'Sirach', bar: 'Baruch', sus: 'Susanna', bel: 'Bel and the Dragon',
     '1macc': '1 Maccabees', '2macc': '2 Maccabees', '1mac': '1 Maccabees', '2mac': '2 Maccabees', manasseh: 'Prayer of Manasseh'
@@ -96,7 +102,20 @@
     return null;
   }
   /* "John 3:16", "1 Cor 13", "Ps 23:1-4", "Jude 1:14-15" -> {book, ch, v, v2} */
+  /* the Quran: "2:255" alone, or a surah by its name, "Al-Baqara 255", "Baqara 255" */
+  function flat(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^(al|an|ar|as|at|ad|adh|ash|az|aṣ)[-\s]/, '').replace(/[^a-z0-9]/g, ''); }
+  function lone(s) {
+    s = String(s).trim();
+    if (BOOKS.length !== 1) return s;
+    if (/^\d/.test(s)) return BOOKS[0].name + ' ' + s;
+    var m = s.match(/^(.*?)\s*(\d+)?\s*$/), k = flat(m[1]), names = BOOKS[0].names || [];
+    if (k.length > 2) for (var i = 0; i < names.length; i++) {
+      if (flat(names[i][0]) === k || flat(names[i][0]).indexOf(k) === 0) return BOOKS[0].name + ' ' + (i + 1) + (m[2] ? ':' + m[2] : '');
+    }
+    return s;
+  }
   function parseRef(s) {
+    s = lone(s);
     var m = String(s).trim().match(/^(.+?)\s*(\d+)(?:\s*[:.]\s*(\d+)(?:\s*[-–]\s*(?:(\d+)\s*:\s*)?(\d+))?)?\s*$/);
     var book, ch = 1, v = null, v2 = null, ch2 = null;
     if (m) {
@@ -110,6 +129,33 @@
     return { book: book, ch: ch, v: v, ch2: ch2, v2: v2 };
   }
   function refText(b, ch, v) { return b.name + ' ' + ch + (v ? ':' + v : ''); }
+
+  /* Arabic in Latin letters, as a grammar spells it (homer.js's): long vowels with a macron, ʿayn and hamza marked */
+  var AR = { 'ء': 'ʾ', 'أ': 'ʾ', 'إ': 'ʾ', 'ؤ': 'ʾ', 'ئ': 'ʾ', 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'j', 'ح': 'ḥ', 'خ': 'kh',
+    'د': 'd', 'ذ': 'dh', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 'ṣ', 'ض': 'ḍ', 'ط': 'ṭ', 'ظ': 'ẓ', 'ع': 'ʿ', 'غ': 'gh',
+    'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'ة': 'h', 'و': 'w', 'ي': 'y' };
+  var AV = { 'َ': 'a', 'ِ': 'i', 'ُ': 'u', 'ً': 'an', 'ٍ': 'in', 'ٌ': 'un' };
+  function arTranslit(s) {
+    var out = '', last = '';
+    if (/^ٱل/.test(s)) { out = 'al-'; s = s.slice(2).replace(/^ْ/, ''); }
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i], nx = s[i + 1] || '';
+      if (nx === '\u06DF') { i++; continue; }
+      if (ch === 'ّ') { if (out !== last && out !== 'al-' + last) out += last; continue; }
+      if (AV[ch]) { out += AV[ch]; last = ''; continue; }
+      if (ch === 'ٰ' || ch === 'ٓ') { out = out.replace(/a$/, '') + 'ā'; continue; }
+      if (ch === 'ۥ') { out += 'ū'; continue; }
+      if (ch === 'ۦ') { out += 'ī'; continue; }
+      if (ch === 'آ') { out += 'ʾā'; continue; }
+      if (ch === 'ٱ') continue;
+      if (ch === 'ا' || ch === 'ى') { if (/a$/.test(out)) out = out.slice(0, -1) + 'ā'; else if (!out) out += 'a'; else if (!/[iuūīā]$/.test(out)) out += 'ā'; continue; }
+      if (ch === 'و' && /u$/.test(out) && !AV[nx] && nx !== 'ّ') { out = out.slice(0, -1) + 'ū'; continue; }
+      if (ch === 'ي' && /i$/.test(out) && !AV[nx] && nx !== 'ّ') { out = out.slice(0, -1) + 'ī'; continue; }
+      var c = AR[ch];
+      if (c != null) { out += c; last = c; }
+    }
+    return out;
+  }
 
   // ── text ──────────────────────────────────────────────────────────────────
   function text(b) { return get('text/' + b.slug + '.json'); }
@@ -136,7 +182,8 @@
 
   // ── the chapter ───────────────────────────────────────────────────────────
   function fillPickers() {
-    var bs = $('s-book'), groups = { ot: 'Old Testament', nt: 'New Testament', ap: 'Apocrypha' }, og = {};
+    var bs = $('s-book'), groups = { ot: 'Old Testament', nt: 'New Testament', ap: 'Apocrypha', qu: 'Quran' }, og = {};
+    if (BOOKS.length === 1) bs.hidden = true;           // (the Quran: one book, its surahs the chapters)
     BOOKS.forEach(function (b) {
       if (!og[b.t]) { og[b.t] = el('optgroup'); og[b.t].label = groups[b.t]; bs.appendChild(og[b.t]); }
       var o = el('option', null, esc(b.name)); o.value = b.slug; og[b.t].appendChild(o);
@@ -150,7 +197,7 @@
 
   function route() {
     var h = decodeURIComponent(location.hash.slice(1));
-    var r = (h && parseRef(h)) || { book: BY_NAME[norm('John')], ch: 1, v: null };
+    var r = (h && parseRef(h)) || { book: BY_NAME[norm('John')] || BOOKS[0], ch: 1, v: null };
     var ch = Math.min(Math.max(r.ch, 1), r.book.chapters);
     var same = cur.book === r.book && cur.ch === ch;
     cur.book = r.book; cur.ch = ch;
@@ -158,11 +205,14 @@
     var cs = $('s-ch');
     if (cs.dataset.book !== r.book.slug) {
       cs.innerHTML = '';
-      for (var i = 1; i <= r.book.chapters; i++) { var o = el('option', null, i); o.value = i; cs.appendChild(o); }
+      for (var i = 1; i <= r.book.chapters; i++) {
+        var nm = r.book.names && r.book.names[i - 1];
+        var o = el('option', null, nm ? i + '. ' + esc(nm[0]) : i); o.value = i; cs.appendChild(o);
+      }
       cs.dataset.book = r.book.slug;
     }
     cs.value = ch;
-    document.title = refText(r.book, ch) + ' | Hexapla | So\u03c6ia';
+    document.title = (QURAN ? 'Surah ' + ch + (r.book.names ? ', ' + r.book.names[ch - 1][0] : '') + ' | Quran' : refText(r.book, ch)) + ' | Hexapla | So\u03c6ia';
     (same ? Promise.resolve() : render()).then(function () {
       if (r.v != null) {
         var n = document.querySelector('.verse[data-v="' + r.v + '"]');
@@ -193,7 +243,7 @@
     });
     box.querySelectorAll('[data-tab]').forEach(function (i) {
       i.checked = opt.tab === i.value;
-      if (i.value === 'words') i.closest('label').lastChild.textContent = ' ' + (b && b.t === 'nt' ? 'Greek' : 'Hebrew') + ' word by word, with the NET notes';
+      if (i.value === 'words') i.closest('label').lastChild.textContent = QURAN ? ' Arabic word by word' : ' ' + (b && b.t === 'nt' ? 'Greek' : 'Hebrew') + ' word by word, with the NET notes';
     });
     box.querySelectorAll('[data-lay]').forEach(function (i) { i.checked = opt.lay === i.value; i.disabled = !opt.side; });
     ['txt', 'vn', 'notes'].forEach(function (k) {
@@ -213,13 +263,19 @@
       var t = res[0][ch] || [], l = res[1], pr = res[2];
       box.innerHTML = '';
       var head = el('div', 'chead');
+      if (QURAN) {
+        var sn = b.names && b.names[ch - 1];
+        head.innerHTML = '<p class="work">The Quran <span>Pickthall’s English</span></p><h1>Surah <span>' + ch + '</span></h1>'
+          + (sn ? '<p class="sname">' + esc(sn[0]) + (sn[1] ? ' <span>' + esc(sn[1]) + '</span>' : '') + '</p>' : '')
+          + (ch !== 1 && ch !== 9 ? '<p class="basmala" lang="ar" dir="rtl">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>' : '');
+      } else
       head.innerHTML = '<p class="work">The Holy Bible <span>King James Version</span></p><h1>' + esc(b.name) + ' <span>' + (b.chapters > 1 ? ch : '') + '</span></h1>';
       box.appendChild(head);
       var body = el('div', 'verses' + (pr ? ' par' + (opt.lay === 'stack' ? ' stack' : '') + (opt.refs ? '' : ' norefs') : ''));
       if (pr) {
         body.style.setProperty('--cols', use.length + 1);
         var hr = el('div', 'phead');
-        hr.innerHTML = '<span>King James</span>' + use.map(function (c) { return '<span>' + esc(COLS[c].name(b)) + '</span>'; }).join('');
+        hr.innerHTML = '<span>' + ENGLISH + '</span>' + use.map(function (c) { return '<span>' + esc(COLS[c].name(b)) + '</span>'; }).join('');
         body.appendChild(hr);
       }
       t.forEach(function (p) {
@@ -246,7 +302,9 @@
       });
       box.appendChild(body);
       openAll(body);
-      if (pr) box.appendChild(el('p', 'src', 'Each text is set beside the KJV verse it translates; a small reference gives the text’s own numbering where it differs. '
+      if (pr && QURAN) box.appendChild(el('p', 'src', 'English: Marmaduke Pickthall, <i>The Meaning of the Glorious Koran</i> (1930). Arabic: the Uthmani text of the Medina mushaf, as the Quranic Arabic Corpus (University of Leeds) gives it.'
+        + (opt.tagged ? ' Tap an Arabic word for its dictionary form, root, meaning and Lane’s Lexicon.' : '')));
+      else if (pr) box.appendChild(el('p', 'src', 'Each text is set beside the KJV verse it translates; a small reference gives the text’s own numbering where it differs. '
         + (b.slug === 'sirach' ? 'Hebrew: David Kahana’s edition of the Cairo Genizah manuscripts; where they are lost, his restoration, in square brackets. '
           : 'Hebrew and Greek: MACULA. ') + 'Septuagint: Swete, <i>The Old Testament in Greek</i> (1909–30). Vulgate: the Clementine edition (1592). '
         + 'Peshitta: Peshitta Institute, Leiden, and SEDRA.' + (opt.tagged ? ' The Septuagint’s Strong’s numbers are those the CATSS Septuagint gives each spelling. A Vulgate word opens Lewis and Short’s Latin dictionary, a Peshitta word SEDRA’s Syriac one.' : '')));
@@ -319,10 +377,10 @@
     tools.appendChild(tabs); tools.appendChild(pane);
     node.appendChild(tools);
     var list = [];
-    var net = hasNet(b, ch, v), lang = b.t === 'ot' ? 'Hebrew' : 'Greek';
+    var net = hasNet(b, ch, v), lang = QURAN ? 'Arabic' : b.t === 'ot' ? 'Hebrew' : 'Greek';
     if (b.il || net) list.push([b.il ? lang + (net ? ' & notes' : '') : 'NET notes', function () { return langPane(b, ch, v, net); }, 'words']);
     list.push(['Cross-references', function () { return xrefPane(b, ch, v); }]);
-    list.push(['Quoted', function () { return quotesPane(ref); }]);
+    if (!QURAN) list.push(['Quoted', function () { return quotesPane(ref); }]);
     var first = null, want = opt.tab;
     list.forEach(function (t, i) {
       var key = t[2] || t[0];
@@ -355,22 +413,30 @@
   function wordsPane(b, ch, v) {
     return get('il/' + b.slug + '/' + ch + '.json').then(function (l) {
       var cells = l.w[v];
-      var lang = b.t === 'ot' ? 'Hebrew' : 'Greek';
+      var lang = QURAN ? 'Arabic' : b.t === 'ot' ? 'Hebrew' : 'Greek';
       var x = (l.x || {})[v];
       if (!cells || !cells.length) return '<p class="none">' + (x === 'joined'
         ? 'In the ' + lang + ' these words are part of the verse before.'
         : x === 'next' ? 'In the ' + lang + ' these words are part of the verse after.'
         : 'This verse is not in the ' + lang + ' text the word-by-word is made from.') + '</p>';
       var h = '';
-      if (l.o[v]) h += '<p class="note">' + (b.t === 'ot' ? 'Hebrew' : 'Greek') + ' ' + esc(l.o[v]) + '</p>';
+      if (l.o[v]) h += '<p class="note">' + lang + ' ' + esc(l.o[v]) + '</p>';
       h += '<div class="il' + (l.rtl ? ' rtl' : '') + '"' + (l.rtl ? ' dir="rtl"' : '') + '>';
-      cells.forEach(function (c) {
+      if (QURAN) cells.forEach(function (c) {   // [Arabic, , "Q<n>", gloss, its dictionary form, parsing, its prefixes and pronouns]
+        h += '<span class="w" title="' + esc(c[5] + (c[6] ? '. With ' + c[6] : '')) + '"><span class="o" lang="ar">' + esc(c[0]) + '</span>'
+          + '<span class="tr" dir="ltr">' + esc(c[1] || arTranslit(c[0])) + '</span>'
+          + '<span class="gl" dir="ltr">' + esc(c[3]) + '</span>'
+          + '<button type="button" class="sn ar" data-s="' + c[2] + '" lang="ar">' + esc(c[4] || c[2]) + '</button>'
+          + '</span>';
+      });
+      else cells.forEach(function (c) {
         h += '<span class="w"><span class="o" lang="' + (b.t === 'ot' ? 'he' : 'grc') + '">' + esc(b.t === 'ot' ? heb(c[0]) : c[0]) + '</span>'
           + '<span class="tr" dir="ltr">' + esc(c[1]) + '</span>'
           + '<span class="gl" dir="ltr">' + esc(c[3]) + '</span>'
           + (c[2] ? '<button type="button" class="sn" data-s="' + c[2] + '" dir="ltr">' + c[2] + '</button>' : '<span class="sn"></span>')
           + '</span>';
       });
+      if (QURAN) return h + '</div><p class="src">Each word’s parts, dictionary form and parsing from the Quranic Arabic Corpus (University of Leeds), GPL; its meaning from English Wiktionary (CC BY-SA), with its prefixes’ and pronoun’s, put together here: a guide to the Arabic, not a translation. Hover a word for its parsing; tap its dictionary form for the entry and every verse that uses it.</p>';
       return h + '</div><p class="src">Word by word from the MACULA ' + (b.t === 'ot' ? 'Hebrew' : 'Greek') + ' linguistic datasets. Tap a number for Strong’s dictionary and every verse that uses the word.</p>';
     });
   }
@@ -410,7 +476,7 @@
       btn.addEventListener('click', more);
       box.appendChild(btn);
       more();
-      box.appendChild(el('p', 'src', 'The Treasury of Scripture Knowledge, as ranked by readers at openbible.info, most agreed first.'));
+      box.appendChild(el('p', 'src', QURAN ? 'The verses Ibn Kathir cites in his commentary on this passage, in his order.' : 'The Treasury of Scripture Knowledge, as ranked by readers at openbible.info, most agreed first.'));
       return box;
     });
   }
@@ -556,17 +622,34 @@
       + (e.d.length ? '<p>' + esc(e.d.join('; ')) + '</p>' : '<p class="none">No English gloss in SEDRA.</p>')
       + (e.r ? '<p class="deriv">Root <span lang="syc" dir="rtl">' + esc(e.r) + '</span></p>' : '');
   }
+  /* the Quran's dictionary (make_quran.py): {h headword, r root (spaced), ri its Lane entry, g verb form, pn a name,
+     s meanings, v the short one, t uses} */
+  function arabicEntry(n, e, lane) {
+    var h = '<p class="num">Arabic</p><h2 lang="ar" dir="rtl">' + esc(e.h) + '</h2>'
+      + '<p class="tl"><i>' + esc(arTranslit(e.h)) + '</i>' + (e.g ? ', ' + esc(e.g) : '') + (e.pn ? ', a name' : '') + '</p>';
+    if (e.s) h += '<p>' + esc(e.s) + '</p>';
+    else h += '<p class="none">' + (e.pn ? 'A name. ' : '') + 'Wiktionary has no meaning for this word.</p>';
+    if (e.r) h += '<p class="deriv">Root <span lang="ar">' + esc(e.r) + '</span></p>';
+    if (lane) h += '<details class="ls"><summary>Lane, <i>An Arabic-English Lexicon</i>: the root <span lang="ar">' + esc(e.r) + '</span></summary><div class="lane" lang="en">' + lane + '</div></details>';
+    else if (e.r) h += '<p class="none">This root is not in Lane’s Lexicon here (his own work ended with the letter ق).</p>';
+    h += '<p class="deriv"><a href="https://en.wiktionary.org/wiki/' + encodeURIComponent(e.h.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '').replace(/ٱ/g, 'ا')) + '#Arabic" target="_blank" rel="noopener">Wiktionary’s entry</a></p>';
+    return h;
+  }
   function strongs(n, push) {
     var body = openSheet(n, push);
     Promise.all([get('strongs/' + bucket(n) + '.json'), get('conc/' + bucket(n) + '.json').catch(function () { return {}; })]).then(function (r) {
       var e = r[0][n], refs = r[1][n] || [];
-      var kind = n[0], col = kind === 'L' ? 'l' : kind === 'S' ? 's' : null;
+      var kind = n[0], col = kind === 'L' ? 'l' : kind === 'S' ? 's' : kind === 'Q' ? 'o' : null;
+      if (kind === 'Q' && e && e.ri != null && !e.lane) {      // (Lane's entry for its root, fifty roots to a file)
+        return get('lane/' + Math.floor(e.ri / 50) + '.json').then(function (l) { e.lane = l[e.ri] || ''; strongs(n, 'replace'); }).catch(function () { e.lane = ''; strongs(n, 'replace'); });
+      }
       if (!e) { body.innerHTML = '<h2>' + n + '</h2><p class="none">Not in ' + (col ? 'the dictionary' : 'Strong’s dictionary') + '.</p>'; return; }
       var link = function (s) {
         return esc(s).replace(/\b([GH])(\d+)\b/g, '<button type="button" class="sn" data-s="$1$2">$1$2</button>');
       };
       var h, count = refs.length / 3;
-      if (kind === 'L') h = latinEntry(n, e);
+      if (kind === 'Q') h = arabicEntry(n, e, e.lane);
+      else if (kind === 'L') h = latinEntry(n, e);
       else if (kind === 'S') h = syriacEntry(n, e);
       else {
         var heb = kind === 'H';
@@ -576,8 +659,10 @@
         if (e[5]) h += '<p class="deriv">' + link(e[5]) + '</p>';
         if (e[3]) h += '<p class="kjv"><span>In the KJV</span> ' + link(e[3]) + '</p>';
       }
-      h += '<h3>' + (count ? count + (count === 1 ? ' verse' : ' verses') + (col ? ' in the ' + (col === 'l' ? 'Vulgate' : 'Peshitta') : '') : 'No verses in the interlinear') + '</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>';
-      h += '<p class="src">' + (kind === 'L'
+      h += '<h3>' + (count ? count + (count === 1 ? ' verse' : ' verses') + (col ? ' in the ' + (col === 'o' ? 'Quran' : col === 'l' ? 'Vulgate' : 'Peshitta') : '') : 'No verses in the interlinear') + '</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>';
+      h += '<p class="src">' + (kind === 'Q'
+        ? 'Meanings from English Wiktionary (CC BY-SA), where it has the word. Lane, <i>An Arabic-English Lexicon</i> (1863–93), the Perseus Digital Library’s edition. The dictionary form, root and parsing from the Quranic Arabic Corpus (University of Leeds), GPL.'
+        : kind === 'L'
         ? 'Lewis and Short, <i>A Latin Dictionary</i> (1879), the Perseus Digital Library’s edition (CC BY-SA)' + (e.w ? '; the short definition from Whitaker’s Words, where Lewis and Short explains the word only in grammar' : '') + '. The pronunciation is the Church’s, with the vowel lengths Lewis and Short marks. Each word’s dictionary form from Collatinus (Ouvrard and Verkerk) and, in the New Testament, the PROIEL treebank (CC BY-NC-SA); a guess where a spelling could be two words.'
         : kind === 'S'
         ? 'SEDRA, Beth Mardutho: The Syriac Institute (CC BY-NC 4.0). Each word’s headword from SEDRA’s word list and the ETCBC’s tagged Syriac New Testament; Old Testament words are matched by spelling, so a few may be wrong. The pronunciation is read from SEDRA’s vowel points (East Syriac: ā where the West says o); b, g, d, k, p, t are shown soft (v, gh, dh, kh, f, th) only where the points mark them so.'
@@ -596,7 +681,7 @@
                 var toks = (d[col] || {})[v];
                 if (!toks) return;
                 var pv = li.querySelector('.pv');
-                if (col === 's') { pv.setAttribute('lang', 'syc'); pv.setAttribute('dir', 'rtl'); }
+                if (col === 's' || col === 'o') { pv.setAttribute('lang', col === 'o' ? 'ar' : 'syc'); pv.setAttribute('dir', 'rtl'); }
                 else pv.setAttribute('lang', 'la');
                 pv.innerHTML = toks.map(function (w, i) {
                   var t = esc(w[0]);
@@ -685,7 +770,7 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
 
   get('books.json').then(function (bs) {
-    BOOKS = bs.map(function (b) { return { name: b[0], slug: b[1], t: b[2], chapters: b[3], il: b[4], key: norm(b[0]) }; });
+    BOOKS = bs.map(function (b) { return { name: b[0], slug: b[1], t: b[2], chapters: b[3], il: b[4], names: b[5], key: norm(b[0]) }; });
     BOOKS.forEach(function (b) { BY_SLUG[b.slug] = b; BY_NAME[b.key] = b; });
     fillPickers();
     var sheet = $('sheet');
@@ -693,10 +778,10 @@
     sheet.querySelector('.back').addEventListener('click', function () { stack.pop(); showSheet(stack[stack.length - 1], false); });
     $('s-go').addEventListener('submit', function (e) {
       e.preventDefault();
-      var q = $('s-ref').value.trim(), m = q.match(/^([GHLSghls])\s*0*(\d+)$/);
+      var q = $('s-ref').value.trim(), m = QURAN ? null : q.match(/^([GHLSghls])\s*0*(\d+)$/);
       if (m) { strongs(m[1].toUpperCase() + m[2]); return; }
       var r = parseRef(q);
-      if (!r) { $('s-ref').setCustomValidity('Try a reference such as John 3:16, or a Strong’s number such as G26.'); $('s-ref').reportValidity(); return; }
+      if (!r) { $('s-ref').setCustomValidity(QURAN ? 'Try a reference such as 2:255, or a surah’s name such as Al-Baqara 255.' : 'Try a reference such as John 3:16, or a Strong’s number such as G26.'); $('s-ref').reportValidity(); return; }
       $('s-ref').value = '';
       go(r.book, Math.min(r.ch, r.book.chapters), r.v);
     });

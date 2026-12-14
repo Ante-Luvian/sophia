@@ -219,3 +219,16 @@ body.sheet-drag { cursor: ew-resize; user-select: none; }
   .sbar input[type=text] { width: 9rem; }
 }
 @media print { .sbar, .tools, .sheet, .cnav, .study { display: none; } }
+
+/* the Quran, laid out as the Bible (make_quran_layout.py) */
+@font-face { font-family: "Amiri Quran"; src: url("/fonts/amiri-quran-arabic.woff2") format("woff2"); font-display: swap; }
+.par .pc[lang=ar] { font-family: "Amiri Quran", "Amiri", "Scheherazade New", "Traditional Arabic", serif; font-size: 1.45rem; line-height: 2.1; }
+.il .w .o[lang=ar] { font-family: "Amiri Quran", "Amiri", "Scheherazade New", "Traditional Arabic", serif; font-size: 1.5rem; line-height: 1.9; }
+.hexapla .sn.ar, .sheet .sn.ar { font-family: "Amiri Quran", "Amiri", serif; font-size: 1rem; letter-spacing: 0; }
+.sheet h2[lang=ar], .sheet [lang=ar] { font-family: "Amiri Quran", "Amiri", "Scheherazade New", "Traditional Arabic", serif; }
+.sheet h2[lang=ar] { font-size: 2rem; }
+.sheet .pv[lang=ar] { display: block; text-align: right; font-size: 1.25rem; line-height: 2; }
+.sheet .lane { font-size: .92em; line-height: 1.55; }
+.chead .sname { margin: -.8rem 0 1rem; text-align: center; font-size: 1.15rem; }
+.chead .sname span { font-style: italic; color: var(--muted); }
+.chead .basmala { margin: 0 0 1.4rem; text-align: center; font-family: "Amiri Quran", "Amiri", serif; font-size: 1.7rem; }

@@ -163,11 +163,12 @@ body.side main.hexapla:has(.par.stack) { max-width: var(--measure); }
 }
 
 /* chapter to chapter */
-.cnav { display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: .95rem; }
+.cnav { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: .95rem; }
 .cnav a { text-decoration: none; color: var(--red); font-style: italic; }
 .cnav .prev::before { content: "\2190\00a0"; font-style: normal; }
 .cnav .next::after { content: "\00a0\2192"; font-style: normal; }
 .cnav .fleuron { color: var(--red); }
+.cnav > :last-child { justify-self: end; text-align: right; }
 
 /* Strong's sheet */
 .sheet { position: fixed; top: 0; right: 0; bottom: 0; width: var(--sheet-w, 28rem); max-width: 75vw; z-index: 20; background: var(--paper);

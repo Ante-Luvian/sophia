@@ -334,12 +334,16 @@
       box.appendChild(body);
       openAll(body);
       if (CFG.src) box.appendChild(el('p', 'src', cfgOf('src', b) || ''));
-      else if (pr && QURAN) box.appendChild(el('p', 'src', 'English: Marmaduke Pickthall, <i>The Meaning of the Glorious Koran</i> (1930). Arabic: the Uthmani text of the Medina mushaf, as the Quranic Arabic Corpus (University of Leeds) gives it.'
-        + ' Word by word: the Quranic Arabic Corpus (Leeds) and Wiktionary.'));
-      else if (pr) box.appendChild(el('p', 'src', 'Each text is set beside the KJV verse it translates; a small reference gives the text’s own numbering where it differs. '
+      else if (QURAN) box.appendChild(el('p', 'src', 'English: Marmaduke Pickthall, <i>The Meaning of the Glorious Koran</i> (1930). Arabic: the Medina mushaf, as the Quranic Arabic Corpus gives it. '
+        + 'Word by word from the Quranic Arabic Corpus and Wiktionary. Tap a dictionary form for its entry and every verse that uses the word. '
+        + (CFG.notesSrc ? CFG.notesSrc + ' ' : '') + 'Cross-references: the verses Ibn Kathir cites on each passage.'));
+      if (COL === 'bible') box.appendChild(el('p', 'src', (pr ? 'Each text is set beside the KJV verse it translates; a small reference gives the text’s own numbering where it differs. '
         + (b.slug === 'sirach' ? 'Hebrew: David Kahana’s edition of the Cairo Genizah manuscripts; where they are lost, his restoration, in square brackets. '
           : 'Hebrew and Greek: MACULA. ') + 'Septuagint: Swete, <i>The Old Testament in Greek</i> (1909–30). Vulgate: the Clementine edition (1592). '
-        + 'Peshitta: Peshitta Institute, Leiden, and SEDRA.' + (opt.tagged ? ' The Septuagint’s Strong’s numbers are those the CATSS Septuagint gives each spelling. A Vulgate word opens Lewis and Short’s Latin dictionary, a Peshitta word SEDRA’s Syriac one.' : '')));
+        + 'Peshitta: Peshitta Institute, Leiden, and SEDRA.' + (opt.tagged ? ' The Septuagint’s Strong’s numbers are those the CATSS Septuagint gives each spelling. A Vulgate word opens Lewis and Short’s Latin dictionary, a Peshitta word SEDRA’s Syriac one.' : '') + ' ' : '')
+        + 'Word by word from the MACULA Hebrew and Greek linguistic datasets. Tap a number for Strong’s dictionary and every verse that uses the word. '
+        + 'NET Bible® text and notes copyright ©1996, 2019 by Biblical Studies Press, L.L.C. All rights reserved. '
+        + 'Cross-references: the Treasury of Scripture Knowledge, as ranked by readers at openbible.info.'));
       box.appendChild(nav());
     }).catch(function () {
       box.innerHTML = '<p class="wait">This chapter could not be loaded. Check your connection and try again.</p>';
@@ -469,8 +473,7 @@
           + (c[2] ? '<button type="button" class="sn" data-s="' + c[2] + '" dir="ltr">' + c[2] + '</button>' : '<span class="sn"></span>')
           + '</span>';
       });
-      if (QURAN) return h + '</div><p class="src">Word by word from the Quranic Arabic Corpus and Wiktionary. Tap a dictionary form for its entry and every verse that uses the word.</p>';
-      return h + '</div><p class="src">Word by word from the MACULA ' + (b.t === 'ot' ? 'Hebrew' : 'Greek') + ' linguistic datasets. Tap a number for Strong’s dictionary and every verse that uses the word.</p>';
+      return h + '</div>';
     });
   }
 
@@ -499,7 +502,6 @@
           else if (!r[2] || r[2] === location.pathname) passage(r[0]).then(function (ps) { if (ps) li.querySelector('.pv').innerHTML = versesHtml(ps); });
         });
         bx.appendChild(ol2);
-        bx.appendChild(el('p', 'src', CFG.xsrc || ''));
         return bx;
       }
       if (!refs.length) return '<p class="none">No cross-references for this verse.</p>';
@@ -521,7 +523,6 @@
       btn.addEventListener('click', more);
       box.appendChild(btn);
       more();
-      box.appendChild(el('p', 'src', QURAN ? 'The verses Ibn Kathir cites in his commentary on this passage, in his order.' : 'The Treasury of Scripture Knowledge, as ranked by readers at openbible.info, most agreed first.'));
       return box;
     });
   }
@@ -552,10 +553,10 @@
         var vt = n[1].map(function (s, i) { return esc(s) + (i < n[2].length ? '<sup class="nm">' + n[2][i] + '</sup>' : ''); }).join('');
         return '<p class="netv"><span class="nk">' + esc(n[0]) + '</span> ' + vt + '</p><ol class="netn">'
           + n[2].concat(Object.keys(n[3]).filter(function (k) { return n[2].indexOf(k) < 0; })).filter(function (k) { return n[3][k]; }).map(function (k) {
-            return '<li><span class="nn">' + esc(k) + '</span><span class="nk">' + kind + '</span> ' + esc(n[3][k]) + '</li>';
+            return '<li><span class="nn">' + esc(k) + '</span><span class="nk">' + kind + '</span> ' + esc(n[3][k]).replace(/\n/g, '<br>') + '</li>';
           }).join('') + '</ol>';
       }).join('');
-      return h + '<p class="src">' + (cfgOf('notesSrc', b) || '') + '</p>';
+      return h;
     });
   }
   function md(s) {
@@ -615,9 +616,7 @@
       var vt = e.s.map(function (s, i) { return esc(s) + (i < e.n.length ? '<sup class="nm">' + e.n[i] + '</sup>' : ''); }).join('');
       list = list.concat(e.n.map(function (n) { return note(n); }));
       h += '<p class="netv"><span class="nk">NET</span> ' + vt + '</p><ol class="netn">' + list.join('') + '</ol>';
-      var url = 'https://netbible.org/bible/' + encodeURIComponent(b.name + ' ' + ch).replace(/%20/g, '+');
-      return h + '<p class="src">NET Bible® text and notes copyright ©1996, 2019 by Biblical Studies Press, L.L.C. All rights reserved. '
-        + '<a href="' + url + '" target="_blank" rel="noopener">' + esc(b.name + ' ' + ch) + ' on netbible.org</a></p>';
+      return h;
     });
   }
 

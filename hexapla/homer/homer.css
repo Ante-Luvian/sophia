@@ -159,3 +159,10 @@ body.arabic .lane { margin: 0 0 .7rem; }
 body.pali:not(.pverse) .verses .gline { display: inline; }
 body.pali .dpd p { margin: 0 0 .35rem; }
 body.pali .dpd .dk { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--red); margin-right: .35rem; }
+
+/* Sanskrit: Devanagari a little larger; Monier-Williams's references small */
+body.sanskrit .gline, body.sanskrit .il .w > b, body.sanskrit h2[lang="sa"] { font-family: "Noto Serif Devanagari", "Nirmala UI", "Mangal", serif; }
+body.sanskrit .gline { font-size: 1.12em; }
+.hx.mw .lsr { font-size: .8em; opacity: .7; }
+.hx.mw p { margin: 0 0 .5rem; }
+body.sanskrit .gline > .pr { display: none; }

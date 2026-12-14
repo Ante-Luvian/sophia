@@ -69,6 +69,7 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .blurb .stats .sk { color: var(--muted); }
 .blurb .stats a:not(.tl) { color: var(--red); }
 .works .none { color: var(--muted); font-style: italic; padding: 1rem .2rem; }
+.scriptorium .more[hidden] { display: none; }
 .scriptorium .more { display: block; margin: 1rem auto 0; font: inherit; font-size: .85rem; color: var(--on-red); background: var(--red); border: 0; padding: .3rem .9rem; cursor: pointer; }
 @media (max-width: 50rem) {
   .cgrid { display: block; }

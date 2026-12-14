@@ -12,7 +12,7 @@
   var D = MAIN.dataset.data;
   var cache = {};
   function get(p) {
-    if (!cache[p]) cache[p] = fetch(D + p).then(function (r) { if (!r.ok) throw new Error(p); return r.json(); });
+    if (!cache[p]) cache[p] = fetch(D + p + (MAIN.dataset.stamp ? '?s=' + MAIN.dataset.stamp : '')).then(function (r) { if (!r.ok) throw new Error(p); return r.json(); });
     return cache[p];
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }

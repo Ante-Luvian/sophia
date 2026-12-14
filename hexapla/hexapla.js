@@ -22,7 +22,9 @@
   var cache = {};
   function get(path) {
     if (!cache[path]) {
-      cache[path] = fetch(path.charAt(0) === '/' ? path : D + path).then(function (r) {
+      // (a collection's build stamp on its data, so a rebuilt file is fetched anew, not the browser's old copy)
+      var stamp = MAIN && MAIN.dataset.stamp && path.charAt(0) !== '/' ? '?s=' + MAIN.dataset.stamp : '';
+      cache[path] = fetch((path.charAt(0) === '/' ? path : D + path) + stamp).then(function (r) {
         if (!r.ok) throw new Error(r.status);
         return r.json();
       });

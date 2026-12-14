@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scriptorium | Soφia</title>
-<meta name="description" content="A library for plain reading: scripture, the Fathers, the classics and the world&#x27;s sacred books, found by tag.">
+<meta name="description" content="Full ScriptureBot library">
 <link rel="canonical" href="https://sophia.antepub.org/scriptorium/">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:title" content="Scriptorium | Soφia">
-<meta property="og:description" content="A library for plain reading: scripture, the Fathers, the classics and the world&#x27;s sacred books, found by tag.">
+<meta property="og:description" content="Full ScriptureBot library">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://sophia.antepub.org/og.png">
 <meta property="og:url" content="https://sophia.antepub.org/scriptorium/">
 <link rel="preload" href="/fonts/eb-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/eb-garamond-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/sophia.css?v=8e052dde">
-<link rel="stylesheet" href="/scriptorium/scriptorium.css?v=d951d46e">
+<link rel="stylesheet" href="/scriptorium/scriptorium.css?v=df6eb4b5">
 <meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -26,8 +26,8 @@
 <main class="scriptorium" id="scriptorium" data-texts="https://ante-luvian.github.io/scriptorium-texts/" data-catalogue="/scriptorium/catalogue.json?v=4ab4aed1">
 <section id="cat" class="cat" aria-label="The catalogue">
 <header class="shead"><h1>Scriptorium</h1><p>2,809 books from the ScriptureBot library</p></header>
-<form class="csearch" id="c-search" role="search"><input type="search" id="c-q" placeholder="Title or author" aria-label="Search titles and authors" autocomplete="off">
-<select id="c-sort" aria-label="Order"><option value="shelf">As the library shelves them</option><option value="date">Oldest first</option><option value="late">Newest first</option><option value="title">By title</option><option value="author">By author</option><option value="long">Longest first</option><option value="short">Shortest first</option></select></form>
+<form class="csearch" id="c-search" role="search"><div class="qwrap"><input type="search" id="c-q" placeholder="Title or author" aria-label="Search titles and authors" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="c-sugg" aria-expanded="false"><ul class="sugg" id="c-sugg" role="listbox" hidden></ul></div>
+<select id="c-sort" aria-label="Order"><option value="shelf">As the library shelves them</option><option value="date">Oldest first</option><option value="late">Newest first</option><option value="title">By title</option><option value="author">By author</option><option value="long">Longest first</option><option value="short">Shortest first</option></select><a class="azlink" href="#index">A&#8211;Z index</a></form>
 <div class="cgrid">
 <div class="cmain"><p class="ccount" id="c-count"></p><div class="tagpage" id="c-tagpage"></div><ol class="works" id="c-works"></ol>
 <button type="button" class="more" id="c-more" hidden>Show more</button></div>
@@ -41,6 +41,10 @@
 <button type="button" class="fdone" id="c-done">Show the books</button></details>
 <button type="button" class="ffab" id="c-fab" aria-controls="facets">Narrow down by tags</button>
 </div>
+</section>
+<section id="index" class="azindex" hidden aria-label="Every title, A to Z">
+<div class="rbar"><a class="back" href="#">&#8592; Catalogue</a></div>
+<div id="z-body"></div>
 </section>
 <section id="coll" class="coll" hidden aria-label="A collection">
 <div class="rbar"><a class="back" href="#">&#8592; Catalogue</a></div>
@@ -70,6 +74,6 @@
 </main>
 <footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
 <script src="/sophia.js?v=260c7ac7" defer></script>
-<script src="/scriptorium/scriptorium.js?v=e1c08cc5" defer></script>
+<script src="/scriptorium/scriptorium.js?v=563d5254" defer></script>
 </body>
 </html>

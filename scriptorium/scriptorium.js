@@ -502,7 +502,7 @@
   }
   function rerender() { wholeOf = null; if (book) showBook(book.slug, +$('r-ch').value); }
   function showBook(slug, n) {
-    $('cat').hidden = true; $('coll').hidden = true; $('reader').hidden = false;
+    $('cat').hidden = true; $('coll').hidden = true; $('index').hidden = true; $('reader').hidden = false;
     var w = workBy[slug];
     var p = book && book.slug === slug ? Promise.resolve(book) : get(BASE + slug + '.json').then(function (b) {
       b.slug = slug; book = b; chunks = {};
@@ -550,14 +550,68 @@
     });
   }
 
+  // ── every title A to Z on one page, for the browser's own find; series with their books, books once each ──
+  function sortKey(s) { return fold(s).replace(/^(the|a|an) /, ''); }
+  var indexHtml = null;
+  function showIndex() {
+    $('cat').hidden = true; $('reader').hidden = true; $('coll').hidden = true; $('index').hidden = false;
+    document.title = 'A–Z index | Scriptorium | Soφia';
+    if (!indexHtml) {
+      var all = colls.concat(works).map(function (w) { return { w: w, k: sortKey(w.title) }; })
+        .sort(function (a, b) { return a.k.localeCompare(b.k, 'en'); });
+      var by = {}, letters = [];
+      all.forEach(function (e) {
+        var L = /^[a-z]/.test(e.k) ? e.k.charAt(0).toUpperCase() : '#';
+        if (!by[L]) { by[L] = []; letters.push(L); }
+        by[L].push(e.w);
+      });
+      indexHtml = '<header class="shead"><h1>A&#8211;Z index</h1><p>Every title in the Scriptorium: ' + num(works.length) + ' books and ' + num(colls.length) + ' series. Use your browser&#8217;s find (Ctrl+F) to look for one.</p></header>' +
+        '<p class="azjump">' + letters.map(function (L) { return '<a href="#index" data-l="' + L + '">' + L + '</a>'; }).join(' ') + '</p>' +
+        letters.map(function (L) {
+          return '<h2 class="azl" id="az-' + L + '">' + L + '</h2><ul class="azlist">' + by[L].map(function (w) {
+            return '<li><a href="#' + (w.isColl ? 'col/' : 'read/') + w.slug + '">' + esc(w.title) + '</a>' + (w.isColl ? ' <span class="azs">series</span>' : '') +
+              (w.author && fold(w.title).indexOf(fold(w.author)) < 0 ? ' <span class="aza">' + esc(w.author) + '</span>' : '') + '</li>';
+          }).join('') + '</ul>';
+        }).join('');
+    }
+    $('z-body').innerHTML = indexHtml;
+    window.scrollTo(0, 0);
+  }
+  // the search's suggestions: titles that start with what's typed, then titles that contain it; series first
+  var sugg = [], suggAt = -1;
+  function suggest() {
+    var q = fold($('c-q').value).trim();
+    if (q.length < 2) return hideSugg();
+    var starts = [], has = [];
+    colls.concat(works).forEach(function (w) {
+      var k = sortKey(w.title), f = fold(w.title);
+      if (k.indexOf(q) === 0 || f.indexOf(q) === 0) starts.push(w); else if (f.indexOf(q) >= 0) has.push(w);
+    });
+    var byLen = function (a, b) { return (b.isColl ? 1 : 0) - (a.isColl ? 1 : 0) || a.title.length - b.title.length; };
+    sugg = starts.sort(byLen).concat(has.sort(byLen)).slice(0, 8);
+    suggAt = -1;
+    if (!sugg.length) return hideSugg();
+    $('c-sugg').innerHTML = sugg.map(function (w, i) {
+      return '<li role="option" id="sg-' + i + '" data-i="' + i + '">' + esc(w.title) + (w.isColl ? ' <span class="azs">series</span>' : w.author && fold(w.title).indexOf(fold(w.author)) < 0 ? ' <span class="aza">' + esc(w.author) + '</span>' : '') + '</li>';
+    }).join('');
+    $('c-sugg').hidden = false; $('c-q').setAttribute('aria-expanded', 'true');
+  }
+  function hideSugg() { sugg = []; suggAt = -1; $('c-sugg').hidden = true; $('c-q').setAttribute('aria-expanded', 'false'); }
+  function goSugg(i) { var w = sugg[i]; hideSugg(); if (w) location.hash = (w.isColl ? 'col/' : 'read/') + w.slug; }
+  function markSugg() {
+    [].forEach.call($('c-sugg').children, function (li, i) { li.classList.toggle('on', i === suggAt); });
+    if (suggAt >= 0) $('c-q').setAttribute('aria-activedescendant', 'sg-' + suggAt); else $('c-q').removeAttribute('aria-activedescendant');
+  }
+
   // ── routes and controls ───────────────────────────────────────────────────
   function route() {
     var h = decodeURIComponent(location.hash.slice(1));
     var m = /^read\/([^/]+)(?:\/(\d+))?$/.exec(h);
     if (m) { showBook(m[1], m[2] ? +m[2] : null); return; }
     var k = /^col\/([^/]+)$/.exec(h);
-    if (k) { showColl(k[1]); return; }
-    $('reader').hidden = true; $('coll').hidden = true; $('cat').hidden = false;
+    if (k) { $('index').hidden = true; showColl(k[1]); return; }
+    if (h === 'index') { showIndex(); return; }
+    $('reader').hidden = true; $('coll').hidden = true; $('index').hidden = true; $('cat').hidden = false;
     document.title = 'Scriptorium | Soφia';
     readHash();
     renderCat();
@@ -598,6 +652,19 @@
     $('c-q').addEventListener('input', function () {
       clearTimeout(timer);
       timer = setTimeout(function () { state.q = $('c-q').value; state.shown = PAGE; writeHash(); renderCat(); }, 150);
+      suggest();
+    });
+    $('c-q').addEventListener('keydown', function (e) {
+      if ($('c-sugg').hidden) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); suggAt = e.key === 'ArrowDown' ? (suggAt + 1 < sugg.length ? suggAt + 1 : -1) : (suggAt < 0 ? sugg.length - 1 : suggAt - 1); markSugg(); }
+      else if (e.key === 'Enter' && suggAt >= 0) { e.preventDefault(); goSugg(suggAt); }
+      else if (e.key === 'Escape') hideSugg();
+    });
+    $('c-sugg').addEventListener('mousedown', function (e) { var li = e.target.closest('li'); if (li) { e.preventDefault(); goSugg(+li.dataset.i); } });
+    $('c-q').addEventListener('blur', function () { setTimeout(hideSugg, 100); });
+    $('index').addEventListener('click', function (e) {
+      var a = e.target.closest('.azjump a'); if (!a) return;
+      e.preventDefault(); var h = document.getElementById('az-' + a.dataset.l); if (h) h.scrollIntoView();
     });
     $('c-search').addEventListener('submit', function (e) { e.preventDefault(); });
     $('c-sort').addEventListener('change', function () { state.s = this.value; writeHash(); renderCat(); });

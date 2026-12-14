@@ -229,3 +229,18 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .coll .kgo { justify-content: flex-start; }
 .coll { max-width: 52rem; }
 .blurb .series .ssep { display: inline-block; width: 1.4rem; }
+
+/* the search's suggestions; the A-Z index */
+.csearch .qwrap { position: relative; flex: 1 1 18rem; display: flex; }
+.csearch .qwrap input { flex: 1; width: 100%; }
+.sugg { position: absolute; top: 100%; left: 0; right: 0; z-index: 30; margin: 2px 0 0; padding: .2rem 0; list-style: none; background: var(--field); border: 1px solid var(--rule); box-shadow: 0 6px 18px var(--shadow-up); }
+.sugg li { padding: .35rem .7rem; cursor: pointer; text-align: left; }
+.sugg li.on, .sugg li:hover { background: var(--paper); color: var(--red); }
+.azs, .aza { font-size: .85em; color: var(--faint); }
+.azs { font-style: italic; }
+.azlink { align-self: center; white-space: nowrap; }
+.azindex { max-width: 52rem; }
+.azjump { position: sticky; top: 0; z-index: 5; background: var(--paper); padding: .5rem 0; border-bottom: 1px solid var(--rule); word-spacing: .35rem; }
+.azl { margin: 1.4rem 0 .4rem; font-size: 1.4rem; scroll-margin-top: 3rem; }
+.azlist { list-style: none; margin: 0; padding: 0; columns: 2 20rem; column-gap: 2rem; }
+.azlist li { margin: 0 0 .25rem; break-inside: avoid; }

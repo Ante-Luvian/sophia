@@ -13,11 +13,9 @@
              padding-bottom: .3rem; border-bottom: 1px solid var(--rule); text-align: center; }
 .glossa h2 span { display: block; font-weight: 400; font-size: .8rem; color: var(--faint); font-variant: normal; letter-spacing: 0; }
 .glossa h3 { font-size: .9rem; font-variant: small-caps; letter-spacing: .04em; margin: .2rem 0 .4rem; color: var(--soft); }
-.ggrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
 .gtext { font-size: 1.12rem; line-height: 1.6; }
 .gtext .gs { margin: 0 0 .7rem; cursor: pointer; border-radius: 3px; padding: .1rem .3rem; }
 .gtext .gs.mishnah { font-size: 1.18rem; }
-.gcol { position: sticky; top: .6rem; max-height: calc(100vh - 1.2rem); overflow-y: auto; font-size: .86rem; line-height: 1.45; padding-right: .3rem; }
 .gc { margin: 0 0 .55rem; cursor: pointer; border-radius: 3px; padding: .1rem .3rem; }
 .gc p { margin: 0 0 .3rem; }
 .gc p:last-child { margin-bottom: 0; }
@@ -34,11 +32,23 @@
 .gnav a { color: var(--red); text-decoration: none; }
 .wait { text-align: center; color: var(--faint); }
 @media (max-width: 60rem) {
-  .ggrid { grid-template-columns: 1fr; }
-  .ggrid .gtext { order: -1; }
-  .gcol { position: static; max-height: 22rem; }
-}
+    .ggrid .gtext { order: -1; }
+  }
 .glist { list-style: none; padding: 0; max-width: 40rem; margin: 1.5rem auto; }
 .glist li { margin: 0 0 1rem; text-align: justify; }
 .glist a { color: var(--red); font-size: 1.15rem; text-decoration: none; }
 .glist span { display: block; color: var(--muted); font-size: .92rem; }
+/* the printed page (glossa.js layout()): three blocks over one another, kept apart by floats */
+.vilna { position: relative; margin: 0 0 1.5rem; }
+.vilna > * { position: absolute; top: 0; left: 0; }
+.vilna .sp { height: 0; }
+.vilna .gtext .sp-l, .vilna .v-right .sp { float: left; }
+.vilna .gtext .sp-r, .vilna .v-left .sp { float: right; }
+.vilna .gcol { font-size: .84rem; line-height: 1.42; }
+.vilna .gcol h2, .vilna .gtext h2 { overflow: hidden; }
+.vilna.stack > * { position: static; width: auto !important; }
+.vilna.stack .sp { display: none; }
+.vilna.stack .gtext { margin-bottom: 1.2rem; }
+.grefs { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; font-size: .84rem; margin-top: 1rem; }
+.grefs h3 span, .gother h3 span { font-variant: normal; font-size: .8rem; color: var(--faint); letter-spacing: 0; }
+.grefs .gc p { display: inline; }

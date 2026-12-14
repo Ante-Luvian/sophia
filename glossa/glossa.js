@@ -83,7 +83,7 @@
       });
       function column(who, where) {
         var c = el('aside', 'gcol g-' + who.toLowerCase());
-        c.innerHTML = '<h2>' + esc(who) + ' <span>' + where + '</span></h2>';
+        c.innerHTML = '<div class="sp"></div><h2>' + esc(who) + ' <span>' + where + '</span></h2>';
         var g = by[who];
         if (!g) { c.appendChild(el('p', 'none', 'Not translated into English for this page.')); return c; }
         c.title = g.full;
@@ -94,18 +94,43 @@
         });
         return c;
       }
-      var grid = el('div', 'ggrid');
+      // the printed page: the text in a block at the top of the middle, Rashi and Tosafot beside it, and where the text
+      // ends each commentary widens to half the page beneath it; where a commentary ends first, the text widens into
+      // its place (layout() below)
+      var grid = el('div', 'vilna');
       var centre = el('section', 'gtext');
-      centre.innerHTML = '<h2>The Mishnah and the Gemara <span>the William Davidson English, with Rabbi Adin Even-Israel Steinsaltz&#8217;s elucidation</span></h2>';
+      centre.innerHTML = '<div class="sp sp-l"></div><div class="sp sp-r"></div><h2>The Mishnah and the Gemara <span>the William Davidson English, with Rabbi Adin Even-Israel Steinsaltz&#8217;s elucidation</span></h2>';
       rows.forEach(function (p) {
         var d = el('p', 'gs' + (/^\s*(<b>)?\s*MISHNA/i.test(p[1]) ? ' mishnah' : ''), '<sup class="gn">' + p[0] + '</sup>' + p[1]);
         d.dataset.v = p[0];
         centre.appendChild(d);
       });
       var rashi = column('Rashi', 'the inner margin'), tos = column('Tosafot', 'the outer margin');
-      if (side === 'a') { grid.appendChild(tos); grid.appendChild(centre); grid.appendChild(rashi); }
-      else { grid.appendChild(rashi); grid.appendChild(centre); grid.appendChild(tos); }
+      var left = side === 'a' ? tos : rashi, right = side === 'a' ? rashi : tos;
+      left.classList.add('v-left'); right.classList.add('v-right');
+      grid.appendChild(left); grid.appendChild(centre); grid.appendChild(right);
       $page.appendChild(grid);
+      PAGE = { box: grid, main: centre, left: left, right: right };
+
+      // the marginal references, as the printed page has them by the text
+      var refs = el('section', 'grefs');
+      [['/hexapla/talmud/', 'Mesorat HaShas', 'the same words elsewhere in the Talmud'], ['/hexapla/', 'Torah Or', 'the verses of Scripture the page cites']].forEach(function (pp) {
+        var list = [];
+        Object.keys(xr).map(Number).sort(function (x, y) { return x - y; }).forEach(function (v) {
+          xr[v].forEach(function (x) { if (x[2] === pp[0]) list.push([v, x]); });
+        });
+        var box = el('div', 'gother');
+        box.innerHTML = '<h3>' + pp[1] + ' <span>' + pp[2] + '</span></h3>';
+        if (!list.length) box.appendChild(el('p', 'none', 'None on this page.'));
+        list.forEach(function (it) {
+          var x = it[1];
+          var d = el('div', 'gc', '<sup class="gn">' + it[0] + '</sup><p><a href="' + (pp[0] === '/hexapla/talmud/' ? '#' : x[2] + '#') + encodeURIComponent(x[0].replace(/:\d+$/, '')) + '">' + esc(x[0]) + '</a></p>');
+          d.dataset.v = it[0];
+          box.appendChild(d);
+        });
+        refs.appendChild(box);
+      });
+      $page.appendChild(refs);
 
       // the other commentaries, below, as the printed page runs its lesser commentaries round the foot
       var rest = order.filter(function (w) { return MAIN_COMM.indexOf(w) < 0; });
@@ -129,9 +154,9 @@
 
       // the parallels: where the Mishnah, the Tosefta, the Jerusalem Talmud and Scripture say the same
       var par = el('section', 'gpar');
-      par.innerHTML = '<h2>Parallels <span>the passage in the Mishnah, the Tosefta, the Jerusalem Talmud, Scripture and the Zohar</span></h2>';
+      par.innerHTML = '<h2>Parallels <span>the passage in the Mishnah, the Tosefta, the Jerusalem Talmud and the Zohar</span></h2>';
       var any = false;
-      PAR.forEach(function (pp) {
+      PAR.filter(function (pp) { return pp[0] !== '/hexapla/'; }).forEach(function (pp) {
         var list = [];
         Object.keys(xr).map(Number).sort(function (x, y) { return x - y; }).forEach(function (v) {
           xr[v].forEach(function (x) { if (x[2] === pp[0]) list.push([v, x]); });
@@ -157,32 +182,68 @@
       if (prev) { var pa = el('a', null, '← ' + esc(prev[0][0]) + ' ' + label(prev[0], prev[1])); pa.href = '#' + encodeURIComponent(prev[0][0] + ' ' + label(prev[0], prev[1])); nav.appendChild(pa); }
       if (next) { var na = el('a', null, esc(next[0][0]) + ' ' + label(next[0], next[1]) + ' →'); na.href = '#' + encodeURIComponent(next[0][0] + ' ' + label(next[0], next[1])); nav.appendChild(na); }
       $page.appendChild(nav);
+      layout();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
       window.scrollTo(0, 0);
     }).catch(function () { $page.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
   }
 
+  /* the printed page's shape, in three absolutely placed blocks, each kept clear of the others by floats:
+     - the text across the page, a float each side as wide as a margin and as tall as that margin's commentary runs
+       beside it, so the text sits in the middle and widens where a commentary has ended;
+     - each commentary across its half of the page, a float on its inner side as tall as the text, so it runs narrow
+       beside the text and at half the page beneath it.
+     The heights depend on each other, so they are worked out a few times over until they hold. */
+  var PAGE = null, BIG = 100000;
+  function bottom(box) {
+    var last = box.lastElementChild;
+    return last && !last.classList.contains('sp') ? last.offsetTop + last.offsetHeight : 0;
+  }
+  function layout() {
+    if (!PAGE) return;
+    var P = PAGE, W = P.box.clientWidth;
+    var narrow = W < 720;
+    P.box.classList.toggle('stack', narrow);
+    if (narrow) { P.box.style.height = ''; return; }
+    var g = 22, S = Math.round(W * 0.26), half = (W - g) / 2;
+    var ml = P.main.querySelector('.sp-l'), mr = P.main.querySelector('.sp-r');
+    var ls = P.left.querySelector('.sp'), rs = P.right.querySelector('.sp');
+    P.main.style.width = W + 'px';
+    P.left.style.width = P.right.style.width = half + 'px';
+    P.right.style.left = (W - half) + 'px';
+    ml.style.width = mr.style.width = (S + g) + 'px';
+    ls.style.width = rs.style.width = (half - S) + 'px';
+    var hl = BIG, hr = BIG, Hm = 0, el_ = 0, er = 0;
+    for (var k = 0; k < 6; k++) {
+      ml.style.height = (hl === BIG ? BIG : hl + g) + 'px';
+      mr.style.height = (hr === BIG ? BIG : hr + g) + 'px';
+      Hm = bottom(P.main);
+      ls.style.height = rs.style.height = (Hm + g) + 'px';
+      el_ = bottom(P.left); er = bottom(P.right);
+      var nl = el_ < Hm ? el_ : BIG, nr = er < Hm ? er : BIG;
+      if (nl === hl && nr === hr) break;
+      hl = nl; hr = nr;
+    }
+    // (the floats no taller than they need be, so the blocks' own heights are right)
+    if (hl === BIG) ml.style.height = Hm + 'px';
+    if (hr === BIG) mr.style.height = Hm + 'px';
+    P.box.style.height = Math.max(Hm, el_, er) + 'px';
+  }
+  var rt = null;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(layout, 120); });
+
   // a passage and its comments, lit together
-  function light(v, from) {
+  function light(v) {
     $page.querySelectorAll('.on').forEach(function (x) { x.classList.remove('on'); });
     if (v == null) return;
-    var hits = $page.querySelectorAll('[data-v="' + v + '"]');
-    hits.forEach(function (x) { x.classList.add('on'); });
-    // (each margin scrolled to its first comment on the passage)
-    $page.querySelectorAll('.gcol').forEach(function (c) {
-      var f = c.querySelector('.gc.on');
-      if (f && c !== from) c.scrollTop = f.offsetTop - c.offsetTop - 8;
-    });
+    $page.querySelectorAll('[data-v="' + v + '"]').forEach(function (x) { x.classList.add('on'); });
   }
   $page.addEventListener('click', function (e) {
     if (e.target.closest('a')) return;
     var x = e.target.closest('[data-v]');
     if (!x) return;
     var was = x.classList.contains('on');
-    light(was ? null : x.dataset.v, x.closest('.gcol'));
-    if (!was && !x.classList.contains('gs')) {
-      var s = $page.querySelector('.gs[data-v="' + x.dataset.v + '"]');
-      if (s && s.getBoundingClientRect().top < 0 || s && s.getBoundingClientRect().bottom > innerHeight) s.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    }
+    light(was ? null : x.dataset.v);
   });
   $t.addEventListener('change', function () { go(BOOKS[+$t.value], 0); });
   $a.addEventListener('change', function () { go(cur.b, +$a.value); });

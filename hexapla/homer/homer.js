@@ -202,6 +202,17 @@
     return null;
   }
   function parseRef(s) {
+    if (SKT) {                     // "BG 2.47", "ChU 6.8.7", "Katha 1.2": a part's label, then the verse
+      var sm = String(s).trim().match(/^(.*?)\s*(\d+(?:\.\d+)*)?\s*$/), sw = sm && findWork(sm[1]);
+      if (!sw) return null;
+      if (!sm[2]) return { w: sw, b: 1, l: null };
+      var nums = sm[2].split('.'), labs = sw.labels || null;
+      var whole = labs ? labs.indexOf(sm[2]) : -1, head = labs ? labs.indexOf(nums.slice(0, -1).join('.')) : -1;
+      if (!labs) return { w: sw, b: +nums[0], l: nums[1] || null };
+      if (head >= 0 && nums.length > 1) return { w: sw, b: head + 1, l: nums[nums.length - 1] };
+      if (whole >= 0) return { w: sw, b: whole + 1, l: null };
+      return null;
+    }
     if (PALI) {
       var pm = String(s).trim().match(/^([A-Za-z]+)\.?\s*([\d.\-]+)?(?:\s*:\s*(\S+))?\s*$/);
       var pw = pm ? findWork(pm[1]) : findWork(s);
@@ -252,7 +263,7 @@
   function secOf(l) { var m = /^(\d+[a-e]\d*|\d+\.\d+)(?:\.\d+)?$/.exec(String(l)); return m ? m[1] : String(l); }
   function refText(w, b, l) {
     if (PROSE) return w.name + ' ' + (l ? secOf(l) : w.parts[b - 1][1]);
-    if (PALI) return w.short + ' ' + bl(w, b) + (l ? SEP + l : '');
+    if (PALI || SKT) return w.short + ' ' + bl(w, b) + (l ? SEP + l : '');
     if (w.books === 1) return w.name + (l ? ' ' + l : '');
     return w.name + ' ' + bl(w, b) + (l ? SEP + l : '');
   }
@@ -262,7 +273,7 @@
   function partCount(w) { return PROSE ? w.parts.length : w.books; }
   function partLabel(w, i) {
     if (PALI) return w.short + ' ' + bl(w, i) + (w.titles && w.titles[i - 1] ? ': ' + w.titles[i - 1] : '');
-    if (SKT) return (w.unit || 'Chapter') + ' ' + i + (w.titles && w.titles[i - 1] ? ': ' + w.titles[i - 1] : '');
+    if (SKT) return (w.unit || 'Chapter') + ' ' + bl(w, i) + (w.titles && w.titles[i - 1] ? ': ' + w.titles[i - 1] : '');
     if (ARABIC) return 'Surah ' + i + (w.names && w.names[i - 1][0] ? ': ' + w.names[i - 1][0] : '');
     if (!PROSE) return w.books === 1 ? w.name : LATIN ? (w.unit || 'Book') + ' ' + bl(w, i) : 'Book ' + i + ' (' + GREEK_NUM[i] + ')';
     var p = w.parts[i - 1], range = p[1] + '–' + p[2];
@@ -415,7 +426,7 @@
           + (w.titles && w.titles[b - 1] ? '<p class="steph">' + esc(w.titles[b - 1]) + '</p>' : '');
         document.body.classList.toggle('pverse', /^(dhp|thag|thig|snp|kp)$/.test(w.slug));
       } else if (SKT) {
-        head.innerHTML = '<p class="work">' + esc(w.name) + '</p><h1>' + esc(w.unit || 'Chapter') + ' <span>' + b + '</span></h1>'
+        head.innerHTML = '<p class="work">' + esc(w.name) + '</p><h1>' + esc(w.unit || 'Chapter') + ' <span>' + esc(bl(w, b)) + '</span></h1>'
           + (w.titles && w.titles[b - 1] ? '<p class="steph">' + (w.names && w.names[b - 1] ? '<i>' + esc(w.names[b - 1]) + '</i>, ' : '') + esc(w.titles[b - 1]) + '</p>' : '');
       } else if (ARABIC) {
         var sn = w.names && w.names[b - 1];

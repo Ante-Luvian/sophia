@@ -410,8 +410,8 @@
     node.appendChild(tools);
     var list = [];
     var net = hasNet(b, ch, v), lang = CFG.orig ? CFG.orig.name : QURAN ? 'Arabic' : b.t === 'ot' ? 'Hebrew' : 'Greek';
-    if (b.il || net) list.push([b.il ? lang + (net ? ' & notes' : '') : 'NET notes', function () { return langPane(b, ch, v, net); }, 'words']);
-    if (CFG.notes && hasNotes(b, ch, v)) list.push([cfgOf('notes', b) || 'Notes', function () { return notesPane(b, ch, v); }, 'notes']);
+    if (!net && CFG.notes && hasNotes(b, ch, v)) net = 'own';     // (a collection's own notes, where the Bible has the NET's)
+    if (b.il || net) list.push([b.il ? lang + (net ? ' & notes' : '') : net === 'own' ? 'Notes' : 'NET notes', function () { return langPane(b, ch, v, net); }, 'words']);
     if (CFG.xref !== false) list.push(['Cross-references', function () { return xrefPane(b, ch, v); }]);
     if (COL === 'bible') list.push(['Quoted', function () { return quotesPane(ref); }]);
     var first = null, want = opt.tab;
@@ -469,7 +469,7 @@
           + (c[2] ? '<button type="button" class="sn" data-s="' + c[2] + '" dir="ltr">' + c[2] + '</button>' : '<span class="sn"></span>')
           + '</span>';
       });
-      if (QURAN) return h + '</div>';
+      if (QURAN) return h + '</div><p class="src">Word by word from the Quranic Arabic Corpus and Wiktionary. Tap a dictionary form for its entry and every verse that uses the word.</p>';
       return h + '</div><p class="src">Word by word from the MACULA ' + (b.t === 'ot' ? 'Hebrew' : 'Greek') + ' linguistic datasets. Tap a number for Strong’s dictionary and every verse that uses the word.</p>';
     });
   }
@@ -544,8 +544,18 @@
     return get('notes/' + b.slug + '/' + ch + '.json').then(function (d) {
       var ns = d[v] || [];
       if (!ns.length) return '<p class="none">No notes on this passage.</p>';
-      return '<ol class="netn xnotes">' + ns.map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ol>'
-        + '<p class="src">' + (cfgOf('notesSrc', b) || '') + '</p>';
+      var kind = cfgOf('noteKind', b) || 'Translator’s note';
+      /* a translation's verse with its note numbers, then the notes, as the NET's are shown:
+         [label, [the verse in pieces], [note numbers], {number: note}]; or plain HTML notes */
+      var h = ns.map(function (n) {
+        if (typeof n === 'string') return '<ol class="netn"><li>' + n + '</li></ol>';
+        var vt = n[1].map(function (s, i) { return esc(s) + (i < n[2].length ? '<sup class="nm">' + n[2][i] + '</sup>' : ''); }).join('');
+        return '<p class="netv"><span class="nk">' + esc(n[0]) + '</span> ' + vt + '</p><ol class="netn">'
+          + n[2].concat(Object.keys(n[3]).filter(function (k) { return n[2].indexOf(k) < 0; })).filter(function (k) { return n[3][k]; }).map(function (k) {
+            return '<li><span class="nn">' + esc(k) + '</span><span class="nk">' + kind + '</span> ' + esc(n[3][k]) + '</li>';
+          }).join('') + '</ol>';
+      }).join('');
+      return h + '<p class="src">' + (cfgOf('notesSrc', b) || '') + '</p>';
     });
   }
   function md(s) {
@@ -559,8 +569,9 @@
   /* the study panel's first tab: the Hebrew or Greek word by word, then the NET's notes on the verse */
   function langPane(b, ch, v, net) {
     var fail = function () { return '<p class="wait">Could not be loaded.</p>'; };
-    return Promise.all([b.il ? wordsPane(b, ch, v).catch(fail) : '', net ? netPane(b, ch, v).catch(fail) : '']).then(function (r) {
-      return r[0] + (r[1] ? (b.il ? '<h3 class="psec">NET notes</h3>' : '') + r[1] : '');
+    var own = net === 'own';
+    return Promise.all([b.il ? wordsPane(b, ch, v).catch(fail) : '', net ? (own ? notesPane : netPane)(b, ch, v).catch(fail) : '']).then(function (r) {
+      return r[0] + (r[1] ? (b.il ? '<h3 class="psec">' + (own ? esc(cfgOf('notes', b) || 'Notes') : 'NET notes') + '</h3>' : '') + r[1] : '');
     });
   }
   var commPick = null;      // the commentator last chosen: shown first on the next verse too, where he comments

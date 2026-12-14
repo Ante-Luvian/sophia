@@ -235,3 +235,11 @@ body.sheet-drag { cursor: ew-resize; user-select: none; }
 .chead .basmala { margin: 0 0 1.4rem; text-align: center; font-family: "Amiri Quran", "Amiri", serif; font-size: 1.7rem; }
 
 .xnotes .nsrc { color: var(--muted, #8a7f6a); font-size: .85em; font-style: italic; }
+
+/* the Mishnah, the Talmuds and the Tosefta, laid out as the Bible (make_sefaria_layout.py) */
+.hexapla .sn.he, .sheet .sn.he { font-family: "SBL Hebrew", "Ezra SIL", "Taamey Frank CLM", "Times New Roman", serif; font-size: 1.05rem; letter-spacing: 0; }
+.sheet h2[lang=he], .sheet .jas [dir=rtl], .hecomm { font-family: "SBL Hebrew", "Ezra SIL", "Taamey Frank CLM", "Times New Roman", serif; }
+.sheet .pv[lang=he] { display: block; text-align: right; font-size: 1.15rem; line-height: 1.7; }
+.sheet .jas { font-size: .92em; line-height: 1.55; }
+.hecomm { font-size: 1.12em; line-height: 1.75; text-align: right; }
+.vt sup.fm { font-size: .7em; color: var(--muted); }

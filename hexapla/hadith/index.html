@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hadith | Hexapla | Soφia</title>
+<meta name="description" content="The hadith collections, Bukhari, Muslim and the rest, in English beside the Arabic, with their grades.">
+<link rel="canonical" href="https://sophia.antepub.org/hexapla/hadith/">
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="Hadith | Hexapla | Soφia">
+<meta property="og:description" content="The hadith collections, Bukhari, Muslim and the rest, in English beside the Arabic, with their grades.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://sophia.antepub.org/og.png">
+<meta property="og:url" content="https://sophia.antepub.org/hexapla/hadith/">
+<link rel="preload" href="/fonts/eb-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/eb-garamond-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/sophia.css?v=8e052dde">
+<link rel="stylesheet" href="/hexapla/hexapla.css?v=6b9c14e4">
+<meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top"><a class="home" href="/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav aria-label="Tools"><a href="/hexapla/" aria-current="page">Hexapla</a><a href="/scriptorium/">Scriptorium</a></nav><button type="button" class="theme">Dark</button></header>
+<main class="hexapla" id="hexapla" data-col="hadith">
+<div class="sbar">
+<select id="s-col" aria-label="Collection" autocomplete="off" onchange="location.href=this.value"><option value="/hexapla/">Bible</option><option value="/hexapla/quran/">Quran</option><option value="/hexapla/mishnah/">Mishnah</option><option value="/hexapla/tosefta/">Tosefta</option><option value="/hexapla/zohar/">Zohar</option><option value="/hexapla/hadith/" selected>Hadith</option><option value="/hexapla/pali/">Pali Canon</option><option value="/hexapla/sanskrit/">Sanskrit</option><option value="/hexapla/homer/">Homer</option><option value="/hexapla/hesiod/">Hesiod</option><option value="/hexapla/aeschylus/">Aeschylus</option><option value="/hexapla/sophocles/">Sophocles</option><option value="/hexapla/euripides/">Euripides</option><option value="/hexapla/plato/">Plato</option><option value="/hexapla/aristotle/">Aristotle</option><option value="/hexapla/virgil/">Virgil</option><option value="/hexapla/ovid/">Ovid</option></select>
+<select id="s-book" aria-label="Book"></select>
+<select id="s-ch" aria-label="Chapter"></select>
+<form id="s-go"><input type="text" id="s-ref" placeholder="Bukhari 1:6" aria-label="Go to a reference" autocomplete="off"><button type="submit">Go</button></form>
+<details class="opts" id="opts"><summary>Reading options</summary>
+<div class="opanel">
+<fieldset><legend>The text</legend>
+<label><input type="checkbox" data-o="side"> The Arabic beside the English</label>
+<label><input type="checkbox" data-o="tagged"> Each hadith&#8217;s grades are in its notes</label>
+<label><input type="checkbox" data-o="accents"> Hebrew accents (cantillation marks)</label>
+</fieldset>
+<fieldset><legend>Study panel</legend>
+<label><input type="checkbox" data-o="all"> Open the study panel under every verse</label>
+<span class="osize"><span class="olg">Opens on</span></span>
+<label><input type="radio" name="o-tab" data-tab value="words"> Arabic word by word, with the notes</label>
+<label><input type="radio" name="o-tab" data-tab value="Cross-references"> Cross-references</label>
+</fieldset>
+<fieldset><legend>Layout</legend>
+<label><input type="radio" name="o-lay" data-lay value="cols"> Texts in columns</label>
+<label><input type="radio" name="o-lay" data-lay value="stack"> Texts one under another</label>
+<span class="osize"><span class="olg">Size of the Scripture text</span>
+<label class="ovn"><input type="range" data-txt min="0.8" max="2.5" step="0.05" aria-label="Size of the Scripture text"> <output>1×</output></label></span>
+<span class="osize"><span class="olg">Size of the word by word and notes</span>
+<label class="ovn"><input type="range" data-notes min="0.7" max="2" step="0.05" aria-label="Size of the word by word and notes"> <output>1×</output></label></span>
+<span class="osize"><span class="olg">Verse numbers</span>
+<label class="ovn"><input type="range" data-vn min="1" max="3" step="0.25" aria-label="Verse number size"> <output>1×</output></label></span>
+</fieldset>
+<button type="button" class="oreset">Restore the defaults</button>
+</div></details>
+</div>
+<div id="chapter"><p class="wait">Loading&#8230;</p></div>
+</main>
+<aside class="sheet" id="sheet" hidden aria-label="Sidebar: the dictionary and the commentaries"><div class="shead"><button type="button" class="back" hidden>&#8592; Back</button><button type="button" class="x" aria-label="Close">&#215;</button></div><div class="sbody"></div></aside>
+<footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
+<script src="/sophia.js?v=260c7ac7" defer></script>
+<script src="/hexapla/hexapla.js?v=85533b3b" defer></script>
+</body>
+</html>

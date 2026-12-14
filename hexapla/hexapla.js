@@ -7,7 +7,7 @@
      its own data under /hexapla/<col>/data/ in the same files */
   var MAIN = document.getElementById('hexapla');
   var COL = (MAIN && MAIN.dataset.col) || 'bible', QURAN = COL === 'quran';
-  var D = COL === 'bible' ? '/hexapla/data/' : '/hexapla/' + COL + '/data/';
+  var D = (MAIN && MAIN.dataset.data) || (COL === 'bible' ? '/hexapla/data/' : '/hexapla/' + COL + '/data/');   // (data-data: a collection kept in its own repository)
   var OKEY = COL === 'bible' ? 'hexapla-opts' : 'hexapla-opts-' + COL;
   var ENGLISH = QURAN ? 'Pickthall' : 'King James';
   /* a collection laid out by make_sefaria_layout.py or make_hadith_layout.py says how it is named in config.json:
@@ -22,7 +22,7 @@
   var cache = {};
   function get(path) {
     if (!cache[path]) {
-      cache[path] = fetch(D + path).then(function (r) {
+      cache[path] = fetch(path.charAt(0) === '/' ? path : D + path).then(function (r) {
         if (!r.ok) throw new Error(r.status);
         return r.json();
       });
@@ -270,7 +270,7 @@
     });
     box.querySelectorAll('[data-tab]').forEach(function (i) {
       i.checked = opt.tab === i.value;
-      if (i.value === 'words') i.closest('label').lastChild.textContent = QURAN ? ' Arabic word by word' : ' ' + (b && b.t === 'nt' ? 'Greek' : 'Hebrew') + ' word by word, with the NET notes';
+      if (i.value === 'words') i.closest('label').lastChild.textContent = QURAN ? ' Arabic word by word' : CFG.orig ? ' ' + CFG.orig.name + ' word by word, with the notes' : ' ' + (b && b.t === 'nt' ? 'Greek' : 'Hebrew') + ' word by word, with the NET notes';
     });
     box.querySelectorAll('[data-lay]').forEach(function (i) { i.checked = opt.lay === i.value; i.disabled = !opt.side; });
     ['txt', 'vn', 'notes'].forEach(function (k) {
@@ -284,7 +284,7 @@
     syncOpts();
     var il = b.il ? get('il/' + b.slug + '/' + ch + '.json').catch(function () { return null; }) : Promise.resolve(null);
     var use = opt.side ? shown(b) : [];
-    var par = use.length ? get('par/' + b.slug + '/' + ch + '.json').catch(function () { return {}; }) : Promise.resolve(null);
+    var par = use.length ? parOf(b, ch).catch(function () { return {}; }) : Promise.resolve(null);
     document.body.classList.toggle('side', !!use.length);
     return Promise.all([text(b), il, par]).then(function (res) {
       var t = res[0][ch] || [], l = res[1], pr = res[2];
@@ -357,6 +357,45 @@
       if (v) { var n = document.querySelector('.verse[data-v="' + v + '"]'); if (n) { openVerse(n, true); n.scrollIntoView({ block: 'nearest' }); } }
     });
   }
+  /* the side-by-side columns of a chapter; a collection whose original is its word by word (config ilPar) draws its
+     column from the word by word: {o: {verse: [[word, "J<n>", 0] ...]}} */
+  function parOf(b, ch) {
+    if (!CFG.ilPar) return get('par/' + b.slug + '/' + ch + '.json');
+    return get('il/' + b.slug + '/' + ch + '.json').then(function (l) {
+      var o = {};
+      for (var v in l.w) o[v] = l.w[v].map(function (c) { return [c[0], c[1] || '', 0]; });
+      return { o: o };
+    });
+  }
+  /* Hebrew and Aramaic in Latin letters, from the vowel points (a reader's guide, not the scholars' full system) */
+  var HE = { 'א': 'ʾ', 'ב': 'v', 'ג': 'g', 'ד': 'd', 'ה': 'h', 'ו': 'v', 'ז': 'z', 'ח': 'ḥ', 'ט': 'ṭ', 'י': 'y', 'כ': 'kh', 'ך': 'kh',
+    'ל': 'l', 'מ': 'm', 'ם': 'm', 'נ': 'n', 'ן': 'n', 'ס': 's', 'ע': 'ʿ', 'פ': 'f', 'ף': 'f', 'צ': 'ts', 'ץ': 'ts', 'ק': 'q', 'ר': 'r', 'ש': 'sh', 'ת': 't' };
+  var HARD = { 'ב': 'b', 'כ': 'k', 'ך': 'k', 'פ': 'p', 'ף': 'p' };
+  var HV = { 'ַ': 'a', 'ָ': 'a', 'ֲ': 'a', 'ֶ': 'e', 'ֵ': 'e', 'ֱ': 'e', 'ִ': 'i', 'ֹ': 'o', 'ֺ': 'o', 'ֳ': 'o', 'ֻ': 'u', 'ׇ': 'o' };
+  function heTranslit(s) {
+    s = s.replace(/[֑-֯׀׃־״׳"'.,;:!?()\[\]]/g, '');
+    var out = '', i = 0, first = true;
+    while (i < s.length) {
+      var ch = s[i], marks = '';
+      i++;
+      while (i < s.length && /[ְ-ׇ]/.test(s[i])) marks += s[i++];
+      if (!HE[ch]) { out += ch; continue; }
+      var dg = marks.indexOf('ּ') >= 0, v = '';
+      for (var k = 0; k < marks.length; k++) if (HV[marks[k]]) v = HV[marks[k]];
+      if (ch === 'ו' && marks.indexOf('ֹ') >= 0 && !/[ִֵֶַָֻ]/.test(marks)) { out += 'o'; first = false; continue; }
+      if (ch === 'ו' && dg && !v) { out += 'u'; first = false; continue; }
+      if (!v && marks.indexOf('ְ') < 0 && !first) {         // (letters that only lengthen the vowel before)
+        if (ch === 'י' || ch === 'א') continue;
+        if (ch === 'ה' && !dg && i >= s.length) continue;
+      }
+      var c = dg && HARD[ch] ? HARD[ch] : HE[ch];
+      if (ch === 'ש' && marks.indexOf('ׂ') >= 0) c = 's';
+      if (ch === 'א' || ch === 'ע') c = first ? '' : c;
+      out += c + v + (marks.indexOf('ְ') >= 0 && first ? 'e' : '');
+      first = false;
+    }
+    return out;
+  }
   /* a side-by-side verse: a string, or (Hebrew/Greek, Septuagint) [word, Strong's number, 1 if the next piece joins on];
      with Strong's ticked, each numbered word opens the dictionary */
   function parText(s, hebrew) {
@@ -418,6 +457,11 @@
     if (b.il || net) list.push([b.il ? lang + (net ? ' & notes' : '') : net === 'own' ? 'Notes' : 'NET notes', function () { return langPane(b, ch, v, net); }, 'words']);
     if (CFG.xref !== false) list.push(['Cross-references', function () { return xrefPane(b, ch, v); }]);
     if (COL === 'bible') list.push(['Quoted', function () { return quotesPane(ref); }]);
+    if (!list.length && !hasComm(b, ch, v)) {      // (nothing to study on this passage: a hadith with no notes)
+      tools.remove(); node.classList.remove('open');
+      if (sb) { sb.setAttribute('aria-expanded', 'false'); sb.textContent = 'Study'; sb.hidden = true; }
+      return;
+    }
     var first = null, want = opt.tab;
     list.forEach(function (t, i) {
       var key = t[2] || t[0];
@@ -464,6 +508,14 @@
           + '<span class="tr" dir="ltr">' + esc(c[1] || arTranslit(c[0])) + '</span>'
           + '<span class="gl" dir="ltr">' + esc(c[3]) + '</span>'
           + '<button type="button" class="sn ar" data-s="' + c[2] + '" lang="ar">' + esc(c[4] || c[2]) + '</button>'
+          + '</span>';
+      });
+      else if (CFG.orig) cells.forEach(function (c) {   // [word, "J<n>"]; l.d {"J<n>": [Jastrow's headword, its meaning]}
+        var e = c[1] && l.d ? l.d[c[1]] : null;
+        h += '<span class="w"><span class="o" lang="' + CFG.orig.lang + '">' + esc(heb(c[0])) + '</span>'
+          + '<span class="tr" dir="ltr">' + esc(heTranslit(c[0])) + '</span>'
+          + '<span class="gl" dir="ltr">' + esc(e ? e[1] : '') + '</span>'
+          + (e ? '<button type="button" class="sn he" data-s="' + c[1] + '" lang="he">' + esc(e[0]) + '</button>' : '<span class="sn"></span>')
           + '</span>';
       });
       else cells.forEach(function (c) {
@@ -722,7 +774,8 @@
   }
   function strongs(n, push) {
     var body = openSheet(n, push);
-    Promise.all([get('strongs/' + bucket(n) + '.json'), get('conc/' + bucket(n) + '.json').catch(function () { return {}; })]).then(function (r) {
+    var dict = n[0] === 'J' && CFG.dict ? CFG.dict + bucket(n) + '.json' : 'strongs/' + bucket(n) + '.json';
+    Promise.all([get(dict), get('conc/' + bucket(n) + '.json').catch(function () { return {}; })]).then(function (r) {
       var e = r[0][n], refs = r[1][n] || [];
       var kind = n[0], col = kind === 'L' ? 'l' : kind === 'S' ? 's' : kind === 'Q' || kind === 'J' ? 'o' : null;
       if (kind === 'Q' && e && e.ri != null && !e.lane) {      // (Lane's entry for its root, fifty roots to a file)
@@ -745,7 +798,8 @@
         if (e[5]) h += '<p class="deriv">' + link(e[5]) + '</p>';
         if (e[3]) h += '<p class="kjv"><span>In the KJV</span> ' + link(e[3]) + '</p>';
       }
-      h += '<h3>' + (count ? count + (count === 1 ? ' verse' : ' verses') + (col ? ' in the ' + (kind === 'J' ? (CFG.title || 'text') : col === 'o' ? 'Quran' : col === 'l' ? 'Vulgate' : 'Peshitta') : '') : 'No verses in the interlinear') + '</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>';
+      var unit = CFG.unit || 'verse';
+      h += '<h3>' + (count ? (count >= 1000 && kind === 'J' ? 'More than 1,000 ' + unit + 's' : count + (count === 1 ? ' ' + unit : ' ' + unit + 's')) + (col ? ' in the ' + (kind === 'J' ? (CFG.title || 'text') : col === 'o' ? 'Quran' : col === 'l' ? 'Vulgate' : 'Peshitta') : '') : 'No verses in the interlinear') + '</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>';
       h += '<p class="src">' + (kind === 'J'
         ? 'Marcus Jastrow, <i>A Dictionary of the Targumim, the Talmud Babli and Yerushalmi, and the Midrashic Literature</i> (1903), as Sefaria has it; each word’s entry from Sefaria’s table of the forms its words take, or its letters without their prefixes and endings: a guess where a spelling could be more than one word.'
         : kind === 'Q'
@@ -765,7 +819,7 @@
             var li = el('li', null, refLink(r) + ' <span class="pv"></span>');
             ol.appendChild(li);
             if (col) {      // the verse in the Vulgate or Peshitta, the word marked
-              get('par/' + b.slug + '/' + c + '.json').then(function (d) {
+              parOf(b, c).then(function (d) {
                 var toks = (d[col] || {})[v];
                 if (!toks) return;
                 var pv = li.querySelector('.pv');

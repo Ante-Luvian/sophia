@@ -217,3 +217,15 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .cnote { margin: -.3rem 0 .8rem; font-size: .9rem; color: var(--faint); font-style: italic; } .cnote a { font-style: normal; margin-left: .3rem; }
 .scriptorium .csearch { justify-content: flex-start; margin-left: 0; }
 .blurb .ckind { margin: .15rem 0 0; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
+
+/* series, as AO3's: "Book 1 of The Bible" on a book; the series page's box of figures */
+.blurb .series { margin: .5rem 0 .1rem; font-size: .92rem; }
+.blurb .series a { text-decoration: underline; text-decoration-color: var(--faint); }
+.coll .shead { text-align: left; }
+.sbox { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1.4rem; margin: .4rem 0 1rem; padding: .8rem 1rem; border: 1px solid var(--rule); background: var(--field); font-size: .95rem; }
+.sbox dt { color: var(--faint); margin: 0; }
+.sbox dd { margin: 0; }
+.coll .kdesc { margin: 1rem 0; max-width: none; text-align: left; }
+.coll .kgo { justify-content: flex-start; }
+.coll { max-width: 52rem; }
+.blurb .series .ssep { display: inline-block; width: 1.4rem; }

@@ -67,13 +67,15 @@
 .gfold[open] > summary { margin-bottom: 1rem; }
 /* the Bible: the Glossa's short glosses under the words they explain */
 .gbible .gtext { line-height: 1.5; }
-.gbible .gverses { text-align: left; }   /* (justified, the glossed words would spread apart) */
+.gbible .gverses { text-align: justify; }
+.gbible .gv { display: block; margin: 0 0 .9rem; padding: .1rem .3rem; }
+.gbible .igl { display: block; margin: .35rem 0 0 .9rem; font-size: .8rem; line-height: 1.4; color: var(--muted); }
+.gbible .ige { display: block; margin: 0 0 .2rem; }
+.gbible .ige b { color: var(--red); font-weight: 600; font-style: italic; }
 .gbible .gverses { margin: 0; }
 .gbible .gv { border-radius: 3px; cursor: pointer; }
 .gbible .gv.kjv { color: var(--muted); }
-.gbible .il { display: inline-flex; flex-direction: column; vertical-align: top; text-align: left; }
 .gbible .iw { text-decoration: underline dotted color-mix(in srgb, var(--red) 55%, transparent); text-underline-offset: 3px; }
-.gbible .ig { font-size: .6em; line-height: 1.2; color: var(--red); max-width: 11em; margin: .1em .3em .35em 0; font-style: italic; }
 .gbible .gcol h2 + .gc, .gbible .gcol h2:first-of-type { margin-top: 0; }
 .gbible .gcol h2 { margin-top: 1.1rem; }
 .vilna .gv.on { background: color-mix(in srgb, var(--gold) 22%, transparent); }

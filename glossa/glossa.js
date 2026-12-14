@@ -64,12 +64,8 @@
       var rows = r[0][ch] || [], comm = r[1], xr = (r[2][ch] || {});
       $page.innerHTML = '';
       $page.className = 'gpage side-' + side;
-      var head = el('header', 'ghead', '<p class="work">The Babylonian Talmud <span>with its commentaries, in English</span></p>'
-        + '<h1>' + esc(b[0]) + ' <span>' + label(b, i) + '</span></h1>'
-        + '<p class="key">' + (side === 'a'
-          ? 'An <i>a</i>-side, the right-hand page of the printed book: Rashi in the inner margin, on the right; Tosafot in the outer, on the left.'
-          : 'A <i>b</i>-side, the left-hand page of the printed book: Rashi in the inner margin, on the left; Tosafot in the outer, on the right.')
-        + ' Tap a passage for its comments.</p>');
+      var head = el('header', 'ghead', '<p class="work">The Babylonian Talmud</p>'
+        + '<h1>' + esc(b[0]) + ' <span>' + label(b, i) + '</span></h1>');
       $page.appendChild(head);
 
       // the margins: each commentator's English comments, numbered by the passage they are on
@@ -81,9 +77,9 @@
           g[2].forEach(function (t) { by[g[0]].items.push([v, t]); });
         });
       });
-      function column(who, where) {
+      function column(who) {
         var c = el('aside', 'gcol g-' + who.toLowerCase());
-        c.innerHTML = '<div class="sp"></div><h2>' + esc(who) + ' <span>' + where + '</span></h2>';
+        c.innerHTML = '<div class="sp"></div><h2>' + esc(who) + '</h2>';
         var g = by[who];
         if (!g) { c.appendChild(el('p', 'none', 'Not translated into English for this page.')); return c; }
         c.title = g.full;
@@ -99,13 +95,13 @@
       // its place (layout() below)
       var grid = el('div', 'vilna');
       var centre = el('section', 'gtext');
-      centre.innerHTML = '<div class="sp sp-l"></div><div class="sp sp-r"></div><h2>The Mishnah and the Gemara <span>the William Davidson English, with Rabbi Adin Even-Israel Steinsaltz&#8217;s elucidation</span></h2>';
+      centre.innerHTML = '<div class="sp sp-l"></div><div class="sp sp-r"></div><h2>Mishnah and Gemara</h2>';
       rows.forEach(function (p) {
         var d = el('p', 'gs' + (/^\s*(<b>)?\s*MISHNA/i.test(p[1]) ? ' mishnah' : ''), '<sup class="gn">' + p[0] + '</sup>' + p[1]);
         d.dataset.v = p[0];
         centre.appendChild(d);
       });
-      var rashi = column('Rashi', 'the inner margin'), tos = column('Tosafot', 'the outer margin');
+      var rashi = column('Rashi'), tos = column('Tosafot');
       var left = side === 'a' ? tos : rashi, right = side === 'a' ? rashi : tos;
       left.classList.add('v-left'); right.classList.add('v-right');
       grid.appendChild(left); grid.appendChild(centre); grid.appendChild(right);
@@ -120,7 +116,7 @@
           xr[v].forEach(function (x) { if (x[2] === pp[0]) list.push([v, x]); });
         });
         var box = el('div', 'gother');
-        box.innerHTML = '<h3>' + pp[1] + ' <span>' + pp[2] + '</span></h3>';
+        box.innerHTML = '<h3>' + pp[1] + '</h3>';
         if (!list.length) box.appendChild(el('p', 'none', 'None on this page.'));
         list.forEach(function (it) {
           var x = it[1];
@@ -135,7 +131,7 @@
       // the other commentaries, below, as the printed page runs its lesser commentaries round the foot
       var rest = order.filter(function (w) { return MAIN_COMM.indexOf(w) < 0; });
       var low = el('section', 'gfoot');
-      low.innerHTML = '<h2>The other commentaries <span>those translated into English, on this page</span></h2>';
+      low.innerHTML = '<h2>Other commentaries</h2>';
       if (!rest.length) low.appendChild(el('p', 'none', 'None of the other commentaries is translated into English for this page.'));
       var lc = el('div', 'gcols');
       rest.forEach(function (w) {
@@ -154,7 +150,7 @@
 
       // the parallels: where the Mishnah, the Tosefta, the Jerusalem Talmud and Scripture say the same
       var par = el('section', 'gpar');
-      par.innerHTML = '<h2>Parallels <span>the passage in the Mishnah, the Tosefta, the Jerusalem Talmud and the Zohar</span></h2>';
+      par.innerHTML = '<h2>Parallels</h2>';
       var any = false;
       PAR.filter(function (pp) { return pp[0] !== '/hexapla/'; }).forEach(function (pp) {
         var list = [];

@@ -9,7 +9,7 @@
   'use strict';
   var MAIN = document.getElementById('glossa');
   if (!MAIN) return;
-  var D = MAIN.dataset.data;
+  var D = MAIN.dataset.data, KIND = MAIN.dataset.kind || 'talmud';
   var cache = {};
   function get(p) {
     if (!cache[p]) cache[p] = fetch(D + p + (MAIN.dataset.stamp ? '?s=' + MAIN.dataset.stamp : '')).then(function (r) { if (!r.ok) throw new Error(p); return r.json(); });
@@ -46,6 +46,16 @@
   }
   function fromHash() {
     var h = decodeURIComponent(location.hash.slice(1)).trim();
+    if (KIND === 'bible') {                         // ("Genesis 1:4": the page with that verse)
+      var q = h.match(/^(.+?)\s+(\d+)(?::(\d+))?/), bb = q && find(q[1]);
+      if (bb) {
+        var c = +q[2], v = +(q[3] || 1);
+        var k = bb[6].at.findIndex(function (p) { return p[0] === c && p[1] <= v && v <= p[2]; });
+        if (k < 0) k = bb[6].at.findIndex(function (p) { return p[0] === c; });
+        if (k >= 0) return { b: bb, i: k };
+      }
+      return { b: BOOKS[0], i: 0 };
+    }
     var m = h.match(/^(.+?)\s+(\d+[ab])$/i);
     var b = m && find(m[1]);
     if (b) {
@@ -67,6 +77,7 @@
   var PAR = [['/hexapla/mishnah/', 'The Mishnah'], ['/hexapla/tosefta/', 'The Tosefta'], ['/hexapla/yerushalmi/', 'The Jerusalem Talmud'], ['/hexapla/', 'Scripture'], ['/hexapla/zohar/', 'The Zohar']];
 
   function render() {
+    if (KIND === 'bible') return renderBible();
     var b = cur.b, i = cur.i, ch = i + 1, side = label(b, i).slice(-1);
     fillPickers();
     document.title = b[0] + ' ' + label(b, i) + ' | The Glossa | Soφia';
@@ -185,10 +196,98 @@
       $page.appendChild(fold(par, 'Parallels'));
 
       var nav = el('nav', 'gnav');
-      var prev = i > 0 ? [b, i - 1] : BOOKS.indexOf(b) > 0 ? [BOOKS[BOOKS.indexOf(b) - 1], BOOKS[BOOKS.indexOf(b) - 1][3] - 1] : null;
-      var next = i < b[3] - 1 ? [b, i + 1] : BOOKS.indexOf(b) < BOOKS.length - 1 ? [BOOKS[BOOKS.indexOf(b) + 1], 0] : null;
-      if (prev) { var pa = el('a', null, '← ' + esc(prev[0][0]) + ' ' + label(prev[0], prev[1])); pa.href = '#' + encodeURIComponent(prev[0][0] + ' ' + label(prev[0], prev[1])); nav.appendChild(pa); }
-      if (next) { var na = el('a', 'next',  esc(next[0][0]) + ' ' + label(next[0], next[1]) + ' →'); na.href = '#' + encodeURIComponent(next[0][0] + ' ' + label(next[0], next[1])); nav.appendChild(na); }
+      pager(nav, b, i);
+      $page.appendChild(nav);
+      layout();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+      window.scrollTo(0, 0);
+    }).catch(function () { $page.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
+  }
+
+  // the links to the pages either side, across books
+  function pager(nav, b, i) {
+    var at = BOOKS.indexOf(b);
+    var prev = i > 0 ? [b, i - 1] : at > 0 ? [BOOKS[at - 1], BOOKS[at - 1][3] - 1] : null;
+    var next = i < b[3] - 1 ? [b, i + 1] : at < BOOKS.length - 1 ? [BOOKS[at + 1], 0] : null;
+    if (prev) { var pa = el('a', null, '← ' + esc(prev[0][0]) + ' ' + label(prev[0], prev[1])); pa.href = '#' + encodeURIComponent(prev[0][0] + ' ' + label(prev[0], prev[1])); nav.appendChild(pa); }
+    if (next) { var na = el('a', 'next', esc(next[0][0]) + ' ' + label(next[0], next[1]) + ' →'); na.href = '#' + encodeURIComponent(next[0][0] + ' ' + label(next[0], next[1])); nav.appendChild(na); }
+  }
+
+  /* The Bible: a few verses of the Douay-Rheims in the middle, the Glossa Ordinaria's short glosses between its lines,
+     and round it in the margins the Glossa's marginal glosses and each of the Fathers' commentaries on those verses
+     (the Hexapla's), each in its own block, shared between the two margins. */
+  var abs = {};
+  function getAbs(p) {
+    if (!abs[p]) abs[p] = fetch(p).then(function (r) { if (!r.ok) throw new Error(p); return r.json(); });
+    return abs[p];
+  }
+  function fathers(label) {
+    return label !== 'The Glossa Ordinaria' && (/: /.test(label) || label === 'The Catena Aurea' || /^Quoted by the Fathers/.test(label));
+  }
+  function renderBible() {
+    var b = cur.b, i = cur.i, at = b[6].at[i], ch = at[0], vs = [];
+    for (var v = at[1]; v <= at[2]; v++) vs.push(v);
+    fillPickers();
+    document.title = b[0] + ' ' + label(b, i) + ' | The Glossa | Soφia';
+    $page.innerHTML = '<p class="wait">Loading…</p>';
+    var C = '/hexapla/data/comm/';
+    Promise.all([get(b[1] + '/' + ch + '.json'), getAbs(C + 'have.json')]).then(function (r) {
+      var data = r[0], have = ((r[1][b[1]] || {})[ch] || []);
+      return Promise.all(vs.map(function (v) {
+        return have.indexOf(v) >= 0 ? getAbs(C + b[1] + '/' + ch + '/' + v + '.json').catch(function () { return []; }) : [];
+      })).then(function (cs) { return [data, cs]; });
+    }).then(function (r) {
+      var data = r[0], cs = r[1];
+      $page.innerHTML = '';
+      $page.className = 'gpage gbible';
+      $page.appendChild(el('header', 'ghead', '<p class="work">The Glossa Ordinaria</p><h1>' + esc(b[0]) + ' <span>' + label(b, i) + '</span></h1>'));
+      // the text, each verse with its glosses under its words
+      var centre = el('section', 'gtext');
+      centre.innerHTML = '<div class="sp sp-l"></div><div class="sp sp-r"></div><h2>The Douay-Rheims</h2>';
+      var p = el('p', 'gverses');
+      var secs = [], by = {};
+      function sec(name) { if (!by[name]) { by[name] = { name: name, items: [], n: 0 }; secs.push(by[name]); } return by[name]; }
+      sec('The Glossa Ordinaria');
+      vs.forEach(function (v, k) {
+        var x = data.v[v];
+        if (!x) return;
+        var s = el('span', 'hl gv' + (x[3] ? ' kjv' : ''), '<sup class="gn"' + (x[2] ? ' title="Douay-Rheims ' + x[2] + '"' : '') + '>' + v + '</sup>' + x[0] + ' ');
+        if (x[3]) s.title = 'Not in the Douay-Rheims: the King James Version';
+        s.dataset.v = v;
+        p.appendChild(s);
+        x[1].forEach(function (h) { by['The Glossa Ordinaria'].items.push([v, '<p>' + h + '</p>']); by['The Glossa Ordinaria'].n += h.length; });
+        (cs[k] || []).forEach(function (g) {
+          if (!fathers(g[0])) return;
+          var o = sec(g[0].replace(/ \(\d+\)$/, ''));
+          o.full = g[1];
+          g[2].forEach(function (t) { o.items.push([v, md(t)]); o.n += t.length; });
+        });
+      });
+      centre.appendChild(p);
+      // (the Glossa first, then the Catena, the commentaries, the Breviary, and the Fathers quoting the verse)
+      function rank(o) { return o.name === 'The Glossa Ordinaria' ? 0 : o.name === 'The Catena Aurea' ? 1 : /^The Breviary/.test(o.name) ? 3 : /^Quoted/.test(o.name) ? 4 : 2; }
+      secs = secs.filter(function (o) { return o.items.length; }).sort(function (x, y) { return rank(x) - rank(y); });
+      var left = el('aside', 'gcol v-left'), right = el('aside', 'gcol v-right'), nl = 0, nr = 0;
+      [left, right].forEach(function (c) { c.innerHTML = '<div class="sp sp-a"></div><div class="sp sp-b"></div>'; });
+      secs.forEach(function (o) {
+        var c = nl <= nr ? left : right;
+        if (c === left) nl += o.n; else nr += o.n;
+        var h = el('h2', null, esc(o.name));
+        if (o.full) h.title = o.full;
+        c.appendChild(h);
+        o.items.forEach(function (it) {
+          var d = el('div', 'gc', numbered(it[0], it[1]));
+          d.dataset.v = it[0];
+          c.appendChild(d);
+        });
+      });
+      if (!secs.length) left.appendChild(el('p', 'none', 'No commentary on these verses.'));
+      var grid = el('div', 'vilna');
+      grid.appendChild(left); grid.appendChild(centre); grid.appendChild(right);
+      $page.appendChild(grid);
+      PAGE = { box: grid, main: centre, left: left, right: right };
+      var nav = el('nav', 'gnav');
+      pager(nav, b, i);
       $page.appendChild(nav);
       layout();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
@@ -277,7 +376,12 @@
   window.addEventListener('hashchange', function () { cur = fromHash(); render(); });
 
   get('books.json').then(function (bs) {
-    BOOKS = bs;
+    // (the Bible's books as the Talmud's rows: [name, slug, , pages, , , {labels, at: [chapter, first, last]}])
+    BOOKS = KIND !== 'bible' ? bs : bs.map(function (r) {
+      var at = [];
+      r[3].forEach(function (ps, k) { ps.forEach(function (p) { at.push([k + 1, p[0], p[1]]); }); });
+      return [r[0], r[1], null, at.length, null, null, { at: at, labels: at.map(function (p) { return p[0] + ':' + p[1] + (p[2] > p[1] ? '–' + p[2] : ''); }) }];
+    });
     cur = fromHash();
     render();
   });

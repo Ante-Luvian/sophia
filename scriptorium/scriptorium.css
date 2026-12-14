@@ -216,3 +216,4 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .shead p { margin: .35rem 0 0; color: var(--faint); }
 .cnote { margin: -.3rem 0 .8rem; font-size: .9rem; color: var(--faint); font-style: italic; } .cnote a { font-style: normal; margin-left: .3rem; }
 .scriptorium .csearch { justify-content: flex-start; margin-left: 0; }
+.blurb .ckind { margin: .15rem 0 0; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--red); }

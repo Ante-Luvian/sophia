@@ -81,7 +81,7 @@
         x[3].forEach(function (s) { parts = parts.concat(s[1]); });
         var ex = x[6] || {};
         var o = { k: k, isColl: true, slug: x[0], title: x[1], desc: x[2], sections: x[3], tags: x[4], words: x[5], summ: x[7] || {},
-          parts: parts, unit: ex.unit || 'Part', open: !!ex.open };
+          parts: parts, unit: ex.unit || 'Book', open: !!ex.open };
         o.all = widen(o.tags);
         o.i = Math.min.apply(null, parts);
         o.date = Math.min.apply(null, parts.map(function (p) { return works[p].date; }));
@@ -249,8 +249,8 @@
     // (a count of books over a shorter list: say why, since a collection is one entry for many books)
     var nc = list.filter(function (e) { return e.isColl; }).length;
     $('c-note').hidden = !(narrowed() && nc && !isFront);
-    if (nc && narrowed()) $('c-note').innerHTML = (list.length === nc ? 'These ' + books(nb) + ' belong to ' + (nc === 1 ? 'one larger work, listed once' : num(nc) + ' larger works, each listed once') + ' with the parts that match.' :
-      'Larger works made of many books are listed once, with the parts that match.') + ' <a href="#" class="seplink">List every book separately</a>';
+    if (nc && narrowed()) $('c-note').innerHTML = (list.length === nc ? 'These ' + books(nb) + ' are in ' + (nc === 1 ? 'one collection' : num(nc) + ' collections') + ', each listed once with the books in it that match.' :
+      'A collection (the Bible, the Talmud) is listed once, with the books in it that match.') + ' <a href="#" class="seplink">List every book separately</a>';
     $('c-tagpage').innerHTML = one ? tagPage(state.inc[0], counts) : state.q ? tagHint(state.q) : '';
     var n = chosen.length + (state.len >= 0) + (state.dif >= 0);
     $('c-fab').textContent = n ? 'Tags (' + n + ')' : 'Narrow down by tags';
@@ -339,7 +339,7 @@
     var diff = tagsOf(w, 'diff').map(esc).join(', ');
     var extra = '';
     if (w.isColl) {
-      extra = '<p class="cdesc">' + esc(w.desc) + '</p>';
+      extra = '<p class="ckind">Collection of ' + num(w.parts.length) + ' ' + unitPl(w, w.parts.length) + '</p><p class="cdesc">' + esc(w.desc) + '</p>';
       if (w.hit.length < w.parts.length) {
         var show = w.hit.slice(0, 12);
         extra += '<p class="chits">' + num(w.hit.length) + ' of its ' + num(w.parts.length) + ' ' + unitPl(w, w.parts.length) + ': ' +
@@ -352,7 +352,7 @@
     }
     return '<li class="blurb' + (w.isColl ? ' isColl' : '') + '">' + head + extra + (list.length ? '<ul class="btags">' + list.join('') + '</ul>' : '') +
       '<p class="stats">' + stat('Language', lang) + stat('Translator', tr) + stat('Words', num(w.words)) +
-      (w.isColl ? stat(w.unit === 'Part' ? 'Parts' : unitPl(w, 2).replace(/^./, function (x) { return x.toUpperCase(); }),
+      (w.isColl ? stat(unitPl(w, 2).replace(/^./, function (x) { return x.toUpperCase(); }),
         w.hit.length < w.parts.length ? num(w.hit.length) + ' of ' + num(w.parts.length) : num(w.parts.length)) :
         stat('Chapters', w.chapters > 1 ? num(w.chapters) : '')) + stat('Difficulty', diff) +
       (w.hex ? '<span class="st"><a href="' + w.hex + '">In the Hexapla</a></span>' : '') + '</p></li>';

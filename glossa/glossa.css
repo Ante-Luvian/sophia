@@ -20,7 +20,6 @@
 .gc p { margin: 0 0 .3rem; }
 .gc p:last-child { margin-bottom: 0; }
 .gn { color: var(--red); font-size: .7em; margin-right: .25em; font-weight: 600; }
-.gc > .gn { float: left; margin-top: .25em; }
 .on { background: color-mix(in srgb, var(--gold) 22%, transparent); }
 .gfoot, .gpar { margin-top: 2rem; font-size: .88rem; line-height: 1.45; }
 .gcols, .gpar { column-width: 22rem; column-gap: 1.6rem; column-rule: 1px solid var(--hair); }
@@ -42,8 +41,10 @@
 .vilna { position: relative; margin: 0 0 1.5rem; }
 .vilna > * { position: absolute; top: 0; left: 0; }
 .vilna .sp { height: 0; }
-.vilna .gtext .sp-l, .vilna .v-right .sp { float: left; }
-.vilna .gtext .sp-r, .vilna .v-left .sp { float: right; }
+.vilna .gtext .sp-l { float: left; }
+.vilna .v-right .sp { float: left; clear: left; }
+.vilna .gtext .sp-r { float: right; }
+.vilna .v-left .sp { float: right; clear: right; }
 .vilna .gcol { font-size: .84rem; line-height: 1.42; }
 .vilna .gcol h2, .vilna .gtext h2 { overflow: hidden; }
 .vilna.stack > * { position: static; width: auto !important; }
@@ -51,4 +52,10 @@
 .vilna.stack .gtext { margin-bottom: 1.2rem; }
 .grefs { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; font-size: .84rem; margin-top: 1rem; }
 .grefs h3 span, .gother h3 span { font-variant: normal; font-size: .8rem; color: var(--faint); letter-spacing: 0; }
-.grefs .gc p { display: inline; }
+.grefs p.refs { margin: 0; font-size: .84rem; }
+.grefs p.refs a { white-space: nowrap; }
+/* (the blocks lie over one another: only their contents take the pointer) */
+.vilna, .vilna * { pointer-events: none; }
+.vilna .hl, .vilna .hl * { pointer-events: auto; }
+.vilna .on { background: none; }
+.vilna .on .hl { background: color-mix(in srgb, var(--gold) 22%, transparent); }

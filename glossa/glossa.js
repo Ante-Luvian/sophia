@@ -22,6 +22,9 @@
       return h ? '<p>' + h + '</p>' : '';
     }).join('');
   }
+  // (each paragraph's words in a span: only the words light up and take a tap, not the box under the other layers)
+  function spans(h) { return h.replace(/<p>/g, '<p><span class="hl">').replace(/<\/p>/g, '</span></p>'); }
+  function numbered(n, h) { var s = '<sup class="gn">' + n + '</sup>'; h = spans(h); return /^<p><span class="hl">/.test(h) ? '<p><span class="hl">' + s + h.slice(20) : s + h; }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 
   var BOOKS = [], cur = { b: null, i: 0 };
@@ -79,12 +82,12 @@
       });
       function column(who) {
         var c = el('aside', 'gcol g-' + who.toLowerCase());
-        c.innerHTML = '<div class="sp"></div><h2>' + esc(who) + '</h2>';
+        c.innerHTML = '<div class="sp sp-a"></div><div class="sp sp-b"></div><h2>' + esc(who) + '</h2>';
         var g = by[who];
         if (!g) { c.appendChild(el('p', 'none', 'Not translated into English for this page.')); return c; }
         c.title = g.full;
         g.items.forEach(function (it) {
-          var d = el('div', 'gc', '<sup class="gn">' + it[0] + '</sup>' + md(it[1]));
+          var d = el('div', 'gc', numbered(it[0], md(it[1])));
           d.dataset.v = it[0];
           c.appendChild(d);
         });
@@ -97,7 +100,7 @@
       var centre = el('section', 'gtext');
       centre.innerHTML = '<div class="sp sp-l"></div><div class="sp sp-r"></div><h2>Mishnah and Gemara</h2>';
       rows.forEach(function (p) {
-        var d = el('p', 'gs' + (/^\s*(<b>)?\s*MISHNA/i.test(p[1]) ? ' mishnah' : ''), '<sup class="gn">' + p[0] + '</sup>' + p[1]);
+        var d = el('p', 'gs' + (/^\s*(<b>)?\s*MISHNA/i.test(p[1]) ? ' mishnah' : ''), '<span class="hl"><sup class="gn">' + p[0] + '</sup>' + p[1] + '</span>');
         d.dataset.v = p[0];
         centre.appendChild(d);
       });
@@ -117,13 +120,13 @@
         });
         var box = el('div', 'gother');
         box.innerHTML = '<h3>' + pp[1] + '</h3>';
-        if (!list.length) box.appendChild(el('p', 'none', 'None on this page.'));
-        list.forEach(function (it) {
+        if (!list.length) return;
+        // (one running paragraph, as the printed margin sets them: each reference after the number of its passage)
+        box.appendChild(el('p', 'refs', list.map(function (it) {
           var x = it[1];
-          var d = el('div', 'gc', '<sup class="gn">' + it[0] + '</sup><p><a href="' + (pp[0] === '/hexapla/talmud/' ? '#' : x[2] + '#') + encodeURIComponent(x[0].replace(/:\d+$/, '')) + '">' + esc(x[0]) + '</a></p>');
-          d.dataset.v = it[0];
-          box.appendChild(d);
-        });
+          return '<span data-v="' + it[0] + '"><sup class="gn">' + it[0] + '</sup><a href="' + (pp[0] === '/hexapla/talmud/' ? '#' : x[2] + '#')
+            + encodeURIComponent(x[0].replace(/:\d+$/, '')) + '">' + esc(x[0]) + '</a></span>';
+        }).join('; ')));
         refs.appendChild(box);
       });
       $page.appendChild(refs);
@@ -139,7 +142,7 @@
         box.innerHTML = '<h3>' + esc(w) + '</h3>';
         box.title = by[w].full;
         by[w].items.forEach(function (it) {
-          var d = el('div', 'gc', '<sup class="gn">' + it[0] + '</sup>' + md(it[1]));
+          var d = el('div', 'gc', numbered(it[0], md(it[1])));
           d.dataset.v = it[0];
           box.appendChild(d);
         });
@@ -195,35 +198,48 @@
     var last = box.lastElementChild;
     return last && !last.classList.contains('sp') ? last.offsetTop + last.offsetHeight : 0;
   }
+  /* Each commentary is laid across the whole page and kept out of the rest by two floats on its inner side: the
+     first as tall as the text (it runs in its margin beside the text), the second half the page wide and as tall as
+     the other commentary runs on beneath the text (they share the width there); past both, it takes the whole width,
+     so whichever runs longest wraps round the foot of the page. */
   function layout() {
     if (!PAGE) return;
     var P = PAGE, W = P.box.clientWidth;
     var narrow = W < 720;
     P.box.classList.toggle('stack', narrow);
     if (narrow) { P.box.style.height = ''; return; }
-    var g = 22, S = Math.round(W * 0.26), half = (W - g) / 2;
+    var g = 22, S = Math.round(W * 0.26), halfw = Math.ceil((W + g) / 2);
     var ml = P.main.querySelector('.sp-l'), mr = P.main.querySelector('.sp-r');
-    var ls = P.left.querySelector('.sp'), rs = P.right.querySelector('.sp');
-    P.main.style.width = W + 'px';
-    P.left.style.width = P.right.style.width = half + 'px';
-    P.right.style.left = (W - half) + 'px';
+    var la = P.left.querySelector('.sp-a'), lb = P.left.querySelector('.sp-b');
+    var ra = P.right.querySelector('.sp-a'), rb = P.right.querySelector('.sp-b');
+    P.main.style.width = P.left.style.width = P.right.style.width = W + 'px';
     ml.style.width = mr.style.width = (S + g) + 'px';
-    ls.style.width = rs.style.width = (half - S) + 'px';
-    var hl = BIG, hr = BIG, Hm = 0, el_ = 0, er = 0;
-    for (var k = 0; k < 6; k++) {
+    la.style.width = ra.style.width = (W - S) + 'px';
+    lb.style.width = rb.style.width = halfw + 'px';
+    var hl = BIG, hr = BIG, Hm = 0, eL = 0, eR = 0, bl = BIG, br = BIG;
+    for (var k = 0; k < 8; k++) {
       ml.style.height = (hl === BIG ? BIG : hl + g) + 'px';
       mr.style.height = (hr === BIG ? BIG : hr + g) + 'px';
       Hm = bottom(P.main);
-      ls.style.height = rs.style.height = (Hm + g) + 'px';
-      el_ = bottom(P.left); er = bottom(P.right);
-      var nl = el_ < Hm ? el_ : BIG, nr = er < Hm ? er : BIG;
-      if (nl === hl && nr === hr) break;
-      hl = nl; hr = nr;
+      la.style.height = ra.style.height = (Hm + g) + 'px';
+      lb.style.height = (bl === BIG ? BIG : bl) + 'px';
+      rb.style.height = (br === BIG ? BIG : br) + 'px';
+      eL = bottom(P.left); eR = bottom(P.right);
+      // (beside the text: a commentary that ends there gives the text its margin)
+      var nl = eL < Hm ? eL : BIG, nr = eR < Hm ? eR : BIG;
+      // (beneath the text: the one that runs on takes the other's half once the other has ended)
+      var nbl = eR > eL ? BIG : Math.max(0, eR - Hm), nbr = eL >= eR ? BIG : Math.max(0, eL - Hm);
+      if (eL >= eR) nbl = Math.max(0, eR - Hm);
+      else nbr = Math.max(0, eL - Hm);
+      if (nl === hl && nr === hr && nbl === bl && nbr === br) break;
+      hl = nl; hr = nr; bl = nbl; br = nbr;
     }
     // (the floats no taller than they need be, so the blocks' own heights are right)
     if (hl === BIG) ml.style.height = Hm + 'px';
     if (hr === BIG) mr.style.height = Hm + 'px';
-    P.box.style.height = Math.max(Hm, el_, er) + 'px';
+    if (bl === BIG) lb.style.height = Math.max(0, eL - Hm) + 'px';
+    if (br === BIG) rb.style.height = Math.max(0, eR - Hm) + 'px';
+    P.box.style.height = Math.max(Hm, eL, eR) + 'px';
   }
   var rt = null;
   window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(layout, 120); });

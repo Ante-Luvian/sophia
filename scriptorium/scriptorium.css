@@ -60,7 +60,7 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .btags { list-style: none; margin: .55rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 0; }
 .btags li { display: inline; }
 .btags li:not(:last-child)::after { content: ",\00a0"; color: var(--faint); }
-.btags .warn a.tl { font-weight: 600; border-bottom: 0; }
+.btags .warn a.tl { font-weight: 600; }
 .btags .rel a.tl { background: var(--field); padding: 0 .15em; }
 .btags .chr a.tl { color: var(--soft); }
 .btags .free a.tl { color: var(--muted); font-style: italic; }

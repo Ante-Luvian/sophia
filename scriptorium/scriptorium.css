@@ -185,3 +185,26 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .ktags { margin-top: 2.4rem; border-top: 1px solid var(--rule); padding-top: .8rem; font-size: .9rem; }
 .ktags .cg { color: var(--faint); margin-right: .3rem; }
 .coll { max-width: 46rem; margin: 0 auto; }
+
+/* the front page's sections */
+.works .sect { list-style: none; margin: 2.6rem 0 .2rem; padding-bottom: .4rem; border-bottom: 2px solid var(--red); }
+.works .sect:first-child { margin-top: .6rem; }
+.works .sect h2 { margin: 0; font-weight: 400; font-size: 1.7rem; }
+.works .sect h2 a { color: inherit; text-decoration: none; }
+.works .sect h2 a:hover { color: var(--red); }
+.works .sect p { margin: .2rem 0 0; color: var(--faint); font-style: italic; font-size: .95rem; }
+.works .sectmore { list-style: none; text-align: right; margin: .3rem 0 0; font-size: .95rem; }
+.ccount .secall { font-size: .8rem; margin-left: .8rem; font-style: italic; }
+
+/* the tag system: subtags in the panel, the range lists, a tag's page, the front page's subtags */
+.tag.sub { margin-left: 1.1rem; font-size: .9em; }
+.tag.sub::before { content: "\21b3 "; color: var(--faint); }
+.franges { display: flex; gap: .4rem; margin: .5rem 0; }
+.franges select { flex: 1 1 0; min-width: 0; font: inherit; font-size: .85rem; background: var(--field); color: inherit; border: 1px solid var(--rule); padding: .25rem; }
+.tagpage { font-size: .92rem; margin: -.2rem 0 .8rem; }
+.tagpage p { margin: .2rem 0; }
+.tagpage .cg { color: var(--faint); font-style: italic; margin-right: .4rem; }
+.sn { color: var(--faint); font-size: .8em; }
+.works .sect h2 .sn { font-size: .55em; margin-left: .4rem; }
+.works .sect .subs { font-style: normal; font-size: .92rem; line-height: 1.7; margin-top: .3rem; }
+.tag.sub { justify-content: space-between; text-align: left; } .tag.sub .tv { flex: 1; text-align: left; }

@@ -302,6 +302,14 @@
       } else
       head.innerHTML = '<p class="work">The Holy Bible <span>King James Version</span></p><h1>' + esc(b.name) + ' <span>' + (b.chapters > 1 ? ch : '') + '</span></h1>';
       box.appendChild(head);
+      /* a book's (or with intro "ch", each chapter's) introduction above its first verse, where the reader turns it on */
+      if (CFG.intro && opt.intro && (CFG.intro === 'ch' || ch === 1)) {
+        var ib = el('div', 'bintro');
+        box.appendChild(ib);
+        get('intro/' + b.slug + (CFG.intro === 'ch' ? '/' + ch : '') + '.json').then(function (x) {
+          ib.innerHTML = '<h2 class="ihead">' + esc(x.t) + '</h2>' + x.h;
+        }).catch(function () { ib.remove(); });
+      }
       var body = el('div', 'verses' + (pr ? ' par' + (opt.lay === 'stack' ? ' stack' : '') + (opt.refs ? '' : ' norefs') : ''));
       if (pr) {
         body.style.setProperty('--cols', use.length + 1);

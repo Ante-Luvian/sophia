@@ -1,0 +1,40 @@
+/* The Glossa: the text in the middle, the commentaries round it; every block square */
+.glossa { max-width: 84rem; margin: 0 auto; padding: 1rem 1.2rem 3rem; }
+.glossa p, .glossa .gc { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.gbar { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin: 0 0 1rem; }
+.gbar select { font: inherit; padding: .3rem .5rem; background: var(--field); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; }
+.ghead { text-align: center; margin: .5rem 0 1.2rem; }
+.ghead .work { font-variant: small-caps; letter-spacing: .06em; color: var(--muted); margin: 0; text-align: center; }
+.ghead .work span { display: block; font-size: .85em; }
+.ghead h1 { margin: .3rem 0; font-weight: 400; }
+.ghead h1 span { color: var(--red); }
+.ghead .key { font-size: .9rem; color: var(--faint); max-width: 44rem; margin: 0 auto; text-align: center; }
+.glossa h2 { font-size: .95rem; font-weight: 600; font-variant: small-caps; letter-spacing: .05em; color: var(--red); margin: 0 0 .5rem;
+             padding-bottom: .3rem; border-bottom: 1px solid var(--rule); text-align: center; }
+.glossa h2 span { display: block; font-weight: 400; font-size: .8rem; color: var(--faint); font-variant: normal; letter-spacing: 0; }
+.glossa h3 { font-size: .9rem; font-variant: small-caps; letter-spacing: .04em; margin: .2rem 0 .4rem; color: var(--soft); }
+.ggrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.gtext { font-size: 1.12rem; line-height: 1.6; }
+.gtext .gs { margin: 0 0 .7rem; cursor: pointer; border-radius: 3px; padding: .1rem .3rem; }
+.gtext .gs.mishnah { font-size: 1.18rem; }
+.gcol { position: sticky; top: .6rem; max-height: calc(100vh - 1.2rem); overflow-y: auto; font-size: .86rem; line-height: 1.45; padding-right: .3rem; }
+.gc { margin: 0 0 .55rem; cursor: pointer; border-radius: 3px; padding: .1rem .3rem; }
+.gc p { margin: 0 0 .3rem; }
+.gc p:last-child { margin-bottom: 0; }
+.gn { color: var(--red); font-size: .7em; margin-right: .25em; font-weight: 600; }
+.gc > .gn { float: left; margin-top: .25em; }
+.on { background: color-mix(in srgb, var(--gold) 22%, transparent); }
+.gfoot, .gpar { margin-top: 2rem; font-size: .88rem; line-height: 1.45; }
+.gcols, .gpar { column-width: 22rem; column-gap: 1.6rem; column-rule: 1px solid var(--hair); }
+.gpar > h2, .gpar > .none { column-span: all; }
+.gother { break-inside: auto; margin-bottom: 1rem; }
+.gother h3 { break-after: avoid; }
+.none { color: var(--faint); font-style: italic; text-align: center; }
+.gnav { display: flex; justify-content: space-between; margin-top: 2rem; padding-top: .8rem; border-top: 1px solid var(--rule); }
+.gnav a { color: var(--red); text-decoration: none; }
+.wait { text-align: center; color: var(--faint); }
+@media (max-width: 60rem) {
+  .ggrid { grid-template-columns: 1fr; }
+  .ggrid .gtext { order: -1; }
+  .gcol { position: static; max-height: 22rem; }
+}

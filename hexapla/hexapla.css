@@ -232,3 +232,5 @@ body.sheet-drag { cursor: ew-resize; user-select: none; }
 .chead .sname { margin: -.8rem 0 1rem; text-align: center; font-size: 1.15rem; }
 .chead .sname span { font-style: italic; color: var(--muted); }
 .chead .basmala { margin: 0 0 1.4rem; text-align: center; font-family: "Amiri Quran", "Amiri", serif; font-size: 1.7rem; }
+
+.xnotes .nsrc { color: var(--muted, #8a7f6a); font-size: .85em; font-style: italic; }

@@ -154,3 +154,8 @@ body.arabic .vslot .voc, body.arabic .voc .vh[lang=ar] { font-size: 1rem; }
 body.arabic .vslot { direction: ltr; text-align: left; font-size: 1rem; line-height: 1.5; display: block; }
 body.arabic .lane .lit { font-size: .75em; letter-spacing: .08em; color: var(--red); }
 body.arabic .lane { margin: 0 0 .7rem; }
+
+/* the Pali Canon: prose suttas as paragraphs of their sentences, verse a line to a segment */
+body.pali:not(.pverse) .verses .gline { display: inline; }
+body.pali .dpd p { margin: 0 0 .35rem; }
+body.pali .dpd .dk { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--red); margin-right: .35rem; }

@@ -10,15 +10,17 @@
   // prose (Plato, Aristotle): rows are a page's sections; verse (Homer, Hesiod): rows are the translator's passages
   var PROSE = COL === 'plato' || COL === 'aristotle';
   var AUTHOR = { homer: 'Homer', plato: 'Plato', aristotle: 'Aristotle', hesiod: 'Hesiod', virgil: 'Virgil', ovid: 'Ovid',
-    sophocles: 'Sophocles', aeschylus: 'Aeschylus', euripides: 'Euripides', quran: 'Quran' }[COL] || 'Homer';
+    sophocles: 'Sophocles', aeschylus: 'Aeschylus', euripides: 'Euripides', quran: 'Quran', pali: 'Pali Canon' }[COL] || 'Homer';
   // (the tragedians: plays of speeches, each play one part, Middle Liddell's meanings)
   var TRAGIC = COL === 'sophocles' || COL === 'aeschylus' || COL === 'euripides';
   // (Latin, Virgil's and Ovid's: Lewis and Short for the dictionary, LASLA's parsing, a part a book or a poem)
   var LATIN = COL === 'virgil' || COL === 'ovid';
   // (the Quran: Arabic, right to left; the Quranic Arabic Corpus's parsing, Wiktionary's meanings, Lane's Lexicon by root)
   var ARABIC = COL === 'quran';
-  var LANG = LATIN ? 'la' : ARABIC ? 'ar' : 'grc', TONGUE = LATIN ? 'Latin' : ARABIC ? 'Arabic' : 'Greek';
-  var SEP = ARABIC ? ':' : '.';
+  // (the Pali Canon: SuttaCentral's segments, a sutta or a file of them a part; the Digital Pali Dictionary)
+  var PALI = COL === 'pali';
+  var LANG = LATIN ? 'la' : ARABIC ? 'ar' : PALI ? 'pi' : 'grc', TONGUE = LATIN ? 'Latin' : ARABIC ? 'Arabic' : PALI ? 'Pali' : 'Greek';
+  var SEP = ARABIC || PALI ? ':' : '.';
   var D = '/hexapla/' + COL + '/data/';
   var cache = {};
   function get(path) {
@@ -50,6 +52,7 @@
   if (COL === 'virgil' || COL === 'ovid') document.body.classList.add('latin');
   if (TRAGIC) document.body.classList.add('drama');
   if (ARABIC) document.body.classList.add('arabic');
+  if (PALI) document.body.classList.add('pali');
 
   var WORKS = [], BY = {};
   var cur = { w: null, b: 1, data: null };
@@ -114,10 +117,10 @@
     num: { s: 'singular', p: 'plural', d: 'dual' },
     ten: { p: 'present', i: 'imperfect', r: 'perfect', l: 'pluperfect', t: 'future perfect', f: 'future', a: 'aorist' },
     mood: { i: 'indicative', s: 'subjunctive', o: 'optative', n: 'infinitive', m: 'imperative', p: 'participle', d: 'gerund',
-      g: 'gerundive', u: 'supine', j: 'jussive' },
+      g: 'gerundive', u: 'supine', j: 'jussive', x: 'absolutive', c: 'conditional' },
     voice: { a: 'active', p: 'passive', m: 'middle', e: 'middle or passive', d: 'deponent' },
     gen: { m: 'masculine', f: 'feminine', n: 'neuter', c: 'masculine or feminine' },
-    cas: { n: 'nominative', g: 'genitive', d: 'dative', a: 'accusative', v: 'vocative', b: 'ablative', l: 'locative' },
+    cas: { n: 'nominative', g: 'genitive', d: 'dative', a: 'accusative', v: 'vocative', b: 'ablative', l: 'locative', i: 'instrumental' },
     deg: { c: 'comparative', s: 'superlative' }
   };
   var SHORT = {
@@ -126,7 +129,7 @@
     infinitive: 'inf.', imperative: 'imper.', participle: 'part.', active: 'act.', passive: 'pass.', middle: 'mid.',
     'middle or passive': 'mid./pass.', masculine: 'masc.', feminine: 'fem.', neuter: 'neut.', 'masculine or feminine': 'm./f.',
     nominative: 'nom.', genitive: 'gen.', dative: 'dat.', accusative: 'acc.', vocative: 'voc.', ablative: 'abl.', locative: 'loc.',
-    gerund: 'ger.', gerundive: 'gerundive', supine: 'sup.', deponent: 'dep.', jussive: 'juss.',
+    gerund: 'ger.', gerundive: 'gerundive', supine: 'sup.', deponent: 'dep.', jussive: 'juss.', absolutive: 'abs.', conditional: 'cond.', instrumental: 'instr.',
     comparative: 'comp.', superlative: 'superl.', '1st': '1', '2nd': '2', '3rd': '3'
   };
   function parts(t) {
@@ -183,7 +186,29 @@
     for (var i = 0; i < w.parts.length; i++) if (n <= steph(w.parts[i][2]) + 99) return i + 1;
     return w.parts.length;
   }
+  /* a Pali reference: "MN 1", "SN 56.11", "AN 4.3" (in the file an4.1-10), "Dhp 5" (in dhp1-20), "MN 1:3.2" */
+  function paliPart(w, n) {
+    var i = w.labels.indexOf(n);
+    if (i >= 0) return i + 1;
+    var m = /^(.*?)(\d+)$/.exec(n);
+    if (!m) return null;
+    for (var j = 0; j < w.labels.length; j++) {
+      var r = /^(.*?)(\d+)-(\d+)$/.exec(w.labels[j]);
+      if (r && r[1] === m[1] && +r[2] <= +m[2] && +m[2] <= +r[3]) return j + 1;
+    }
+    return null;
+  }
   function parseRef(s) {
+    if (PALI) {
+      var pm = String(s).trim().match(/^([A-Za-z]+)\.?\s*([\d.\-]+)?(?:\s*:\s*(\S+))?\s*$/);
+      var pw = pm ? findWork(pm[1]) : findWork(s);
+      if (!pw) return null;
+      if (!pm || !pm[2]) return { w: pw, b: 1, l: null };
+      var pb = paliPart(pw, pm[2]);
+      if (!pb) return null;
+      var ranged = /-/.test(pw.labels[pb - 1]) && pw.labels[pb - 1] !== pm[2];
+      return { w: pw, b: pb, l: pm[3] ? (ranged ? pm[2].split('.').pop() + ':' + pm[3] : pm[3]) : ranged ? pm[2].split('.').pop() : null };
+    }
     if (PROSE) {
       var p = String(s).trim().match(/^(.*?)\s*(\d+)\s*(?:([a-e])\s*(\d+)?|\.(\d+))?(?:\.\d+)?\s*$/i);
       var pw = p ? findWork(p[1] || (cur.w ? cur.w.name : '')) : findWork(s);
@@ -224,6 +249,7 @@
   function secOf(l) { var m = /^(\d+[a-e]\d*|\d+\.\d+)(?:\.\d+)?$/.exec(String(l)); return m ? m[1] : String(l); }
   function refText(w, b, l) {
     if (PROSE) return w.name + ' ' + (l ? secOf(l) : w.parts[b - 1][1]);
+    if (PALI) return w.short + ' ' + bl(w, b) + (l ? SEP + l : '');
     if (w.books === 1) return w.name + (l ? ' ' + l : '');
     return w.name + ' ' + bl(w, b) + (l ? SEP + l : '');
   }
@@ -232,6 +258,7 @@
   function shortRef(w, b, l) { return PROSE ? w.short + ' ' + secOf(l) : w.books === 1 ? w.short + ' ' + l : w.short + ' ' + bl(w, b) + SEP + l; }
   function partCount(w) { return PROSE ? w.parts.length : w.books; }
   function partLabel(w, i) {
+    if (PALI) return w.short + ' ' + bl(w, i) + (w.titles && w.titles[i - 1] ? ': ' + w.titles[i - 1] : '');
     if (ARABIC) return 'Surah ' + i + (w.names && w.names[i - 1][0] ? ': ' + w.names[i - 1][0] : '');
     if (!PROSE) return w.books === 1 ? w.name : LATIN ? (w.unit || 'Book') + ' ' + bl(w, i) : 'Book ' + i + ' (' + GREEK_NUM[i] + ')';
     var p = w.parts[i - 1], range = p[1] + '–' + p[2];
@@ -343,6 +370,15 @@
       }
       return at != null ? at : d.c.length ? d.c[0][0] : null;
     }
+    if (PALI) {                    // (segments in order: the row whose first segment is the last at or before it)
+      var at = -1, row = null, s = String(line);
+      for (var gi = 0; gi < d.g.length; gi++) if (d.g[gi][0] === s || (at < 0 && d.g[gi][0].indexOf(s + ':') === 0)) { at = gi; break; }
+      if (at < 0) return null;
+      var firstOf = {};
+      d.c.forEach(function (c) { firstOf[c[1]] = c[0]; });
+      for (var gj = 0; gj <= at; gj++) if (firstOf[d.g[gj][0]] != null) row = firstOf[d.g[gj][0]];
+      return row;
+    }
     var n = parseInt(line, 10);
     for (var i = 0; i < d.c.length; i++) if (parseInt(d.c[i][1], 10) <= n && n <= parseInt(d.c[i][2], 10)) return d.c[i][0];
     return null;
@@ -370,6 +406,10 @@
         head.innerHTML = '<p class="work">' + AUTHOR + (pt[0] ? ' <span>' + esc(w.name) + '</span>' : '') + '</p><h1>' + (pt[0] ? esc(w.books) + ' <span>' + esc(pt[0]) + '</span>' : esc(w.name)) + '</h1>'
           + '<p class="steph">' + (w.refs ? esc(w.refs) + ' ' : '') + esc(pt[1] + '–' + pt[2]) + '</p>'
           + (w.trans ? '' : '<p class="steph">No English translation of this work is here; the Greek alone.</p>');
+      } else if (PALI) {
+        head.innerHTML = '<p class="work">' + esc(w.name) + ' <span>' + esc(w.en) + '</span></p><h1>' + esc(w.short) + ' <span>' + esc(bl(w, b)) + '</span></h1>'
+          + (w.titles && w.titles[b - 1] ? '<p class="steph">' + esc(w.titles[b - 1]) + '</p>' : '');
+        document.body.classList.toggle('pverse', /^(dhp|thag|thig|snp|kp)$/.test(w.slug));
       } else if (ARABIC) {
         var sn = w.names && w.names[b - 1];
         head.innerHTML = '<p class="work">The Quran</p><h1>Surah <span>' + b + '</span></h1>' + (sn ? '<p class="steph">' + esc(sn[0]) + (sn[1] ? ', ' + esc(sn[1]) : '') + '</p>' : '')
@@ -395,6 +435,7 @@
         var greek = lines.map(function (ln, li) {
           if (PROSE)            // a speech, or its part in this section: its speaker's name where it begins
             return '<span class="gline sp">' + (ln[2] ? '<span class="spk">' + esc(ln[2]) + '</span> ' : '') + lineHtml(ln[0], ln[1], d.m[ln[0]]) + '</span>';
+          if (PALI) return '<span class="gline">' + lineHtml(ln[0], ln[1], d.m[ln[0]]) + '</span> ';
           if (ARABIC)              // (a verse: its number at its end, in the ring that marks it)
             return '<span class="gline">' + lineHtml(ln[0], ln[1], d.m[ln[0]]) + ' <span class="aya">\u06DD' + arDigits(ln[0]) + '</span></span><span class="vslot" lang="en"></span>';
           // a line the commentators note: its number opens their notes
@@ -609,16 +650,17 @@
           if (gl === '-') gl = '';
           else if (gl == null) gl = e && e.s ? gloss(e.s, e.h) : '';
           h += '<span class="w"' + (x[2] ? ' title="' + esc(parseLong(x[2])) + '"' : '') + '><span class="o" lang="' + LANG + '">' + esc(word) + '</span>'
-            + (LATIN ? '' : '<span class="tr">' + esc(translit(word)) + '</span>')
+            + (LATIN || PALI ? '' : '<span class="tr">' + esc(translit(word)) + '</span>')
             + '<span class="gl">' + esc(gl) + '</span>'
             + (e ? '<button type="button" class="sn" lang="' + LANG + '" data-w="' + x[1] + '" data-p="' + esc(x[2] || '') + '" data-f="' + esc(word) + '">' + esc(e.h) + '</button>' : '<span class="sn"></span>')
             + '</span>';
         });
       });
-      if (parts.wbw) h += '</div><p class="src">' + (ARABIC ? 'Each word’s meaning with its prefixes’ and pronoun’s, from its parts: a guide to the Arabic, not a translation.' : murray ? 'Glosses keyed to Murray’s translation.' : PROSE || TRAGIC ? 'Glosses from Middle Liddell.' : LATIN ? 'Glosses from Whitaker’s Words, else Lewis and Short.' : COL === 'hesiod' ? 'Glosses from Cunliffe’s Homeric lexicon, Autenrieth and Middle Liddell.' : 'Glosses from Cunliffe’s Homeric lexicon.')
+      if (parts.wbw) h += '</div><p class="src">' + (ARABIC ? 'Each word’s meaning with its prefixes’ and pronoun’s, from its parts: a guide to the Arabic, not a translation.' : PALI ? 'Glosses from the Digital Pāḷi Dictionary: each word’s headword’s first meaning.' : murray ? 'Glosses keyed to Murray’s translation.' : PROSE || TRAGIC ? 'Glosses from Middle Liddell.' : LATIN ? 'Glosses from Whitaker’s Words, else Lewis and Short.' : COL === 'hesiod' ? 'Glosses from Cunliffe’s Homeric lexicon, Autenrieth and Middle Liddell.' : 'Glosses from Cunliffe’s Homeric lexicon.')
         + ' Tap a red word for its dictionary entry.</p>';
       if (parts.voc && slots.length) vocSlots(lines, slots, L, wi, common);
       else if (parts.voc) h += vocab(lines, L, wi, common);
+      if (!full && (PALI || ARABIC) && !parts.wbw && h.indexOf('class="voc"') < 0) h = '';     // (no list where every word is common)
       pane.innerHTML = h;
       // (only the vocabulary asked for, and it in the Greek: no panel under the passage)
       if (!h && !full && !parts.notes) { tools.remove(); node.classList.remove('auto'); return; }
@@ -653,7 +695,7 @@
   /* the vocabulary, as the page facing the Greek in Steadman's commentaries: every word of the passage not on the core
      list, once, in alphabetical order, "headword, endings: meaning, how often in the poem" */
   function bareKey(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
-  function byGreek(a, z) { var l = LATIN ? 'la' : ARABIC ? 'ar' : 'el'; return bareKey(a.h).localeCompare(bareKey(z.h), l) || a.h.localeCompare(z.h, l); }
+  function byGreek(a, z) { var l = LATIN ? 'la' : ARABIC ? 'ar' : PALI ? 'en' : 'el'; return bareKey(a.h).localeCompare(bareKey(z.h), l) || a.h.localeCompare(z.h, l); }
   function vocEntry(id, e, n) {
     return '<p><button type="button" class="vh" lang="' + LANG + '" data-w="' + id + '">' + esc(e.h) + '</button>'
       + (e.g ? ', <span lang="' + LANG + '">' + esc(e.g) + '</span>' : '')
@@ -663,7 +705,7 @@
      words at a time; prose (Plato's sections), one list */
   var VOC_LINES = 5;
   function vocGroups(lines) {
-    if (PROSE) return [lines];
+    if (PROSE || PALI) return [lines];
     var out = [];
     for (var s = 0; s < lines.length; s += VOC_LINES) out.push(lines.slice(s, s + VOC_LINES));
     return out;
@@ -801,7 +843,9 @@
       var rl = relLine(me);
       if (rl) h += '<p class="prel">' + rl + '</p>';
       var times = function (k) { return k.toLocaleString('en') + (k === 1 ? ' time' : ' times'); };
-      if (ARABIC && e.t) h += '<p class="pn">' + times(e.t) + ' in the Quran' + (e.t >= opt.core ? ', one of its common words' : '') + '</p>';
+      if (PALI && me && me.c[8]) h += '<p class="prel">' + esc(me.c[8]) + '</p>';
+      if (PALI && e.t) h += '<p class="pn">' + times(e.t) + ' in these texts' + (e.t >= opt.core ? ', one of their common words' : '') + '</p>';
+      else if (ARABIC && e.t) h += '<p class="pn">' + times(e.t) + ' in the Quran' + (e.t >= opt.core ? ', one of its common words' : '') + '</p>';
       else if (e.n && ALL) h += '<p class="pn">' + times(cnt(e, wi)) + ' in ' + AUTHOR + ', ' + inWork(e, wi).toLocaleString('en') + ' in the ' + esc(w.name)
         + (cnt(e, wi) >= opt.core ? '; one of his common words' : '') + '</p>';
       else if (e.n) h += '<p class="pn">' + times(e.n[wi]) + ' in the ' + esc(w.name)
@@ -911,24 +955,28 @@
       var h = '';
       if (form && (tag || form !== e.h)) h += '<p class="num"><span lang="' + LANG + '">' + esc(form) + '</span>' + (tag ? ' · ' + esc(parseLong(tag)) : '') + '</p>';
       h += '<h2 lang="' + LANG + '">' + esc(e.h || '') + '</h2>';
-      if (e.h) h += '<p class="tl">' + (LATIN ? '' : '<i>' + esc(translit(e.h)) + '</i>') + (e.ipa ? ' <span class="ipa" title="IPA, the restored classical pronunciation with its pitch accent">/' + esc(e.ipa) + '/</span>' : '') + '</p>';
+      if (e.h && !PALI) h += '<p class="tl">' + (LATIN ? '' : '<i>' + esc(translit(e.h)) + '</i>') + (e.ipa ? ' <span class="ipa" title="IPA, the restored classical pronunciation with its pitch accent">/' + esc(e.ipa) + '/</span>' : '') + '</p>';
       if (e.s) h += '<p>' + (e.sx || esc(e.s)) + '</p>';   // sx: the same, its cross-references buttons (.xr)
       else if (!e.ls) h += '<p class="none">' + (isName(e.h || '') ? 'A name. ' : '') + 'None of the dictionaries here has this word.</p>';
       if (e.c) h += '<details class="ls" open><summary>Cunliffe, A Lexicon of the Homeric Dialect</summary><div class="hx">' + e.c + '</div></details>';
       if (e.a) h += '<details class="ls"' + (e.c ? '' : ' open') + '><summary>Autenrieth, A Homeric Dictionary</summary><div class="hx">' + e.a + '</div></details>';
       if (e.l) h += '<details class="ls" open><summary>Middle Liddell, An Intermediate Greek-English Lexicon</summary><div class="hx">' + e.l + '</div></details>';
       if (e.ls) h += '<details class="ls" open><summary>Lewis and Short, A Latin Dictionary</summary><div class="hx lsx">' + e.ls + '</div></details>';
-      if (ARABIC) {
+      if (PALI) {
+        if (e.d) h += '<div class="hx dpd">' + e.d + '</div>';
+        h += '<p class="deriv"><a href="https://www.dpdict.net/?q=' + encodeURIComponent(e.h || form) + '" target="_blank" rel="noopener">The Digital Pāḷi Dictionary’s entry</a></p>';
+      } else if (ARABIC) {
         if (e.r) h += '<p class="tl">Root <span lang="ar">' + esc(e.r) + '</span>' + (e.g ? ' · ' + esc(e.g) : '') + '</p>';
         if (e.lane) h += '<details class="ls lane"><summary>Lane, An Arabic-English Lexicon: the root <span lang="ar">' + esc(e.r) + '</span></summary><div class="hx">' + e.lane + '</div></details>';
         else if (e.r) h += '<p class="none">This root is not in Lane’s Lexicon here (his own work ended with the letter ق).</p>';
         h += '<p class="deriv"><a href="https://en.wiktionary.org/wiki/' + encodeURIComponent((e.h || form).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '').replace(/ٱ/g, 'ا')) + '#Arabic" target="_blank" rel="noopener">Wiktionary’s entry</a></p>';
       } else h += '<p class="deriv"><a href="https://logeion.uchicago.edu/' + encodeURIComponent(LATIN ? (e.k || e.h || form).normalize('NFD').replace(/[̀-ͯ]/g, '') : e.h || form) + '" target="_blank" rel="noopener">'
         + (LATIN ? 'Lewis and Short, and more, at Logeion' : 'Liddell and Scott, and more, at Logeion') + '</a></p>';
-      var count = refs.length / 3;
-      h += '<h3>' + count.toLocaleString('en') + (ARABIC ? (count === 1 ? ' verse' : ' verses') + ' in the Quran' : PROSE ? (count === 1 ? ' passage' : ' passages') + ' in ' + AUTHOR : (count === 1 ? ' line' : ' lines') + ' in ' + AUTHOR)
+      var count = refs.length / 3, all = (PALI || ARABIC) && e.t > count ? e.t : count;
+      h += '<h3>' + all.toLocaleString('en') + (PALI ? (all === 1 ? ' use' : ' uses') + ' in these texts' + (all > count ? ' (the first ' + count.toLocaleString('en') + ' places)' : '') : ARABIC ? (count === 1 ? ' verse' : ' verses') + ' in the Quran' : PROSE ? (count === 1 ? ' passage' : ' passages') + ' in ' + AUTHOR : (count === 1 ? ' line' : ' lines') + ' in ' + AUTHOR)
         + '</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>';
-      h += ARABIC ? '<p class="src">Meanings from English Wiktionary (CC BY-SA), where it has the word. Lane, An Arabic-English Lexicon (1863–93), the Perseus Digital Library’s edition. The dictionary form, root and parsing from the Quranic Arabic Corpus (University of Leeds), GPL.</p>'
+      h += PALI ? '<p class="src">The Digital Pāḷi Dictionary (Bodhirasa and others), CC BY-NC-SA 4.0: the headword and parsing from its table of every inflected form; where a word could be more than one, the one it counts most often in the early texts.</p>'
+        : ARABIC ? '<p class="src">Meanings from English Wiktionary (CC BY-SA), where it has the word. Lane, An Arabic-English Lexicon (1863–93), the Perseus Digital Library’s edition. The dictionary form, root and parsing from the Quranic Arabic Corpus (University of Leeds), GPL.</p>'
         : LATIN ? '<p class="src">Lewis and Short (1879), the Perseus Digital Library’s edition (CC BY-SA); the short meaning from William Whitaker’s Words, where it has the word. The dictionary form and parsing from LASLA (Université de Liège), by way of LiLa (CC BY-NC-SA). The IPA is the restored classical pronunciation, its vowel lengths Lewis and Short’s; a vowel it leaves unmarked is written short.</p>'
         : PROSE ? '<p class="src">Middle Liddell (1889), the Perseus Digital Library’s edition (CC BY-SA). The dictionary form and parsing from GLAUx (Keersmaekers, CC BY-SA). The IPA is the classical pronunciation, from Wiktionary.</p>'
         : TRAGIC ? '<p class="src">Middle Liddell (1889), else Cunliffe (1924) and Autenrieth (1895, in part), the Perseus Digital Library’s editions (CC BY-SA). The dictionary form and parsing from the Ancient Greek Dependency Treebank, or GLAUx (Keersmaekers) where the play’s source line says so (CC BY-SA). The IPA is the classical pronunciation, from Wiktionary.</p>'

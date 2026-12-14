@@ -350,8 +350,30 @@
     $('r-width').value = opt.width; $('r-width').nextElementSibling.textContent = 'about ' + Math.round(opt.width * 2.1) + ' letters';
     $('r-num').checked = opt.num; $('r-run').checked = opt.run;
   }
+  /* the text's own emphasis: ** bold **, * italic *, nested either way (Sefaria's Talmud sets the Mishnah in bold and
+     Hebrew words in italic inside it, so "***" can shut both); read as runs of asterisks with a stack, so each tag
+     closes where it should and none is left open */
   function inline(s) {
-    return esc(s).replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>').replace(/\*([^*\n]+?)\*/g, '<i>$1</i>');
+    s = s.replace(/\b(MISHNA|GEMARA):(?=\S)/g, '$1: ');     // (Sefaria runs these headings into the text)
+    var out = '', stack = [];
+    function close(tag) {              // (shut tag; anything opened inside it is shut and opened again after)
+      var again = [];
+      while (stack.length) { var t = stack.pop(); out += '</' + t + '>'; if (t === tag) break; again.unshift(t); }
+      again.forEach(function (t) { out += '<' + t + '>'; stack.push(t); });
+    }
+    function flip(tag) { if (stack.indexOf(tag) >= 0) close(tag); else { out += '<' + tag + '>'; stack.push(tag); } }
+    esc(s).split(/(\*{1,3})/).forEach(function (part, k) {
+      if (k % 2 === 0) { out += part; return; }
+      if (part === '***') {
+        var b = stack.indexOf('b') >= 0, i = stack.indexOf('i') >= 0;
+        if (b && i) { close(stack[stack.length - 1]); close(stack[stack.length - 1]); }
+        else if (b || i) { flip(b ? 'b' : 'i'); flip(b ? 'i' : 'b'); }
+        else { flip('b'); flip('i'); }
+      } else flip(part === '**' ? 'b' : 'i');
+    });
+    if (stack.length)                  // (a stray asterisk, a footnote mark: pairs only, the rest left as they are)
+      return esc(s).replace(/\*\*([^\n]+?)\*\*/g, '<b>$1</b>').replace(/\*([^*\n]+?)\*/g, '<i>$1</i>');
+    return out;
   }
   /* a verse's text as paragraphs: a blank line parts paragraphs, a single line break is kept (verse) */
   function paras(t) {

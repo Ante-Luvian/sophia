@@ -146,7 +146,7 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .chhead::before, .chhead::after { content: "\00a0\2766\00a0"; font-size: .7em; color: var(--gold); }
 .chhead::before { display: inline-block; transform: scaleX(-1); }
 .text { max-width: var(--w); margin: 0 auto; font-size: calc(1.05rem * var(--scr-size, 1)); line-height: 1.6; hyphens: auto; }
-.text p { margin: 0 0 .85em; }
+.text p { margin: 0 0 .85em; text-align: justify; }
 .text p.poem { text-align: left; hyphens: manual; }
 .text p.h { text-align: center; font-style: italic; color: var(--soft); margin: 1.4em 0 .8em; }
 .text p.h b { font-weight: 600; font-style: normal; }

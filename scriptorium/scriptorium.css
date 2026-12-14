@@ -209,3 +209,10 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .works .sect h2 .sn { font-size: .55em; margin-left: .4rem; }
 .works .sect .subs { font-style: normal; font-size: .92rem; line-height: 1.7; margin-top: .3rem; }
 .tag.sub { justify-content: space-between; text-align: left; } .tag.sub .tv { flex: 1; text-align: left; }
+
+/* the catalogue's own head: plain, set left like the list under it */
+.shead { margin: 1.6rem 0 1rem; }
+.shead h1 { margin: 0; font-weight: 400; font-size: 2.4rem; line-height: 1.1; }
+.shead p { margin: .35rem 0 0; color: var(--faint); }
+.cnote { margin: -.3rem 0 .8rem; font-size: .9rem; color: var(--faint); font-style: italic; } .cnote a { font-style: normal; margin-left: .3rem; }
+.scriptorium .csearch { justify-content: flex-start; margin-left: 0; }

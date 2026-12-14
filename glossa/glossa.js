@@ -25,6 +25,15 @@
   // (each paragraph's words in a span: only the words light up and take a tap, not the box under the other layers)
   function spans(h) { return h.replace(/<p>/g, '<p><span class="hl">').replace(/<\/p>/g, '</span></p>'); }
   function numbered(n, h) { var s = '<sup class="gn">' + n + '</sup>'; h = spans(h); return /^<p><span class="hl">/.test(h) ? '<p><span class="hl">' + s + h.slice(20) : s + h; }
+  // (a section folded under a button, closed until asked for)
+  function fold(sec, name) {
+    var d = el('details', 'gfold');
+    d.appendChild(el('summary', null, esc(name)));
+    var h = sec.querySelector('h2');
+    if (h) h.remove();
+    d.appendChild(sec);
+    return d;
+  }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 
   var BOOKS = [], cur = { b: null, i: 0 };
@@ -149,7 +158,7 @@
         lc.appendChild(box);
       });
       low.appendChild(lc);
-      $page.appendChild(low);
+      $page.appendChild(fold(low, 'Other commentaries'));
 
       // the parallels: where the Mishnah, the Tosefta, the Jerusalem Talmud and Scripture say the same
       var par = el('section', 'gpar');
@@ -173,13 +182,13 @@
         par.appendChild(box);
       });
       if (!any) par.appendChild(el('p', 'none', 'No parallels recorded for this page.'));
-      $page.appendChild(par);
+      $page.appendChild(fold(par, 'Parallels'));
 
       var nav = el('nav', 'gnav');
       var prev = i > 0 ? [b, i - 1] : BOOKS.indexOf(b) > 0 ? [BOOKS[BOOKS.indexOf(b) - 1], BOOKS[BOOKS.indexOf(b) - 1][3] - 1] : null;
       var next = i < b[3] - 1 ? [b, i + 1] : BOOKS.indexOf(b) < BOOKS.length - 1 ? [BOOKS[BOOKS.indexOf(b) + 1], 0] : null;
       if (prev) { var pa = el('a', null, '← ' + esc(prev[0][0]) + ' ' + label(prev[0], prev[1])); pa.href = '#' + encodeURIComponent(prev[0][0] + ' ' + label(prev[0], prev[1])); nav.appendChild(pa); }
-      if (next) { var na = el('a', null, esc(next[0][0]) + ' ' + label(next[0], next[1]) + ' →'); na.href = '#' + encodeURIComponent(next[0][0] + ' ' + label(next[0], next[1])); nav.appendChild(na); }
+      if (next) { var na = el('a', 'next',  esc(next[0][0]) + ' ' + label(next[0], next[1]) + ' →'); na.href = '#' + encodeURIComponent(next[0][0] + ' ' + label(next[0], next[1])); nav.appendChild(na); }
       $page.appendChild(nav);
       layout();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
@@ -259,6 +268,12 @@
   });
   $t.addEventListener('change', function () { go(BOOKS[+$t.value], 0); });
   $a.addEventListener('change', function () { go(cur.b, +$a.value); });
+  // (the arrow keys turn the page)
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target.tagName || ''))) return;
+    var a = e.key === 'ArrowRight' ? $page.querySelector('.gnav a.next') : e.key === 'ArrowLeft' ? $page.querySelector('.gnav a:not(.next)') : null;
+    if (a) { e.preventDefault(); location.hash = a.getAttribute('href').slice(1); }
+  });
   window.addEventListener('hashchange', function () { cur = fromHash(); render(); });
 
   get('books.json').then(function (bs) {

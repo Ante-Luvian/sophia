@@ -59,3 +59,9 @@
 .vilna .hl, .vilna .hl * { pointer-events: auto; }
 .vilna .on { background: none; }
 .vilna .on .hl { background: color-mix(in srgb, var(--gold) 22%, transparent); }
+.gnav a.next { margin-left: auto; }
+.gfold { margin-top: 1.6rem; }
+.gfold > summary { cursor: pointer; list-style: none; text-align: center; font-variant: small-caps; letter-spacing: .05em; color: var(--red);
+                   padding: .45rem 1rem; border: 1px solid var(--rule); border-radius: 4px; width: max-content; margin: 0 auto; }
+.gfold > summary::-webkit-details-marker { display: none; }
+.gfold[open] > summary { margin-bottom: 1rem; }

@@ -356,7 +356,7 @@
       }
       // Taylor's own in the inner margin, the ancient commentators in the outer
       // (the outer margin by date: Plutarch, Proclus with those he reports, Hermeas, Chalcidius, then the moderns)
-      var OUTER = ['Plutarch', 'Proclus'], LATE = ['Hermeas', 'Chalcidius', 'Archer-Hind', 'Jowett'];
+      var OUTER = ['Aristotle', 'Plutarch', 'Alcinous', 'Maximus of Tyre', 'Plotinus', 'Porphyry', 'Iamblichus', 'Sallustius', 'Proclus'], LATE = ['Hermeas', 'Chalcidius', 'Archer-Hind', 'Jowett'];
       ['Aristotle', 'Theophrastus', 'Speusippus', 'Xenocrates', 'Crantor', 'Praxiphanes', 'Posidonius', 'Eudorus',
        'Moderatus', 'Plutarch', 'Nicomachus', 'Numenius', 'Albinus', 'Atticus', 'Taurus', 'Severus', 'Harpocration',
        'Ptolemy', 'Plotinus', 'Origen', 'Longinus', 'Amelius', 'Porphyry', 'Iamblichus', 'Theodorus', 'Syrianus'

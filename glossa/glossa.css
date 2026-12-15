@@ -83,4 +83,10 @@
 /* Plato: the Stephanus sections lit in the text itself */
 .gplato .gtext .gs { cursor: auto; padding: 0; }
 .gplato .gtext .hl { cursor: pointer; border-radius: 3px; }
+.gplato .gc .lem { font-style: italic; color: var(--soft); }
+.gplato .cn { font-size: .92em; color: var(--muted); border-top: 1px solid var(--hair); margin-top: .3rem; padding-top: .2rem; }
+.gplato .cn p { margin: 0 0 .2rem; }
+.gplato .gintro .gcols p { margin: 0 0 .6rem; }
+.gplato .gcol h2 { margin-top: 1rem; }
+.gplato .gcol h2:first-of-type { margin-top: 0; }
 .vilna .hl.on { background: color-mix(in srgb, var(--gold) 22%, transparent); }

@@ -318,12 +318,13 @@
       $page.appendChild(el('header', 'ghead', '<p class="work">Plato</p><h1>' + esc(b[0]) + ' <span>' + pg + '</span></h1>'));
       var centre = el('section', 'gtext');
       centre.innerHTML = '<div class="sp sp-l"></div><div class="sp sp-r"></div><h2>Thomas Taylor</h2>';
-      var p = null, notes = [];
+      var p = null, notes = [], comm = {};
       secs.forEach(function (s) {
+        (s[3] || []).forEach(function (c) { (comm[c[0]] = comm[c[0]] || []).push([s[0], c]); });
         s[1].split('\n').forEach(function (line, k) {
           if (!line.trim()) return;
           // (a new paragraph for each speech or paragraph; the section's first words run on unless a speaker begins)
-          if (!p || k > 0 || /^[A-Z][a-z]{1,9}\. /.test(line) || /^Epistle [IVXL\d]+/.test(line)) {
+          if (!p || (k > 0 && !/^[a-z]/.test(line)) || /^[A-Z][a-z]{1,9}\. /.test(line) || /^Epistle [IVXL\d]+/.test(line)) {
             p = el('p', 'gs');
             centre.appendChild(p);
           } else p.appendChild(document.createTextNode(' '));
@@ -336,19 +337,42 @@
       if (!secs.length) centre.appendChild(el('p', 'none', 'This page is not in Taylor’s translation.'));
       var left = el('aside', 'gcol v-left'), right = el('aside', 'gcol v-right');
       [left, right].forEach(function (c) { c.innerHTML = '<div class="sp sp-a"></div><div class="sp sp-b"></div>'; });
+      function paras(t) { return '<p>' + esc(t).replace(/\n+/g, '</p><p>') + '</p>'; }
+      // (a commentary's comment: its lemma, its text, and the translator's notes to it)
+      function comment(v, c) {
+        var h = (c[1] ? '<p class="lem">' + esc(c[1]) + '</p>' : '') + paras(c[2]);
+        if (c[3] && c[3].length) h += '<div class="cn">' + c[3].map(function (n) { return '<p>' + esc(n[0]) + '. ' + esc(n[1]) + '</p>'; }).join('') + '</div>';
+        var d = el('div', 'gc', numbered(v, h));
+        d.dataset.v = v;
+        return d;
+      }
       if (notes.length) {
         left.appendChild(el('h2', null, 'Taylor’s Notes'));
         notes.forEach(function (it) {
-          var h = '<p>' + esc(it[1][0] + ' ' + it[1][1]).replace(/\n+/g, '</p><p>') + '</p>';
-          var d = el('div', 'gc', numbered(it[0], h));
+          var d = el('div', 'gc', numbered(it[0], paras(it[1][0] + ' ' + it[1][1])));
           d.dataset.v = it[0];
           left.appendChild(d);
         });
       }
+      // Taylor's own in the inner margin, the ancient commentators in the outer
+      [['Taylor’s Additional Notes', "Taylor's Additional Notes", left], ['Proclus', 'Proclus', right], ['Hermeas', 'Hermeas', right]].forEach(function (k) {
+        if (!comm[k[1]]) return;
+        k[2].appendChild(el('h2', null, k[0]));
+        comm[k[1]].forEach(function (it) { k[2].appendChild(comment(it[0], it[1])); });
+      });
       var grid = el('div', 'vilna');
       grid.appendChild(left); grid.appendChild(centre); grid.appendChild(right);
       $page.appendChild(grid);
       PAGE = { box: grid, main: centre, left: left, right: right };
+      // Taylor's introductions, which stand before the text in his volumes, folded under the page they open
+      (comm["Taylor's Introduction"] || []).forEach(function (it) {
+        var sec = el('section', 'gfoot gintro');
+        sec.innerHTML = '<h2>' + esc(it[1][1]) + '</h2>';
+        var d = el('div', 'gcols');
+        d.innerHTML = paras(it[1][2]) + (it[1][3].length ? '<div class="cn">' + it[1][3].map(function (n) { return '<p>' + esc(n[0]) + ' ' + esc(n[1]) + '</p>'; }).join('') + '</div>' : '');
+        sec.appendChild(d);
+        $page.appendChild(fold(sec, 'Taylor’s ' + it[1][1]));
+      });
       var nav = el('nav', 'gnav');
       pager(nav, b, i);
       $page.appendChild(nav);

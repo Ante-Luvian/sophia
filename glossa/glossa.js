@@ -355,10 +355,18 @@
         });
       }
       // Taylor's own in the inner margin, the ancient commentators in the outer
-      [['Taylor’s Additional Notes', "Taylor's Additional Notes", left], ['Proclus', 'Proclus', right], ['Hermeas', 'Hermeas', right]].forEach(function (k) {
-        if (!comm[k[1]]) return;
-        k[2].appendChild(el('h2', null, k[0]));
-        comm[k[1]].forEach(function (it) { k[2].appendChild(comment(it[0], it[1])); });
+      // (the outer margin by date: Plutarch, Proclus with those he reports, Hermeas, Chalcidius, then the moderns)
+      var OUTER = ['Plutarch', 'Proclus'], LATE = ['Hermeas', 'Chalcidius', 'Archer-Hind', 'Jowett'];
+      ['Aristotle', 'Theophrastus', 'Speusippus', 'Xenocrates', 'Crantor', 'Praxiphanes', 'Posidonius', 'Eudorus',
+       'Moderatus', 'Plutarch', 'Nicomachus', 'Numenius', 'Albinus', 'Atticus', 'Taurus', 'Severus', 'Harpocration',
+       'Ptolemy', 'Plotinus', 'Origen', 'Longinus', 'Amelius', 'Porphyry', 'Iamblichus', 'Theodorus', 'Syrianus'
+      ].forEach(function (a) { OUTER.push(a + ', in Proclus'); });
+      OUTER = OUTER.concat(LATE);
+      Object.keys(comm).forEach(function (k) { if (OUTER.indexOf(k) < 0 && !/^Taylor's/.test(k)) OUTER.push(k); });
+      [["Taylor's Additional Notes", left]].concat(OUTER.map(function (k) { return [k, right]; })).forEach(function (k) {
+        if (!comm[k[0]]) return;
+        k[1].appendChild(el('h2', null, k[0].replace(/'/g, '’')));
+        comm[k[0]].forEach(function (it) { k[1].appendChild(comment(it[0], it[1])); });
       });
       var grid = el('div', 'vilna');
       grid.appendChild(left); grid.appendChild(centre); grid.appendChild(right);

@@ -356,13 +356,12 @@
       }
       // Taylor's own in the inner margin, the ancient commentators in the outer
       // (the outer margin by date: Plutarch, Proclus with those he reports, Hermeas, Chalcidius, then the moderns)
-      var OUTER = ['Aristotle', 'Plutarch', 'Alcinous', 'Maximus of Tyre', 'Plotinus', 'Porphyry', 'Iamblichus', 'Sallustius', 'Proclus'], LATE = ['Hermeas', 'Chalcidius', 'Archer-Hind', 'Jowett'];
+      var OUTER = ['Aristotle', 'Plutarch', 'Alcinous', 'Maximus of Tyre', 'Plotinus', 'Porphyry', 'Iamblichus', 'Sallustius', 'Proclus'], LATE = ['Hermeas', 'Chalcidius', 'Bohn', 'Poste', 'Riddell', 'Campbell', 'Thompson', 'Paley', 'Archer-Hind', 'Stock', 'Jowett', 'Newhall', 'Heidel', 'Bury', 'England'];
       ['Aristotle', 'Theophrastus', 'Speusippus', 'Xenocrates', 'Crantor', 'Praxiphanes', 'Posidonius', 'Eudorus',
        'Moderatus', 'Plutarch', 'Nicomachus', 'Numenius', 'Albinus', 'Atticus', 'Taurus', 'Severus', 'Harpocration',
        'Ptolemy', 'Plotinus', 'Origen', 'Longinus', 'Amelius', 'Porphyry', 'Iamblichus', 'Theodorus', 'Syrianus'
       ].forEach(function (a) { OUTER.push(a + ', in Proclus'); });
       OUTER = OUTER.concat(LATE);
-      OUTER = OUTER.concat(['Bohn']);
       Object.keys(comm).forEach(function (k) { if (OUTER.indexOf(k) < 0 && !/^Taylor's|Introduction$/.test(k)) OUTER.push(k); });
       [["Taylor's Additional Notes", left]].concat(OUTER.map(function (k) { return [k, right]; })).forEach(function (k) {
         if (!comm[k[0]]) return;
@@ -374,8 +373,10 @@
       $page.appendChild(grid);
       PAGE = { box: grid, main: centre, left: left, right: right };
       // Taylor's introductions, which stand before the text in his volumes, folded under the page they open
-      // (and Jowett's and Bohn's, after his)
-      ["Taylor's Introduction", "Jowett's Introduction", "Bohn's Introduction"].reduce(function (a, k) {
+      // (and Jowett's, Bohn's and the other editors', after his)
+      ["Taylor's Introduction", "Jowett's Introduction", "Bohn's Introduction"].concat(Object.keys(comm).filter(function (k) {
+        return /'s Introduction$/.test(k) && ["Taylor's Introduction", "Jowett's Introduction", "Bohn's Introduction"].indexOf(k) < 0;
+      })).reduce(function (a, k) {
         return a.concat((comm[k] || []).map(function (it) { return [it[0], [k.replace(/'s Introduction$/, '')].concat(it[1].slice(1))]; }));
       }, []).forEach(function (it) {
         var sec = el('section', 'gfoot gintro');

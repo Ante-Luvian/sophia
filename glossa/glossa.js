@@ -362,7 +362,8 @@
        'Ptolemy', 'Plotinus', 'Origen', 'Longinus', 'Amelius', 'Porphyry', 'Iamblichus', 'Theodorus', 'Syrianus'
       ].forEach(function (a) { OUTER.push(a + ', in Proclus'); });
       OUTER = OUTER.concat(LATE);
-      Object.keys(comm).forEach(function (k) { if (OUTER.indexOf(k) < 0 && !/^Taylor's/.test(k)) OUTER.push(k); });
+      OUTER = OUTER.concat(['Bohn']);
+      Object.keys(comm).forEach(function (k) { if (OUTER.indexOf(k) < 0 && !/^Taylor's|Introduction$/.test(k)) OUTER.push(k); });
       [["Taylor's Additional Notes", left]].concat(OUTER.map(function (k) { return [k, right]; })).forEach(function (k) {
         if (!comm[k[0]]) return;
         k[1].appendChild(el('h2', null, k[0].replace(/'/g, '’')));
@@ -373,13 +374,16 @@
       $page.appendChild(grid);
       PAGE = { box: grid, main: centre, left: left, right: right };
       // Taylor's introductions, which stand before the text in his volumes, folded under the page they open
-      (comm["Taylor's Introduction"] || []).forEach(function (it) {
+      // (and Jowett's and Bohn's, after his)
+      ["Taylor's Introduction", "Jowett's Introduction", "Bohn's Introduction"].reduce(function (a, k) {
+        return a.concat((comm[k] || []).map(function (it) { return [it[0], [k.replace(/'s Introduction$/, '')].concat(it[1].slice(1))]; }));
+      }, []).forEach(function (it) {
         var sec = el('section', 'gfoot gintro');
         sec.innerHTML = '<h2>' + esc(it[1][1]) + '</h2>';
         var d = el('div', 'gcols');
         d.innerHTML = paras(it[1][2]) + (it[1][3].length ? '<div class="cn">' + it[1][3].map(function (n) { return '<p>' + esc(n[0]) + ' ' + esc(n[1]) + '</p>'; }).join('') + '</div>' : '');
         sec.appendChild(d);
-        $page.appendChild(fold(sec, 'Taylor’s ' + it[1][1]));
+        $page.appendChild(fold(sec, it[1][0] + '’s ' + it[1][1]));
       });
       var nav = el('nav', 'gnav');
       pager(nav, b, i);

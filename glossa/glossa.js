@@ -56,6 +56,14 @@
       }
       return { b: BOOKS[0], i: 0 };
     }
+    if (KIND === 'plato') {                         // ("Republic 514" or "Republic 514b": that Stephanus page)
+      var r = h.match(/^(.+?)\s+(\d+)([a-e])?$/i), pb = r && find(r[1]);
+      if (pb) {
+        var pk = pb[6].labels.indexOf(r[2]);
+        if (pk >= 0) return { b: pb, i: pk, s: (r[3] || '').toLowerCase() };
+      }
+      return { b: BOOKS[0], i: 0 };
+    }
     var m = h.match(/^(.+?)\s+(\d+[ab])$/i);
     var b = m && find(m[1]);
     if (b) {
@@ -78,6 +86,7 @@
 
   function render() {
     if (KIND === 'bible') return renderBible();
+    if (KIND === 'plato') return renderPlato();
     var b = cur.b, i = cur.i, ch = i + 1, side = label(b, i).slice(-1);
     fillPickers();
     document.title = b[0] + ' ' + label(b, i) + ' | The Glossa | Soφia';
@@ -292,6 +301,64 @@
       layout();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
       window.scrollTo(0, 0);
+    }).catch(function () { $page.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
+  }
+
+  /* Plato: a Stephanus page of Taylor's translation in the middle, its sections marked a to e in the text, and Taylor's
+     notes on them in the margin. A section that begins in the middle of a speech runs on in its paragraph. */
+  function renderPlato() {
+    var b = cur.b, i = cur.i, pg = label(b, i), want = cur.s;
+    fillPickers();
+    document.title = b[0] + ' ' + pg + ' | The Glossa | Soφia';
+    $page.innerHTML = '<p class="wait">Loading…</p>';
+    get(b[1] + '.json').then(function (work) {
+      var secs = work[pg] || [];
+      $page.innerHTML = '';
+      $page.className = 'gpage gplato';
+      $page.appendChild(el('header', 'ghead', '<p class="work">Plato</p><h1>' + esc(b[0]) + ' <span>' + pg + '</span></h1>'));
+      var centre = el('section', 'gtext');
+      centre.innerHTML = '<div class="sp sp-l"></div><div class="sp sp-r"></div><h2>Thomas Taylor</h2>';
+      var p = null, notes = [];
+      secs.forEach(function (s) {
+        s[1].split('\n').forEach(function (line, k) {
+          if (!line.trim()) return;
+          // (a new paragraph for each speech or paragraph; the section's first words run on unless a speaker begins)
+          if (!p || k > 0 || /^[A-Z][a-z]{1,9}\. /.test(line) || /^Epistle [IVXL\d]+/.test(line)) {
+            p = el('p', 'gs');
+            centre.appendChild(p);
+          } else p.appendChild(document.createTextNode(' '));
+          var sp = el('span', 'hl', (k === 0 ? '<sup class="gn">' + s[0] + '</sup>' : '') + esc(line));
+          sp.dataset.v = s[0];
+          p.appendChild(sp);
+        });
+        s[2].forEach(function (n) { notes.push([s[0], n]); });
+      });
+      if (!secs.length) centre.appendChild(el('p', 'none', 'This page is not in Taylor’s translation.'));
+      var left = el('aside', 'gcol v-left'), right = el('aside', 'gcol v-right');
+      [left, right].forEach(function (c) { c.innerHTML = '<div class="sp sp-a"></div><div class="sp sp-b"></div>'; });
+      if (notes.length) {
+        left.appendChild(el('h2', null, 'Taylor’s Notes'));
+        notes.forEach(function (it) {
+          var h = '<p>' + esc(it[1][0] + ' ' + it[1][1]).replace(/\n+/g, '</p><p>') + '</p>';
+          var d = el('div', 'gc', numbered(it[0], h));
+          d.dataset.v = it[0];
+          left.appendChild(d);
+        });
+      }
+      var grid = el('div', 'vilna');
+      grid.appendChild(left); grid.appendChild(centre); grid.appendChild(right);
+      $page.appendChild(grid);
+      PAGE = { box: grid, main: centre, left: left, right: right };
+      var nav = el('nav', 'gnav');
+      pager(nav, b, i);
+      $page.appendChild(nav);
+      layout();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+      if (want) {
+        light(want);
+        var at = centre.querySelector('[data-v="' + want + '"]');
+        if (at) at.scrollIntoView({ block: 'center' });
+      } else window.scrollTo(0, 0);
     }).catch(function () { $page.innerHTML = '<p class="wait">Could not be loaded.</p>'; });
   }
 

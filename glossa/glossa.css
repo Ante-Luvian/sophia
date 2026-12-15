@@ -80,3 +80,7 @@
 .gbible .gcol h2 { margin-top: 1.1rem; }
 .vilna .gv.on { background: color-mix(in srgb, var(--gold) 22%, transparent); }
 .gbible .gcol, .gbible .gc { text-align: justify; }
+/* Plato: the Stephanus sections lit in the text itself */
+.gplato .gtext .gs { cursor: auto; padding: 0; }
+.gplato .gtext .hl { cursor: pointer; border-radius: 3px; }
+.vilna .hl.on { background: color-mix(in srgb, var(--gold) 22%, transparent); }

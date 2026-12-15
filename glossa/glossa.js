@@ -324,11 +324,14 @@
         s[1].split('\n').forEach(function (line, k) {
           if (!line.trim()) return;
           // (a new paragraph for each speech or paragraph; the section's first words run on unless a speaker begins)
-          if (!p || (k > 0 && !/^[a-z]/.test(line)) || /^[A-Z][a-z]{1,9}\. /.test(line) || /^Epistle [IVXL\d]+/.test(line)) {
+          // (a speech: its speaker's name in full, as the Hexapla's Plato has it)
+          var who = /^\u0001([^\u0002]*)\u0002/.exec(line);
+          if (who) line = line.slice(who[0].length);
+          if (!p || who || (k > 0 && !/^[a-z]/.test(line)) || /^Epistle [IVXL\d]+/.test(line)) {
             p = el('p', 'gs');
             centre.appendChild(p);
           } else p.appendChild(document.createTextNode(' '));
-          var sp = el('span', 'hl', (k === 0 ? '<sup class="gn">' + s[0] + '</sup>' : '') + esc(line));
+          var sp = el('span', 'hl', (k === 0 ? '<sup class="gn">' + s[0] + '</sup>' : '') + (who ? '<span class="spk">' + esc(who[1]) + '</span> ' : '') + esc(line));
           sp.dataset.v = s[0];
           p.appendChild(sp);
         });

@@ -90,3 +90,6 @@
 .gplato .gcol h2 { margin-top: 1rem; }
 .gplato .gcol h2:first-of-type { margin-top: 0; }
 .vilna .hl.on { background: color-mix(in srgb, var(--gold) 22%, transparent); }
+
+/* a speaker's name, as the Hexapla's Plato (hexapla/homer/homer.css .spk) */
+.gplato .spk { font-variant: small-caps; letter-spacing: .04em; color: var(--red); }

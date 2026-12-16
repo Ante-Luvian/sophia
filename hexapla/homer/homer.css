@@ -42,7 +42,7 @@
 
 /* the reading bar: the modes and the three switches, at the top of the window while reading */
 body.homer .sbar { margin-bottom: 0; }
-.rbar { position: sticky; top: var(--sbar-h, 0); z-index: 4; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; align-items: center; justify-content: center;
+.rbar { position: sticky; top: var(--sbar-h, 0); z-index: 4; display: flex; flex-wrap: wrap; gap: .8rem 1.6rem; align-items: center; justify-content: center;
   padding: .45rem 0; margin-bottom: 1.6rem; background: var(--paper); border-bottom: 1px solid var(--rule); }
 .rbar .modes { display: flex; }
 .rbar .modes button { font: inherit; font-size: .85rem; color: var(--ink); background: var(--field); border: 1px solid var(--rule);

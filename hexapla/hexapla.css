@@ -3,7 +3,7 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .hexapla .rhead { margin-bottom: 1.6rem; }
 .hexapla .rhead .from { max-width: 34rem; }
 
-.sbar { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: center; justify-content: center;
+.sbar { display: flex; flex-wrap: wrap; gap: .8rem 1.6rem; align-items: center; justify-content: center;
   padding: .8rem 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin-bottom: 2rem;
   position: sticky; top: 0; z-index: 5; background: var(--paper);
   box-shadow: 0 0 0 100vmax var(--paper); clip-path: inset(0 -100vmax); }
@@ -12,7 +12,7 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .sbar select, .sbar input[type=text] { font: inherit; font-size: .9rem; color: var(--ink); background: var(--field);
   border: 1px solid var(--rule); padding: .25rem .4rem; border-radius: 0; }
 .sbar #s-book { max-width: 13rem; }
-.sbar form { display: flex; gap: .4rem; }
+.sbar form { display: flex; gap: .6rem; }
 .sbar input[type=text] { width: 11rem; }
 .sbar button, .hexapla .more { font: inherit; font-size: .85rem; color: var(--on-red); background: var(--red); border: 0; padding: .3rem .75rem; cursor: pointer; }
 

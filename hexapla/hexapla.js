@@ -335,6 +335,7 @@
         body.appendChild(hr);
       }
       t.forEach(function (p) {
+        if (p[2]) body.appendChild(el('h3', 'vhead', p[2]));     // (a section's heading, where the edition has one)
         var d = el('div', 'verse');
         d.dataset.v = p[0];
         var words = (opt.tagged && l && l.k[p[0]] && l.k[p[0]].length) ? taggedHtml(l.k[p[0]]) : CFG.html ? p[1] : esc(p[1]);
@@ -1010,3 +1011,17 @@
   h();
   if (window.ResizeObserver) new ResizeObserver(h).observe(sb); else window.addEventListener('resize', h);
 })();
+
+/* on this computer only (never on the live site): collections kept in hexapla/local/, which is not published, join the list */
+if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) {
+  fetch('/hexapla/local/collections.json').then(function (r) { return r.ok ? r.json() : []; }).then(function (cs) {
+    var s = document.getElementById('s-col');
+    if (!s) return;
+    cs.forEach(function (c) {
+      if (s.querySelector('option[value="' + c[1] + '"]')) return;
+      var after = s.querySelector('option[value="' + c[0] + '"]'), o = document.createElement('option');
+      o.value = c[1]; o.textContent = c[2];
+      if (after) after.after(o); else s.appendChild(o);
+    });
+  }).catch(function () {});
+}

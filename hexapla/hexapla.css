@@ -253,3 +253,4 @@ body.sheet-drag { cursor: ew-resize; user-select: none; }
 .sheet .jas { font-size: .92em; line-height: 1.55; }
 .hecomm { font-size: 1.12em; line-height: 1.75; text-align: right; }
 .vt sup.fm { font-size: .7em; color: var(--muted); }
+.netn li:not(:has(> .nn)) { padding-left: 0; }

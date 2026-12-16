@@ -188,7 +188,7 @@
 
   // ── text ──────────────────────────────────────────────────────────────────
   function text(b) {
-    return get(b.local ? '/hexapla/local/text/' + b.slug + '.json' : 'text/' + b.slug + '.json').then(function (t) {
+    return get('text/' + b.slug + '.json').then(function (t) {
       // (a book whose chapters are numbered from elsewhere, as the Additions to Esther's 10 to 16: read as 1, 2, 3 …,
       //  the printed numbers kept as its chapters' labels)
       if (!t[1] && !t._n) {
@@ -197,7 +197,7 @@
           var o = { _n: 1 };
           ks.forEach(function (k, i) { o[i + 1] = t[k]; });
           b.labels = ks; t = o;
-          cache[(b.local ? '/hexapla/local/text/' : 'text/') + b.slug + '.json'] = Promise.resolve(o);
+          cache['text/' + b.slug + '.json'] = Promise.resolve(o);
         }
       }
       return t;
@@ -317,7 +317,7 @@
         head.innerHTML = '<p class="work">' + esc(wk[0]) + (wk[1] ? ' <span>' + esc(wk[1]) + '</span>' : '') + '</p><h1>' + esc(b.short || b.name) + ' <span>' + esc(chLabel(b, ch)) + '</span></h1>'
           + (b.cnames && b.cnames[ch - 1] ? '<p class="sname">' + esc(b.cnames[ch - 1]) + '</p>' : '');
       } else
-      head.innerHTML = '<p class="work">The Holy Bible <span>' + (b.local ? 'New Revised Standard Version' : 'King James Version') + '</span></p><h1>' + esc(b.name) + ' <span>' + (b.chapters > 1 ? esc(chLabel(b, ch)) : '') + '</span></h1>';
+      head.innerHTML = '<p class="work">The Holy Bible <span>' + 'King James Version' + '</span></p><h1>' + esc(b.name) + ' <span>' + (b.chapters > 1 ? esc(chLabel(b, ch)) : '') + '</span></h1>';
       box.appendChild(head);
       /* a book's (or with intro "ch", each chapter's) introduction above its first verse, where the reader turns it on */
       if (CFG.intro && opt.intro && (CFG.intro === 'ch' || ch === 1)) {
@@ -483,7 +483,6 @@
     if (b.il || net) list.push([b.il ? lang + (net ? ' & notes' : '') : net === 'own' ? 'Notes' : 'NET notes', function () { return langPane(b, ch, v, net, own); }, 'words']);
     if (CFG.xref !== false) list.push(['Cross-references', function () { return xrefPane(b, ch, v); }]);
     if (COL === 'bible') list.push(['Quoted', function () { return quotesPane(ref); }]);
-    (window.hxTabs || []).forEach(function (f) { var t = f(COL, b, ch, v); if (t) list.push(t); });
     if (!list.length && !hasComm(b, ch, v)) {      // (nothing to study on this passage: a hadith with no notes)
       tools.remove(); node.classList.remove('open');
       if (sb) { sb.setAttribute('aria-expanded', 'false'); sb.textContent = 'Study'; sb.hidden = true; }
@@ -948,13 +947,8 @@
   });
 
   (COL === 'bible' ? Promise.resolve({}) : get('config.json').catch(function () { return {}; })).then(function (c) { CFG = c || {}; return get('books.json'); }).then(function (bs) {
-    // (on this computer only: books kept in hexapla/local/, which is not published)
-    if (COL !== 'bible' || !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return bs;
-    return fetch('/hexapla/local/books.json').then(function (r) { return r.ok ? r.json() : []; })
-      .catch(function () { return []; }).then(function (x) { return bs.concat(x); });
-  }).then(function (bs) {
     BOOKS = bs.map(function (b) {
-      var o = { name: b[0], slug: b[1], t: b[2], chapters: b[3], il: b[4], names: b[5], key: norm(b[0]), local: !!b[7] };
+      var o = { name: b[0], slug: b[1], t: b[2], chapters: b[3], il: b[4], names: b[5], key: norm(b[0]) };
       if (b[6]) { o.labels = b[6].labels; o.short = b[6].short; o.cnames = b[6].cnames; if (b[6].alias) b[6].alias.forEach(function (a) { ALIAS[norm(a)] = b[0]; }); }
       return o;
     });
@@ -1007,10 +1001,6 @@
   });
 })();
 
-/* on this computer only (never on the live site): notes kept in hexapla/local/, which is not published */
-if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) {
-  (function () { var s = document.createElement('script'); s.src = '/hexapla/local/study.js'; s.onerror = function () { s.remove(); }; document.head.appendChild(s); })();
-}
 
 /* the search bar stays at the top of the window; the column heads sit under it */
 (function () {

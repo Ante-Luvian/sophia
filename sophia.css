@@ -103,10 +103,15 @@ html[data-wide] .rbar, html[data-wide] .whead, html[data-wide] .ghead .key { max
 .top .wide:hover { color: var(--red); }
 @media print { .top .wide { display: none; } }
 
-/* reading options in every tool: four columns, opening wider than the text when the text is narrow */
-.opts[open] .opanel { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem 2.4rem;
-  width: min(calc(100vw - 2.5rem), 76rem); margin-left: 50%; transform: translateX(-50%); }
+/* reading options in every tool: the button keeps its place in the bar; the options open in four columns in a
+   panel under the bar, wider than the text when the text is narrow */
+.opts, .opts[open] { flex: none; flex-basis: auto; position: static; }
+.opts[open] summary { text-align: left; }
+.opts[open] .opanel { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); z-index: 6;
+  width: min(calc(100vw - 2.5rem), 76rem); margin: 0; box-sizing: border-box; padding: 1rem 1.25rem .6rem;
+  background: var(--paper); border-bottom: 1px solid var(--red); max-height: 42vh; overflow-y: auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem 2.4rem; box-shadow: 0 6px 14px var(--shadow-up, rgba(0,0,0,.25)); }
+.opts[open] .opanel label { margin-bottom: .15rem; line-height: 1.3; }
+.opts[open] .opanel .osize { margin-top: .35rem; }
 @media (max-width: 60rem) { .opts[open] .opanel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 34rem) { .opts[open] .opanel { grid-template-columns: 1fr; } }
-
-.opts[open] { min-width: 0; max-width: 100%; }

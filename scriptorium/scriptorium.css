@@ -117,7 +117,7 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
   border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 0 auto 2.2rem; max-width: 42rem; }
 .rbar .back { font-size: .9rem; text-decoration: none; color: var(--red); }
 .rbar #r-ch { max-width: 16rem; }
-.reader .rbar { justify-content: space-between; }
+.reader .rbar { justify-content: space-between; position: relative; z-index: 5; }
 .reader .rbar #r-ch { flex: 1 1 10rem; max-width: none; min-width: 0; }
 .rbar .opts summary { white-space: nowrap; }
 .rbar .rwhole { font: inherit; font-size: .85rem; color: var(--red); background: none; border: 1px solid var(--red); padding: .2rem .6rem; cursor: pointer; }
@@ -128,8 +128,6 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .opts summary { font-size: .9rem; font-style: italic; color: var(--red); cursor: pointer; list-style: none; padding: .25rem .2rem; }
 .opts summary::-webkit-details-marker { display: none; }
 .opts summary::before { content: "\2630\00a0"; font-style: normal; font-size: .85em; }
-.opts[open] { flex-basis: 100%; }
-.opts[open] summary { text-align: center; }
 .opanel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .3rem 1.6rem; padding: .8rem 0 .2rem; }
 .opanel label { display: flex; gap: .45rem; align-items: baseline; font-size: .9rem; line-height: 1.35; margin: 0 0 .3rem; cursor: pointer; }
 .opanel input { accent-color: var(--red); flex: none; }

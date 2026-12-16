@@ -187,7 +187,22 @@
   }
 
   // ── text ──────────────────────────────────────────────────────────────────
-  function text(b) { return get('text/' + b.slug + '.json'); }
+  function text(b) {
+    return get(b.local ? '/hexapla/local/text/' + b.slug + '.json' : 'text/' + b.slug + '.json').then(function (t) {
+      // (a book whose chapters are numbered from elsewhere, as the Additions to Esther's 10 to 16: read as 1, 2, 3 …,
+      //  the printed numbers kept as its chapters' labels)
+      if (!t[1] && !t._n) {
+        var ks = Object.keys(t).filter(function (k) { return /^\d+$/.test(k); }).sort(function (x, y) { return x - y; });
+        if (ks.length) {
+          var o = { _n: 1 };
+          ks.forEach(function (k, i) { o[i + 1] = t[k]; });
+          b.labels = ks; t = o;
+          cache[(b.local ? '/hexapla/local/text/' : 'text/') + b.slug + '.json'] = Promise.resolve(o);
+        }
+      }
+      return t;
+    });
+  }
   /* the KJV words of a reference string, e.g. "1 John 4:9-10" (null if not found) */
   function passage(ref) {
     var r = parseRef(ref);
@@ -302,7 +317,7 @@
         head.innerHTML = '<p class="work">' + esc(wk[0]) + (wk[1] ? ' <span>' + esc(wk[1]) + '</span>' : '') + '</p><h1>' + esc(b.short || b.name) + ' <span>' + esc(chLabel(b, ch)) + '</span></h1>'
           + (b.cnames && b.cnames[ch - 1] ? '<p class="sname">' + esc(b.cnames[ch - 1]) + '</p>' : '');
       } else
-      head.innerHTML = '<p class="work">The Holy Bible <span>King James Version</span></p><h1>' + esc(b.name) + ' <span>' + (b.chapters > 1 ? ch : '') + '</span></h1>';
+      head.innerHTML = '<p class="work">The Holy Bible <span>' + (b.local ? 'New Revised Standard Version' : 'King James Version') + '</span></p><h1>' + esc(b.name) + ' <span>' + (b.chapters > 1 ? esc(chLabel(b, ch)) : '') + '</span></h1>';
       box.appendChild(head);
       /* a book's (or with intro "ch", each chapter's) introduction above its first verse, where the reader turns it on */
       if (CFG.intro && opt.intro && (CFG.intro === 'ch' || ch === 1)) {
@@ -323,7 +338,7 @@
         var d = el('div', 'verse');
         d.dataset.v = p[0];
         var words = (opt.tagged && l && l.k[p[0]] && l.k[p[0]].length) ? taggedHtml(l.k[p[0]]) : CFG.html ? p[1] : esc(p[1]);
-        var kjv = '<a class="vn" href="#' + esc(encodeURIComponent(refText(b, ch, p[0]))) + '" aria-label="Study verse ' + p[0] + '">' + p[0] + '</a> <span class="vt">' + words + '</span>'
+        var kjv = '<span class="vl"><a class="vn" href="#' + esc(encodeURIComponent(refText(b, ch, p[0]))) + '" aria-label="Study verse ' + p[0] + '">' + p[0] + '</a> <span class="vt">' + words + '</span></span>'
           + ' <button type="button" class="study" aria-expanded="false" aria-label="Study verse ' + p[0] + '">Study</button>';
         if (!pr) {
           d.innerHTML = kjv;
@@ -933,8 +948,13 @@
   });
 
   (COL === 'bible' ? Promise.resolve({}) : get('config.json').catch(function () { return {}; })).then(function (c) { CFG = c || {}; return get('books.json'); }).then(function (bs) {
+    // (on this computer only: books kept in hexapla/local/, which is not published)
+    if (COL !== 'bible' || !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) return bs;
+    return fetch('/hexapla/local/books.json').then(function (r) { return r.ok ? r.json() : []; })
+      .catch(function () { return []; }).then(function (x) { return bs.concat(x); });
+  }).then(function (bs) {
     BOOKS = bs.map(function (b) {
-      var o = { name: b[0], slug: b[1], t: b[2], chapters: b[3], il: b[4], names: b[5], key: norm(b[0]) };
+      var o = { name: b[0], slug: b[1], t: b[2], chapters: b[3], il: b[4], names: b[5], key: norm(b[0]), local: !!b[7] };
       if (b[6]) { o.labels = b[6].labels; o.short = b[6].short; o.cnames = b[6].cnames; if (b[6].alias) b[6].alias.forEach(function (a) { ALIAS[norm(a)] = b[0]; }); }
       return o;
     });

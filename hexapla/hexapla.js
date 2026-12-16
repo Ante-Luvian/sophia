@@ -468,6 +468,7 @@
     if (b.il || net) list.push([b.il ? lang + (net ? ' & notes' : '') : net === 'own' ? 'Notes' : 'NET notes', function () { return langPane(b, ch, v, net, own); }, 'words']);
     if (CFG.xref !== false) list.push(['Cross-references', function () { return xrefPane(b, ch, v); }]);
     if (COL === 'bible') list.push(['Quoted', function () { return quotesPane(ref); }]);
+    (window.hxTabs || []).forEach(function (f) { var t = f(COL, b, ch, v); if (t) list.push(t); });
     if (!list.length && !hasComm(b, ch, v)) {      // (nothing to study on this passage: a hadith with no notes)
       tools.remove(); node.classList.remove('open');
       if (sb) { sb.setAttribute('aria-expanded', 'false'); sb.textContent = 'Study'; sb.hidden = true; }
@@ -985,6 +986,11 @@
     });
   });
 })();
+
+/* on this computer only (never on the live site): notes kept in hexapla/local/, which is not published */
+if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) {
+  (function () { var s = document.createElement('script'); s.src = '/hexapla/local/study.js'; s.onerror = function () { s.remove(); }; document.head.appendChild(s); })();
+}
 
 /* the search bar stays at the top of the window; the column heads sit under it */
 (function () {

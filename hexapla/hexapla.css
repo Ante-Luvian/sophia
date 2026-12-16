@@ -256,3 +256,5 @@ body.sheet-drag { cursor: ew-resize; user-select: none; }
 .netn li:not(:has(> .nn)) { padding-left: 0; }
 .verses > .vhead { font-size: .95rem; font-weight: normal; font-style: italic; color: var(--red); margin: 1.6rem 0 .5rem; }
 .vt sup.nm { font-size: .6em; color: var(--red); line-height: 0; }
+/* notes, commentaries and introductions set square */
+.pane p, .pane li, .sheet .sbody p, .sheet .sbody li, .bintro p { text-align: justify; hyphens: auto; }

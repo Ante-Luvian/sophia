@@ -1142,6 +1142,13 @@
       toggleFull(st.closest('.verse'));
     }
   });
+  // (the arrow keys turn the book; a picker lets go of them once a work or book is chosen)
+  document.addEventListener('change', function (e) { if (e.target.matches('.sbar select')) e.target.blur(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input, select, textarea, [contenteditable]')) return;
+    var a = e.key === 'ArrowRight' ? document.querySelector('.cnav a.next') : e.key === 'ArrowLeft' ? document.querySelector('.cnav a.prev') : null;
+    if (a) { e.preventDefault(); location.hash = a.getAttribute('href').slice(1); }
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (pop) closePop();

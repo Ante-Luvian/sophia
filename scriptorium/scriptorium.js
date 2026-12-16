@@ -695,6 +695,8 @@
       opt = Object.assign({}, DEF); store('scr-opts', opt); applyOpts();
       if (rerun) rerender();
     });
+    // (the chapter picker lets go of the arrow keys once a chapter is chosen)
+    $('r-ch').addEventListener('change', function () { this.blur(); });
     document.addEventListener('keydown', function (e) {
       if ($('reader').hidden || e.target.closest('input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
       var a = e.key === 'ArrowLeft' ? $('r-prev') : e.key === 'ArrowRight' ? $('r-next') : null;

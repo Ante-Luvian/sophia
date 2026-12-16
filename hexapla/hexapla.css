@@ -4,7 +4,11 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .hexapla .rhead .from { max-width: 34rem; }
 
 .sbar { display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: center; justify-content: center;
-  padding: .8rem 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin-bottom: 2rem; }
+  padding: .8rem 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin-bottom: 2rem;
+  position: sticky; top: 0; z-index: 5; background: var(--paper);
+  box-shadow: 0 0 0 100vmax var(--paper); clip-path: inset(0 -100vmax); }
+.sbar .opts[open] .opanel { max-height: 70vh; overflow-y: auto; }
+.verse { scroll-margin-top: calc(var(--rbar-h, var(--sbar-h, 0px)) + 1rem); }
 .sbar select, .sbar input[type=text] { font: inherit; font-size: .9rem; color: var(--ink); background: var(--field);
   border: 1px solid var(--rule); padding: .25rem .4rem; border-radius: 0; }
 .sbar #s-book { max-width: 13rem; }
@@ -130,7 +134,7 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 body.side main.hexapla { max-width: min(96vw, 110rem); }
 body.side .hexapla .rhead, body.side .sbar { max-width: var(--measure); margin-left: auto; margin-right: auto; }
 .par .phead, .par .verse { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0 1.4rem; }
-.par .phead { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--red);
+.par .phead { position: sticky; top: var(--sbar-h, 0); z-index: 2; background: var(--paper); border-bottom: 1px solid var(--red);
   padding: .4rem 0; margin-bottom: .6rem; }
 .par .phead span { font-size: .74rem; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
 .par .verse { padding: .35rem 0; margin: 0; border-bottom: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); }

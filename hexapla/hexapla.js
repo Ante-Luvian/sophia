@@ -978,3 +978,12 @@
     });
   });
 })();
+
+/* the search bar stays at the top of the window; the column heads sit under it */
+(function () {
+  var sb = document.querySelector('.sbar');
+  if (!sb) return;
+  function h() { document.documentElement.style.setProperty('--sbar-h', sb.offsetHeight + 'px'); }
+  h();
+  if (window.ResizeObserver) new ResizeObserver(h).observe(sb); else window.addEventListener('resize', h);
+})();

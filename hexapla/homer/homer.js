@@ -326,10 +326,14 @@
   }
   /* the bar stays at the top of the window, and the English and Greek heads under it */
   function barHeight() {
-    var h = $('rbar').offsetHeight;
+    var sb = document.querySelector('.sbar'), s = sb ? sb.offsetHeight : 0, h = s + $('rbar').offsetHeight;
+    document.documentElement.style.setProperty('--sbar-h', s + 'px');
     document.documentElement.style.setProperty('--rbar-h', h + 'px');
     document.documentElement.style.setProperty('--rbar-hz', (h / (+opt.size || 1)) + 'px');
+    return h;
   }
+  var sbarEl = document.querySelector('.sbar');
+  if (sbarEl && window.ResizeObserver) new ResizeObserver(function () { barHeight(); }).observe(sbarEl);
 
   // a case's class, for the colours by case (nominative ... vocative)
   var CASE = { n: 'cn', g: 'cg', d: 'cd', a: 'ca', v: 'cv', b: 'cb' };

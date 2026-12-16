@@ -12,6 +12,14 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .sbar select, .sbar input[type=text] { font: inherit; font-size: .9rem; color: var(--ink); background: var(--field);
   border: 1px solid var(--rule); padding: .25rem .4rem; border-radius: 0; }
 .sbar #s-book { max-width: 13rem; }
+/* the bar spread across its width, the reading options on the same line */
+.sbar { justify-content: space-between; column-gap: 1rem; }
+.sbar #s-col, .sbar #s-book { flex: 1 1 7rem; min-width: 0; max-width: none; }
+.sbar #s-ch { flex: none; }
+.sbar form { flex: 0 1 12rem; min-width: 0; }
+.sbar form input[type=text] { flex: 1 1 auto; width: auto; min-width: 0; }
+.sbar .opts:not([open]) { flex: none; }
+.sbar .opts summary { white-space: nowrap; }
 .sbar form { display: flex; gap: .6rem; }
 .sbar input[type=text] { width: 11rem; }
 .sbar button, .hexapla .more { font: inherit; font-size: .85rem; color: var(--on-red); background: var(--red); border: 0; padding: .3rem .75rem; cursor: pointer; }

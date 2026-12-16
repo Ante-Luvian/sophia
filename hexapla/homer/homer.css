@@ -166,3 +166,5 @@ body.sanskrit .gline { font-size: 1.12em; }
 .hx.mw .lsr { font-size: .8em; opacity: .7; }
 .hx.mw p { margin: 0 0 .5rem; }
 body.sanskrit .gline > .pr { display: none; }
+
+body.homer .rbar { justify-content: space-between; }

@@ -155,3 +155,6 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 
 /* verse by verse (a reading option): in Reading, each verse on its own line */
 .vbv .read .inner:not(.cols) .v { display: block; margin-bottom: .45em; }
+
+/* a psalm's title beside its number, as the printed Bibles have it */
+.titlerow h1 .ptitle { display: inline-block; max-width: 34em; font-size: .45em; line-height: 1.4; font-style: italic; color: var(--red); margin-left: 12px; vertical-align: middle; }

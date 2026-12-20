@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hexapla | Soφia</title>
-<link rel="stylesheet" href="/new/hexapla.css?v=dc0fa2cd"><link rel="stylesheet" href="/new/new.css?v=ebbd43e7"></head>
+<link rel="stylesheet" href="/new/hexapla.css?v=cb5eae18"><link rel="stylesheet" href="/new/new.css?v=ebbd43e7"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a class="on" href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a></nav><span class="sp"></span><input placeholder="Search, or go to a passage (e.g. John 1:1)"><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
 <div class="opanel" id="opanel" hidden>
@@ -36,6 +36,8 @@ const MEMO = new Map();
 const J = u => { if (!MEMO.has(u)) MEMO.set(u, fetch(D + u).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
 let lk, view = localStorage.newView || "cols", cols = JSON.parse(localStorage.mockCols || '["kjv","o","g","l"]'), tab = localStorage.newTab === undefined ? "notes" : localStorage.newTab || null, il, books, book = "genesis", ch = 1, verse = 1, text, par, net, open = JSON.parse(localStorage.mockOpen || "{}");
 const ORIG = [["o", "Hebrew", "rtl"], ["g", "Greek (Septuagint)", "ltr"], ["l", "Latin (Vulgate)", "ltr"], ["s", "Syriac (Peshitta)", "rtl"]];
+/* a single psalm is "Psalm 23", the book "Psalms" */
+const one = (b, name) => b === "psalms" ? "Psalm" : name;
 const esc = s => s.normalize("NFC").replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
 
@@ -66,21 +68,22 @@ async function go(b, c, v) {
   if (b !== book || !text) text = await J("text/" + b + ".json");
   book = b; ch = c; verse = v;
   [par, net, il, lk] = await Promise.all([J(`par/${b}/${c}.json`), J(`net/${b}/${c}.json`), J(`il/${b}/${c}.json`), J(`../../new/links/${b}/${c}.json`)]);
-  const meta = books.find(x => x[1] === b), name = meta[0], n = meta[3];
+  const meta = books.find(x => x[1] === b), name = meta[0], n = meta[3], nm = one(b, name);
+  const ptitle = go.ptitle = b === "psalms" ? ((await J("titles/psalms.json")) || {})[String(c)] : "";
   document.querySelectorAll(".toc summary").forEach(s => s.classList.toggle("on", s.parentNode.dataset.b === b));
   document.querySelectorAll(".toc .ch a").forEach(a => a.classList.toggle("on", a.dataset.b === b && +a.dataset.c === c));
   /* the book list scrolled to the book being read (when the book changes, so a chapter clicked in the list stays put) */
   { const d = document.querySelector(`.toc details[data-b="${b}"]`); if (d && go.lastB !== b) { document.querySelectorAll(".toc details").forEach(x => x.open = x === d); const toc = document.getElementById("toc"); toc.scrollTop = d.offsetTop - 8 - 48; } go.lastB = b; }
   /* the chapters, each as long as its text, and this chapter's verses under them */
-  drawBar(document.getElementById("track"), Array.from({length: n}, (_, i) => [(text[String(i + 1)] || []).reduce((s, x) => s + x[1].length, 0), `${name} ${i + 1}`, i + 1 === c]), i => go(book, i + 1, 1));
-  drawBar(document.getElementById("vtrack"), (text[String(c)] || []).map(x => [x[1].length, `${name} ${c}:${x[0]}`, x[0] === v]), i => { const k = text[String(ch)][i][0]; pick(k); const r = document.querySelector(`.v[data-v="${k}"], .row[data-v="${k}"]`); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" }); }, i => document.querySelector(`.v[data-v="${text[String(ch)][i][0]}"], .row[data-v="${text[String(ch)][i][0]}"]`));
+  drawBar(document.getElementById("track"), Array.from({length: n}, (_, i) => [(text[String(i + 1)] || []).reduce((s, x) => s + x[1].length, 0), `${nm} ${i + 1}`, i + 1 === c]), i => go(book, i + 1, 1));
+  drawBar(document.getElementById("vtrack"), (text[String(c)] || []).map(x => [x[1].length, `${nm} ${c}:${x[0]}`, x[0] === v]), i => { const k = text[String(ch)][i][0]; pick(k); const r = document.querySelector(`.v[data-v="${k}"], .row[data-v="${k}"]`); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" }); }, i => document.querySelector(`.v[data-v="${text[String(ch)][i][0]}"], .row[data-v="${text[String(ch)][i][0]}"]`));
   document.getElementById("where").textContent = `Chapter ${c} of ${n}`;
   const vs = text[String(c)] || [];
-  const prev = c > 1 ? `<a href="#" data-c="${c - 1}">‹ ${name} ${c - 1}</a>` : "<span></span>";
-  const next = c < n ? `<a href="#" data-c="${c + 1}">${name} ${c + 1} ›</a>` : "<span></span>";
+  const prev = c > 1 ? `<a href="#" data-c="${c - 1}">‹ ${nm} ${c - 1}</a>` : "<span></span>";
+  const next = c < n ? `<a href="#" data-c="${c + 1}">${nm} ${c + 1} ›</a>` : "<span></span>";
   const sw = `<div class="views"><button data-view="read" class="${view === "read" ? "on" : ""}">Reading</button><button data-view="cols" class="${view === "cols" ? "on" : ""}">Columns</button></div>`;
   document.querySelector(".read .inner").classList.toggle("cols", view === "cols");
-  document.getElementById("read").innerHTML = `<div class="titlerow"><h1>${name} ${c}</h1><span style="display:flex;gap:16px;align-items:center"><a class="other" href="${/^\/new\//.test(location.pathname) ? "/new/glossa/" : "glossa.html"}#${encodeURIComponent(`${name} ${c}:${v}`)}">Open in the Glossa ›</a>${sw}</span></div>`
+  document.getElementById("read").innerHTML = `<div class="titlerow"><h1>${nm} ${c}${ptitle ? ` <span class="ptitle">${esc(ptitle)}</span>` : ""}</h1><span style="display:flex;gap:16px;align-items:center"><a class="other" href="${/^\/new\//.test(location.pathname) ? "/new/glossa/" : "glossa.html"}#${encodeURIComponent(`${name} ${c}:${v}`)}">Open in the Glossa ›</a>${sw}</span></div>`
     + (view === "cols" ? columns(vs) : `<div class="sub"><span>King James Version</span></div>
     <p>${vs.map(([k, t]) => `<span class="v" data-v="${k}"><sup>${k}</sup>${il && il.k && il.k[String(k)] && il.k[String(k)].length ? cell("kjv", k) : sc(esc(t))}</span>`).join(" ")}</p>`)
     + `<div class="turn">${prev}${next}</div>`;
@@ -100,7 +103,16 @@ const COLS = { kjv: ["KJV", "ltr"], o: ["Hebrew", "rtl"], g: ["Septuagint", "ltr
 const sc = h => h.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => `${a}<span class="sc">${b.toLowerCase()}</span>`);
 function cell(k, v) {
   if (k === "kjv") {
-    const tg = il && il.k && il.k[String(v)];
+    let tg = il && il.k && il.k[String(v)];
+    // (a psalm's title, which the tagged KJV runs into verse 1, set beside the number instead)
+    if (tg && v === 1 && go.ptitle) { const L = s => s.toLowerCase().replace(/[^a-z]/g, ""), T = L(go.ptitle); let acc = "", k = 0;
+      while (k < tg.length && acc.length < T.length && T.startsWith(acc + L(tg[k][0]))) acc += L(tg[k++][0]);
+      // (the phrase that runs from the end of the title into the verse, cut where the title ends)
+      if (acc.length < T.length && k < tg.length && L(tg[k][0]).startsWith(T.slice(acc.length))) { let need = T.length - acc.length, j = 0; const s = tg[k][0];
+        while (j < s.length && need > 0) { if (/[a-z]/i.test(s[j])) need--; j++; }
+        tg = [[s.slice(j).replace(/^[^A-Za-z]+/, ""), tg[k][1]], ...tg.slice(k + 1)]; }
+      else if (acc.length === T.length) tg = tg.slice(k);
+      if (acc.length && tg[0]) tg = [[tg[0][0].replace(/^[^A-Za-z]+/, ""), tg[0][1]], ...tg.slice(1)]; }
     // (the tagged KJV gives a bare "and" the number of the Hebrew object sign את it stands beside: it is the ו, "and")
     if (tg && tg.length) return tg.map(([ph, s]) => { if (s === "H853") s = /^\W*and\b/i.test(ph) ? "H2050" : null;
       const m = ph.match(/^([\s,.;:!?’')(]*)([\s\S]*)$/);
@@ -344,7 +356,7 @@ function fillPv(root) {
 }async function pick(v) {
   verse = v;
   const name = books.find(x => x[1] === book)[0];
-  document.getElementById("ref").textContent = `${name} ${ch}:${v}`;
+  document.getElementById("ref").textContent = `${one(book, name)} ${ch}:${v}`;
   history.replaceState(null, "", "#" + encodeURIComponent(`${name} ${ch}:${v}`));
   try { localStorage.newHexPlace = `${name} ${ch}:${v}`; } catch (e) {}
   document.querySelectorAll(".v, .row").forEach(s => s.classList.toggle("on", +s.dataset.v === v));
@@ -389,7 +401,7 @@ function fillPv(root) {
   const shown = panels.filter(p => group(p[0]) === tab);
   document.querySelector(".panes").classList.toggle("wide", !!tab);
   side.innerHTML = `<div class="tabbar">${TABS.map(([g, l]) => `<button data-g="${g}" class="${g === tab ? "on" : ""}"${count(g) ? "" : " disabled"}>${l}<small>${count(g) || ""}</small></button>`).join("")}<button class="x" title="Close">×</button></div>`
-    + `<div class="tabbody"><div class="vref">${name} ${ch}:${v}</div>`
+    + `<div class="tabbody"><div class="vref">${one(book, name)} ${ch}:${v}</div>`
     + shown.map(([k, label, desc, body], i) => `<section class="panel${isOpen(k, i) ? "" : " shut"}" data-k="${esc(k)}"><header><b>${esc(label)}</b><i>${esc(desc)}</i></header><div class="body">${body}</div></section>`).join("")
     + (shown.length ? "" : `<p class="empty">Nothing on this verse.</p>`) + "</div>";
   fillPv(side);

@@ -180,7 +180,7 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 const D = "/hexapla/data/";
 const MEMO = new Map();
 const J = u => { if (!MEMO.has(u)) MEMO.set(u, fetch(D + u).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
-let lk, view = localStorage.newView || "cols", cols = JSON.parse(localStorage.mockCols || '["kjv","o","g","l"]'), tab = localStorage.mockTab === undefined ? "lang" : localStorage.mockTab || null, il, books, book = "genesis", ch = 1, verse = 1, text, par, net, open = JSON.parse(localStorage.mockOpen || "{}");
+let lk, view = localStorage.newView || "cols", cols = JSON.parse(localStorage.mockCols || '["kjv","o","g","l"]'), tab = localStorage.newTab === undefined ? "notes" : localStorage.newTab || null, il, books, book = "genesis", ch = 1, verse = 1, text, par, net, open = JSON.parse(localStorage.mockOpen || "{}");
 const ORIG = [["o", "Hebrew", "rtl"], ["g", "Greek (Septuagint)", "ltr"], ["l", "Latin (Vulgate)", "ltr"], ["s", "Syriac (Peshitta)", "rtl"]];
 const esc = s => s.normalize("NFC").replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
@@ -378,7 +378,7 @@ function wireColumns() {
   grid.addEventListener("click", async e => {
     const w = e.target.closest(".wd[data-s]"); if (!w) return;
     const v = +w.closest(".row").dataset.v, s = w.dataset.s;
-    tab = "lang"; localStorage.mockTab = "lang";
+    tab = "lang";      // (the word's dictionary, for now: the reader's own choice of tab is kept)
     await pick(v);
     const t = document.querySelector(`#side .panel [data-s="${s}"]`); if (t) t.click();
   });
@@ -494,14 +494,14 @@ async function dictInto(box, n) {
     + `<div class="tabbody"><div class="vref">${name} ${ch}:${v}</div>`
     + shown.map(([k, label, desc, body], i) => `<section class="panel${isOpen(k, i) ? "" : " shut"}" data-k="${esc(k)}"><header><b>${esc(label)}</b><i>${esc(desc)}</i></header><div class="body">${body}</div></section>`).join("")
     + (shown.length ? "" : `<p class="empty">Nothing on this verse.</p>`) + "</div>";
-  side.querySelectorAll(".tabbar [data-g]").forEach(b => b.onclick = () => { tab = tab === b.dataset.g ? null : b.dataset.g; localStorage.mockTab = tab || ""; pick(verse); });
+  side.querySelectorAll(".tabbar [data-g]").forEach(b => b.onclick = () => { tab = tab === b.dataset.g ? null : b.dataset.g; localStorage.newTab = tab || ""; pick(verse); });
   side.querySelectorAll("a.ref").forEach(a => a.onclick = e => {     // a reference in a note: go there
     e.preventDefault();
     const m = decodeURIComponent(a.getAttribute("href").slice(1)).match(/^(.+?) (\d+)(?::(\d+))?/);
     const b = m && books.find(x => x[0] === m[1] || (m[1] === "Psalms" && x[0] === "Psalm"));
     if (b) go(b[1], +m[2], +(m[3] || 1));
   });
-  side.querySelector(".tabbar .x").onclick = () => { tab = null; localStorage.mockTab = ""; pick(verse); };
+  side.querySelector(".tabbar .x").onclick = () => { tab = null; localStorage.newTab = ""; pick(verse); };
   side.querySelectorAll(".panel > header").forEach(h => h.onclick = () => { const p = h.parentNode; p.classList.toggle("shut"); open[p.dataset.k] = !p.classList.contains("shut"); localStorage.mockOpen = JSON.stringify(open); });
   side.querySelectorAll(".panel [data-s]").forEach(b => b.onclick = async () => {
     const pn = b.closest(".panel");
@@ -535,7 +535,7 @@ function fillOpts() {
   opanel.querySelector('[data-o="side"]').checked = view === "cols";
   opanel.querySelector('[data-o="accents"]').checked = OPT.accents;
   opanel.querySelectorAll("[data-col]").forEach(c => c.checked = cols.includes(c.dataset.col));
-  opanel.querySelectorAll('[name="o-tab"]').forEach(r => r.checked = r.value === (tab || "lang"));
+  opanel.querySelectorAll('[name="o-tab"]').forEach(r => r.checked = r.value === (tab || "notes"));
   opanel.querySelectorAll("[data-sz]").forEach(r => { r.value = OPT[r.dataset.sz]; r.nextElementSibling.textContent = (+OPT[r.dataset.sz]).toFixed(2).replace(/\.?0+$/, "") + "×"; });
 }
 opanel.addEventListener("input", e => {
@@ -553,12 +553,12 @@ opanel.addEventListener("change", e => {
     if (x.checked && view !== "cols") { view = "cols"; localStorage.newView = view; }
     go(book, ch, verse);
   }
-  else if (x.name === "o-tab") { tab = x.value; localStorage.mockTab = tab; pick(verse); }
+  else if (x.name === "o-tab") { tab = x.value; localStorage.newTab = tab; pick(verse); }
   fillOpts();
 });
 opanel.querySelector(".oreset").onclick = () => {
   Object.assign(OPT, { accents: true, txt: 1, notes: 1, vn: 1 }); saveOpt(); sizes();
-  view = "read"; localStorage.newView = view; cols = ["kjv", "o", "g", "l"]; localStorage.mockCols = JSON.stringify(cols); tab = "lang"; localStorage.mockTab = tab;
+  view = "cols"; localStorage.newView = view; cols = ["kjv", "o", "g", "l"]; localStorage.mockCols = JSON.stringify(cols); tab = "notes"; localStorage.newTab = tab;
   go(book, ch, verse); fillOpts();
 };
 document.querySelector(".mbar .ropts").addEventListener("click", fillOpts);

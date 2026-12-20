@@ -83,7 +83,7 @@ async function go(b, c, v) {
   const next = c < n ? `<a href="#" data-c="${c + 1}">${nm} ${c + 1} ›</a>` : "<span></span>";
   const sw = `<div class="views"><button data-view="read" class="${view === "read" ? "on" : ""}">Reading</button><button data-view="cols" class="${view === "cols" ? "on" : ""}">Columns</button></div>`;
   document.querySelector(".read .inner").classList.toggle("cols", view === "cols");
-  document.getElementById("read").innerHTML = `<div class="titlerow"><h1>${nm} ${c}${ptitle ? ` <span class="ptitle">${esc(ptitle)}</span>` : ""}</h1><span style="display:flex;gap:16px;align-items:center"><a class="other" href="${/^\/new\//.test(location.pathname) ? "/new/glossa/" : "glossa.html"}#${encodeURIComponent(`${name} ${c}:${v}`)}">Open in the Glossa ›</a>${sw}</span></div>`
+  document.getElementById("read").innerHTML = `<div class="titlerow"><h1>${nm} ${c}${ptitle ? ` <span class="ptitle">${sc(esc(ptitle))}</span>` : ""}</h1><span style="display:flex;gap:16px;align-items:center"><a class="other" href="${/^\/new\//.test(location.pathname) ? "/new/glossa/" : "glossa.html"}#${encodeURIComponent(`${name} ${c}:${v}`)}">Open in the Glossa ›</a>${sw}</span></div>`
     + (view === "cols" ? columns(vs) : `<div class="sub"><span>King James Version</span></div>
     <p>${vs.map(([k, t]) => `<span class="v" data-v="${k}"><sup>${k}</sup>${il && il.k && il.k[String(k)] && il.k[String(k)].length ? cell("kjv", k) : sc(esc(t))}</span>`).join(" ")}</p>`)
     + `<div class="turn">${prev}${next}</div>`;

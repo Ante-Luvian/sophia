@@ -47,3 +47,28 @@
   theme.parentNode.insertBefore(b, theme);
   label();
 })();
+/* the two designs: "New" goes to the same place in the new design (under /new/), and the choice is remembered
+   (localStorage 'design'), so opening Sophia brings the reader back to the design last used */
+(function () {
+  function fresh() {
+    var p = location.pathname.replace(/index\.html$/, ''), h = location.hash;
+    if (p === '/') return '/new/';
+    if (p === '/hexapla/') return '/new/hexapla/' + h;
+    if (p === '/glossa/') return '/new/glossa/';
+    if (p === '/glossa/bible/') return '/new/glossa/' + h;
+    if (p === '/scriptorium/') return '/new/scriptorium/' + h;
+    return null;
+  }
+  try { if (fresh() && localStorage.getItem('design') === 'new') { location.replace(fresh()); return; } } catch (e) {}
+  var theme = document.querySelector('.top .theme');
+  if (!theme) return;
+  var a = document.createElement('a');
+  a.className = 'design'; a.textContent = 'New'; a.href = '/new/';
+  a.title = 'The new design of this page';
+  a.addEventListener('click', function (e) {
+    e.preventDefault();
+    try { localStorage.setItem('design', 'new'); } catch (x) {}
+    location.href = fresh() || '/new/';
+  });
+  theme.parentNode.insertBefore(a, theme.previousElementSibling && theme.previousElementSibling.className === 'wide' ? theme.previousElementSibling : theme);
+})();

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossa | Soφia</title>
+<style>
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-italic.woff2) format("woff2"); font-style: italic; }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-600-normal.woff2) format("woff2"); font-weight: 600; }
+:root { --bg: #fff; --hover: #faf8f3; --on: #fdf9ec; --hl: #f6e3a1; --trk: #ebe6dc; --ink: #22201c; --muted: #77716a; --rule: #e4dfd6; --pane: #f7f5f0; --red: #a3211b; --hi: #fbf0c9;
+  --sans: "Segoe UI", system-ui, sans-serif; --serif: "EB Garamond", "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); background: var(--bg); font: 18px/1.6 var(--serif); }
+.top { display: flex; align-items: center; gap: 22px; padding: 0 22px; height: 54px; border-bottom: 1px solid var(--rule); font: 14px var(--sans); }
+.top .site { font: 600 1.15rem var(--serif); letter-spacing: .04em; text-decoration: none; color: var(--ink); }
+.top nav { display: flex; gap: 20px; }
+.top nav a { color: var(--muted); text-decoration: none; }
+.top nav a.on { color: var(--ink); border-bottom: 2px solid var(--red); padding-bottom: 15px; margin-bottom: -17px; }
+.top .sp { flex: 1; }
+.top button { font: 14px var(--sans); background: none; border: 1px solid var(--rule); padding: 5px 10px; cursor: pointer; }
+.pos { display: flex; align-items: center; gap: 14px; padding: 8px 22px; border-bottom: 1px solid var(--rule); font: 13px var(--sans); color: var(--muted); }
+.pos .ref { color: var(--ink); font: 600 15px var(--serif); min-width: 120px; }
+.pos .track { flex: 1; display: flex; gap: 2px; height: 10px; }
+.pos .track a { flex: 1; background: var(--rule); } .pos .track a:hover { background: var(--trk); } .pos .track a.on { background: var(--red); }
+.panes { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 0; }
+.panes > * { overflow-y: auto; min-height: 0; }
+.toc { background: var(--pane); border-right: 1px solid var(--rule); padding: 14px 0 30px; font: 14px var(--sans); }
+.toc h4 { font: 12px var(--sans); color: var(--muted); margin: 14px 18px 4px; }
+.toc details { padding: 0 10px; } .toc summary { cursor: pointer; padding: 3px 8px; list-style: none; } .toc summary::-webkit-details-marker { display: none; }
+.toc summary.on { color: var(--red); }
+.toc .ch { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 4px 8px 8px; }
+.toc .ch a { text-align: center; text-decoration: none; color: var(--ink); padding: 2px 0; font-size: 12.5px; }
+.toc .ch a:hover { background: var(--trk); } .toc .ch a.on { background: var(--red); color: #fff; }
+.read { padding: 26px 34px 80px; }
+.head { display: flex; align-items: baseline; justify-content: space-between; max-width: 1400px; margin: 0 auto 6px; }
+.head h1 { font: 400 2.1rem var(--serif); margin: 0; }
+.head .work { font: 13px var(--sans); color: var(--muted); margin: 0 0 2px; }
+.tools { display: flex; gap: 10px; font: 13px var(--sans); position: relative; }
+.tools button { font: inherit; background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
+.tools button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.layers { position: absolute; right: 0; top: 34px; z-index: 5; background: var(--bg); border: 1px solid var(--rule); box-shadow: 0 8px 24px rgba(0,0,0,.1); padding: 10px 14px; min-width: 260px; }
+.layers[hidden] { display: none; }
+.layers label { display: flex; gap: 8px; align-items: center; padding: 3px 0; cursor: pointer; }
+.layers small { color: var(--muted); margin-left: auto; }
+/* the glossed page: the text a block in the middle, the commentary round it on three sides as one body */
+.vilna { position: relative; max-width: 1400px; margin: 0 auto; border-top: 1px solid var(--ink); padding-top: 0; }
+.vilna > * { position: absolute; top: 16px; left: 0; }
+.vilna .sp { height: 0; }
+.vilna .gtext .sp-l { float: left; }
+.vilna .gtext .sp-r { float: right; }
+.vilna .v-right .sp { float: left; clear: left; }
+.vilna .v-left .sp { float: right; clear: right; }
+.vilna, .vilna * { pointer-events: none; }
+/* (only the words take the pointer: the blocks lie across the whole page, under each other) */
+.vilna .v, .vilna .v *, .vilna .ilist *, .vilna .gt, .vilna .gt *, .vilna a { pointer-events: auto; }
+.gtext { font-size: calc(19px * var(--txt, 1)); line-height: 1.7; text-align: justify; hyphens: auto; }
+.gtext p { margin: 0; }
+.gtext sup { font: 600 calc(11px * var(--vn, 1)) var(--sans); color: var(--red); margin-right: 3px; }
+/* the interlinear glosses under their verse, each led by its word in red; the word marked in the text */
+.ilist { font-size: calc(14.5px * var(--txt, 1)); line-height: 1.45; margin: 3px 0 12px; text-align: justify; hyphens: auto; }
+.ige .lem { color: var(--red); font-style: italic; }
+.ige + .ige::before { content: " "; }
+.iw[data-k] { text-decoration: underline dotted #b39a6a; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.gtext.plain .ilist { display: none; }
+.gtext.plain .iw[data-k] { text-decoration: none; }
+.iw.lit, .ige.lit .lem, .gt.lit > b:first-of-type, .gt.lit > .vn { background: var(--hl); }   /* (a note marked by its head, not the whole of it lit) */
+.gcol { font-size: calc(14.5px * var(--notes, 1)); line-height: calc(21px * var(--notes, 1)); text-align: justify; hyphens: auto; }
+/* (both margins on one grid of 21px lines, headings and gaps included, so they turn under the text at the same line) */
+.gcol h3 { font: 600 11px/calc(21px * var(--notes, 1)) var(--sans); color: var(--red); margin: calc(21px * var(--notes, 1)) 0 0; overflow: hidden; }
+.gcol h3:first-of-type { margin-top: 0; }
+.gc { margin: 0; }
+.gc .vn { font: 600 10.5px var(--sans); color: var(--muted); margin-right: 4px; }
+.gc b { font-weight: 600; }
+.gc[hidden], .gcol h3[hidden] { display: none; }
+::highlight(lemma) { background-color: var(--hl); }
+.vilna.stack > * { position: static; width: auto !important; }
+.vilna.stack .sp { display: none; }
+.vilna.stack .gtext { margin: 16px 0 20px; }
+.pages { display: flex; gap: 4px; font: 13px var(--sans); margin: 0 0 10px; flex-wrap: wrap; max-width: 1400px; margin-inline: auto; }
+.pages a { padding: 2px 8px; border: 1px solid var(--rule); border-radius: 3px; color: var(--ink); text-decoration: none; }
+.pages a.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.empty { color: var(--muted); font-style: italic; }
+.turn { display: flex; justify-content: space-between; max-width: 1400px; margin: 40px auto 0; border-top: 1px solid var(--rule); padding-top: 14px; font: 14px var(--sans); }
+.turn a { color: var(--ink); text-decoration: none; }
+</style><link rel="stylesheet" href="/new/new.css?v=a25af366"></head>
+<body>
+<header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a class="on" href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a></nav><span class="sp"></span><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
+<div class="opanel" id="opanel" hidden>
+  <fieldset><legend>The text</legend>
+    <label><input type="checkbox" data-o="inter"> The interlinear glosses under each verse</label></fieldset>
+  <fieldset><legend>Layout</legend>
+    <span class="osize"><span>Size of the Scripture text</span><input type="range" data-sz="txt" min="0.8" max="2" step="0.05"><output></output></span>
+    <span class="osize"><span>Size of the glosses and commentary</span><input type="range" data-sz="notes" min="0.8" max="1.6" step="0.05"><output></output></span>
+    <span class="osize"><span>Verse numbers</span><input type="range" data-sz="vn" min="1" max="3" step="0.25"><output></output></span></fieldset>
+  <button type="button" class="oreset">Restore the defaults</button>
+</div><div class="pos"><span class="ref" id="ref"></span><div class="track" id="track"></div><span id="where"></span></div>
+<div class="panes"><aside class="toc" id="toc"></aside><main class="read" id="read"></main></div>
+<script>
+const G = "https://ante-luvian.github.io/hexapla-talmud/glossa/bible/", H = "/hexapla/data/";
+const MEMO = new Map(), J = u => { if (!MEMO.has(u)) MEMO.set(u, fetch(u).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>").replace(/\n/g, "<br>");
+let books, book = "john", ch = 1, inter = localStorage.mockInter !== "0", off = JSON.parse(localStorage.mockOff || "{}");
+const fathers = l => l !== "The Glossa Ordinaria" && (/: /.test(l) || l === "The Catena Aurea" || /^Quoted by the Fathers/.test(l));
+const SHORT = 70;      // (an interlinear gloss longer than this goes to the margin, as the printed Glossa sets its long ones)
+
+async function init() {
+  books = await J(H + "books.json");
+  let h = "", last = "";
+  for (const [name, slug, part, n] of books) {
+    if (part !== last) { h += `<h4>${{ot: "Old Testament", nt: "New Testament"}[part] || "Other books"}</h4>`; last = part; }
+    h += `<details data-b="${slug}"${slug === book ? " open" : ""}><summary>${name}</summary><div class="ch">`
+      + Array.from({length: n}, (_, i) => `<a href="#" data-b="${slug}" data-c="${i + 1}">${i + 1}</a>`).join("") + "</div></details>";
+  }
+  const toc = document.getElementById("toc");
+  toc.innerHTML = h;
+  toc.onclick = e => { const a = e.target.closest("a"); if (a) { e.preventDefault(); go(a.dataset.b, +a.dataset.c); } };
+  /* the place in the address ("John 1:3", as the classic Glossa writes it), else the last page read */
+  const at = s => { const q = (s || "").match(/^(.+?)\s+(\d+)(?::(\d+))?/), k = q && q[1].toLowerCase().replace(/[^a-z0-9]/g, "");
+    const bb = k && books.find(x => x[0].toLowerCase().replace(/[^a-z0-9]/g, "") === k || x[1].replace(/-/g, "") === k);
+    return bb ? [bb[1], Math.min(+q[2], bb[3]), +(q[3] || 1)] : null; };
+  const st = at(decodeURIComponent(location.hash.slice(1))) || at(localStorage.newGlossaPlace) || [book, ch, 1];
+  document.querySelectorAll(".toc details").forEach(d => d.open = d.dataset.b === st[0]);
+  go(st[0], st[1], 0, st[2]);
+}
+
+async function go(b, c, pg = 0, atV = 0) {
+  book = b; ch = c;
+  const meta = books.find(x => x[1] === b), name = meta[0], n = meta[3];
+  document.querySelectorAll(".toc summary").forEach(s => s.classList.toggle("on", s.parentNode.dataset.b === b));
+  document.querySelectorAll(".toc .ch a").forEach(a => a.classList.toggle("on", a.dataset.b === b && +a.dataset.c === c));
+  document.getElementById("track").innerHTML = Array.from({length: n}, (_, i) => `<a href="#" title="${name} ${i + 1}" class="${i + 1 === c ? "on" : ""}" data-c="${i + 1}"></a>`).join("");
+  document.getElementById("track").onclick = e => { if (e.target.dataset.c) { e.preventDefault(); go(book, +e.target.dataset.c); } };
+  document.getElementById("where").textContent = `Chapter ${c} of ${n}`;
+  const read = document.getElementById("read");
+  read.innerHTML = `<p class="empty">Loading…</p>`;
+  const data = await J(`${G}${b}/${c}.json`), have = (await J(H + "comm/have.json")) || {};
+  if (!data) { read.innerHTML = `<p class="empty">No Glossa on this chapter.</p>`; return; }
+  // (a page at a time, as the Glossa is printed: a few verses and their glosses round them)
+  const pages = data.p && data.p.length ? data.p : [[1, Math.max(...Object.keys(data.v).map(Number))]];
+  if (atV) { const k = pages.findIndex(p => p[0] <= atV && atV <= p[1]); pg = k >= 0 ? k : 0; }
+  if (pg < 0) pg = pages.length - 1;
+  const [v1, v2] = pages[pg];
+  history.replaceState(null, "", "#" + encodeURIComponent(`${name} ${c}:${v1}`));
+  try { localStorage.newGlossaPlace = `${name} ${c}:${v1}${v2 > v1 ? "–" + v2 : ""}`; } catch (e) {}
+  const vs = Object.keys(data.v).map(Number).filter(v => v >= v1 && v <= v2).sort((x, y) => x - y);
+  document.getElementById("ref").textContent = `${name} ${c}:${v1}${v2 > v1 ? "–" + v2 : ""}`;
+  const hv = ((have[b] || {})[c] || []);
+  const comm = await Promise.all(vs.map(v => hv.includes(v) ? J(`${H}comm/${b}/${c}/${v}.json`) : null));
+  const notes = [];        // [layer, verse, html, lemma or null]
+  let text = "";
+  vs.forEach((v, k) => {
+    const x = data.v[v];
+    const tmp = document.createElement("div");
+    tmp.innerHTML = x[0];
+    const igl = tmp.querySelector(".igl"), ges = igl ? [...igl.querySelectorAll(".ige")] : [];
+    if (igl) igl.remove();
+    let il = "";
+    [...tmp.querySelectorAll(".iw")].forEach((w, i) => {
+      const g = ges[i]; if (!g) return;
+      const gloss = g.innerHTML.replace(/^<b>.*?<\/b>\s*/, "").trim();
+      if (!gloss) return;
+      const key = `${v}-${i}`;
+      w.dataset.k = key;
+      il += `<span class="ige" data-k="${key}"><span class="lem">${esc(w.textContent.trim())}</span> ${gloss}.</span>`;
+    });
+    text += `<p><span class="v" data-v="${v}"><sup>${v}</sup>${tmp.innerHTML}</span></p>${il ? `<p class="ilist">${il}</p>` : ""}`;
+    x[1].forEach(h => { const m = h.match(/^<b>[“"]?(.+?)[”"]?<\/b>/); notes.push(["Marginal gloss", v, h, m ? m[1] : null]); });
+    (comm[k] || []).forEach(([label, desc, items]) => {
+      if (!fathers(label)) return;
+      items.forEach(t => notes.push([label.replace(/ \(\d+\)$/, ""), v, md(t), null]));
+    });
+  });
+  const layers = [...new Set(notes.map(n => n[0]))];
+  const ref = p => `${c}:${p[0]}${p[1] > p[0] ? "–" + p[1] : ""}`;
+  const prev = pg > 0 ? `<a href="#" data-p="${pg - 1}">‹ ${ref(pages[pg - 1])}</a>` : c > 1 ? `<a href="#" data-c="${c - 1}" data-p="-1">‹ ${name} ${c - 1}</a>` : "<span></span>";
+  const next = pg < pages.length - 1 ? `<a href="#" data-p="${pg + 1}">${ref(pages[pg + 1])} ›</a>` : c < n ? `<a href="#" data-c="${c + 1}" data-p="0">${name} ${c + 1} ›</a>` : "<span></span>";
+  const glossa = l => l === "Marginal gloss";
+  const col = side => {
+    let h = `<div class="sp sp-a"></div><div class="sp sp-b"></div>`, last = null;
+    notes.forEach((nt, i) => {
+      if (glossa(nt[0]) !== (side === "l")) return;
+      if (nt[0] !== last) { h += `<h3 data-l="${esc(nt[0])}">${esc(nt[0])}</h3>`; last = nt[0]; }
+      h += `<div class="gc" data-i="${i}" data-l="${esc(nt[0])}"><span class="gt"><span class="vn">${nt[1]}</span>${nt[2]}</span></div>`;
+    });
+    return h;
+  };
+  // (the Glossa's own glosses gathered on the left, a source's notes kept together on the right)
+  notes.sort((x, y) => (glossa(y[0]) - glossa(x[0])) || layers.indexOf(x[0]) - layers.indexOf(y[0]) || x[1] - y[1]);
+  read.innerHTML = `<div class="head"><div><p class="work">The Glossa Ordinaria · Douay-Rheims</p><h1>${name} ${c}<span style="color:var(--muted);font-size:.6em"> : ${v1}${v2 > v1 ? "–" + v2 : ""}</span></h1></div>
+      <div class="tools"><button class="ib ${inter ? "on" : ""}">Interlinear glosses</button><button class="lb">Layers ▾</button>
+      <div class="layers" hidden>${layers.map(l => `<label><input type="checkbox" data-l="${esc(l)}"${off[l] ? "" : " checked"}> ${esc(l)}<small>${notes.filter(n => n[0] === l).length}</small></label>`).join("")}</div></div></div>
+    <nav class="pages">${pages.map((p, i) => `<a href="#" data-p="${i}" class="${i === pg ? "on" : ""}">${ref(p)}</a>`).join("")}</nav>
+    <div class="vilna" id="vil"><aside class="gcol v-left">${col("l")}</aside>
+      <section class="gtext${inter ? "" : " plain"}" id="tx"><div class="sp sp-l"></div><div class="sp sp-r"></div>${text}</section>
+      <aside class="gcol v-right">${col("r")}</aside></div>
+    <div class="turn">${prev}${next}</div>`;
+  read.querySelectorAll(".turn a, .pages a").forEach(a => a.onclick = e => { e.preventDefault(); go(book, a.dataset.c ? +a.dataset.c : ch, +a.dataset.p); });
+  read.querySelector(".ib").onclick = () => { inter = !inter; localStorage.mockInter = inter ? "1" : "0"; go(book, ch, pg); };
+  const lb = read.querySelector(".lb"), lp = read.querySelector(".layers");
+  lb.onclick = () => lp.hidden = !lp.hidden;
+  lp.querySelectorAll("input").forEach(i => i.onchange = () => { off[i.dataset.l] = !i.checked; localStorage.mockOff = JSON.stringify(off); hideLayers(); layout(); });
+  read.querySelectorAll(".gc").forEach(d => { const s = d.firstElementChild; s.onmouseenter = () => lite(+d.dataset.i, true); s.onmouseleave = () => lite(+d.dataset.i, false); });
+  window._notes = notes;
+  hideLayers();
+  layout();
+  if (document.fonts) document.fonts.ready.then(layout);
+  read.scrollTop = 0;
+}
+function hideLayers() {
+  document.querySelectorAll(".gc, .gcol h3").forEach(d => d.hidden = !!off[d.dataset.l]);
+}
+
+/* the printed page's shape (as the live Glossa: the text across the page with a float each side as wide as a margin and
+   as tall as that margin's commentary runs beside it; each commentary across the page with a float on its inner side as
+   tall as the text, and beneath the text sharing the width; worked out a few times over until it holds) */
+const BIG = 100000;
+function bottom(box) {
+  const kids = [...box.children].filter(x => !x.classList.contains("sp") && !x.hidden);
+  const last = kids[kids.length - 1];
+  return last ? last.offsetTop + last.offsetHeight : 0;
+}
+function layout() {
+  const L = 21 * (+getComputedStyle(document.documentElement).getPropertyValue("--notes") || 1);
+  const box = document.getElementById("vil"); if (!box) return;
+  const main = box.querySelector(".gtext"), left = box.querySelector(".v-left"), right = box.querySelector(".v-right");
+  const W = box.clientWidth, narrow = W < 720;
+  box.classList.toggle("stack", narrow);
+  if (narrow) { box.style.height = ""; return; }
+  const g = 26, S = Math.round(W * 0.27), halfw = Math.ceil((W + g) / 2);
+  const ml = main.querySelector(".sp-l"), mr = main.querySelector(".sp-r");
+  const la = left.querySelector(".sp-a"), lb = left.querySelector(".sp-b"), ra = right.querySelector(".sp-a"), rb = right.querySelector(".sp-b");
+  main.style.width = left.style.width = right.style.width = W + "px";
+  ml.style.width = mr.style.width = (S + g) + "px";
+  la.style.width = ra.style.width = (W - S) + "px";
+  lb.style.width = rb.style.width = halfw + "px";
+  let hl = BIG, hr = BIG, Hm = 0, eL = 0, eR = 0, bl = BIG, br = BIG;
+  for (let k = 0; k < 8; k++) {
+    ml.style.height = (hl === BIG ? BIG : hl + g) + "px";
+    mr.style.height = (hr === BIG ? BIG : hr + g) + "px";
+    Hm = bottom(main);
+    la.style.height = ra.style.height = Math.ceil((Hm + g) / L) * L + "px";
+    lb.style.height = (bl === BIG ? BIG : bl) + "px";
+    rb.style.height = (br === BIG ? BIG : br) + "px";
+    eL = bottom(left); eR = bottom(right);
+    const nl = eL < Hm ? eL : BIG, nr = eR < Hm ? eR : BIG;
+    let nbl, nbr;
+    const top = Math.ceil((Hm + g) / L) * L, snap = x => Math.max(0, Math.round((x - top) / L) * L);
+    if (eL >= eR) { nbl = snap(eR); nbr = BIG; } else { nbr = snap(eL); nbl = BIG; }
+    if (nl === hl && nr === hr && nbl === bl && nbr === br) break;
+    hl = nl; hr = nr; bl = nbl; br = nbr;
+  }
+  if (hl === BIG) ml.style.height = Hm + "px";
+  if (hr === BIG) mr.style.height = Hm + "px";
+  const top = Math.ceil((Hm + g) / L) * L;
+  if (bl === BIG) lb.style.height = Math.max(0, eL - top) + "px";
+  if (br === BIG) rb.style.height = Math.max(0, eR - top) + "px";
+  box.style.height = Math.max(Hm, eL, eR) + 40 + "px";
+}
+
+function rangeOf(v, lemma) {
+  const span = document.querySelector(`#tx .v[data-v="${v}"]`);
+  if (!span) return null;
+  if (lemma) {
+    const want = lemma.toLowerCase().replace(/[.,;:]+$/, "");
+    const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentNode.closest("sup") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const nodes = [];
+    let all = "", nd;
+    while ((nd = walker.nextNode())) { nodes.push([nd, all.length]); all += nd.data; }
+    const at = all.toLowerCase().indexOf(want);
+    if (at >= 0) {
+      const r = new Range(), end = at + want.length;
+      const find = pos => { for (let i = nodes.length - 1; i >= 0; i--) if (nodes[i][1] <= pos) return [nodes[i][0], pos - nodes[i][1]]; };
+      const [sn, so] = find(at), [en, eo] = find(end - 1);
+      r.setStart(sn, so); r.setEnd(en, eo + 1);
+      return r;
+    }
+  }
+  const r = new Range(); r.selectNodeContents(span); return r;
+}
+function lite(i, on) {
+  const n = _notes[i];
+  document.querySelector(`.gc[data-i="${i}"] .gt`).classList.toggle("lit", on);
+  if (!CSS.highlights) return;
+  // (the words it comments on; a Father's note on the whole verse, the verse's number)
+  if (on) { const r = n[3] ? rangeOf(n[1], n[3]) : null, s = document.querySelector(`#tx .v[data-v="${n[1]}"] sup`);
+    const rr = r || (s && Object.assign(new Range(), {}) ); if (!r && s) { rr.selectNodeContents(s); } if (rr) CSS.highlights.set("lemma", new Highlight(rr)); }
+  else CSS.highlights.delete("lemma");
+}
+/* a marked word and its interlinear gloss light each other; a word a marginal note is on lights that note */
+document.addEventListener("mouseover", e => {
+  if (!e.target.closest) return;
+  document.querySelectorAll(".lit").forEach(x => { if (!x.matches(":hover")) x.classList.remove("lit"); });
+  const k = e.target.closest("[data-k]");
+  if (k) document.querySelectorAll(`[data-k="${k.dataset.k}"]`).forEach(x => x.classList.add("lit"));
+  const iw = e.target.closest("#tx .iw"), v = e.target.closest("#tx .v");
+  if (iw && v && window._notes) {
+    const word = iw.textContent.trim().toLowerCase().replace(/[.,;:]+$/, "");
+    _notes.forEach((n, i) => {
+      if (n[1] === +v.dataset.v && n[3] && n[3].toLowerCase().replace(/[.,;:]+$/, "") === word) document.querySelector(`.gc[data-i="${i}"] .gt`)?.classList.add("lit");
+    });
+  }
+});let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(layout, 120); });init();
+
+/* the reading options: the interlinear glosses, and the sizes; kept in localStorage */
+const OPT = Object.assign({ txt: 1, notes: 1, vn: 1 }, JSON.parse(localStorage.mockGOpts || "{}"));
+const opanel = document.getElementById("opanel");
+function sizes() { for (const k of ["txt", "notes", "vn"]) document.documentElement.style.setProperty("--" + k, OPT[k]); }
+function fillOpts() {
+  opanel.querySelector('[data-o="inter"]').checked = inter;
+  opanel.querySelectorAll("[data-sz]").forEach(r => { r.value = OPT[r.dataset.sz]; r.nextElementSibling.textContent = (+OPT[r.dataset.sz]).toFixed(2).replace(/\.?0+$/, "") + "×"; });
+}
+let lt; opanel.addEventListener("input", e => {
+  const r = e.target.closest("[data-sz]");
+  if (r) { OPT[r.dataset.sz] = +r.value; localStorage.mockGOpts = JSON.stringify(OPT); sizes(); fillOpts(); clearTimeout(lt); lt = setTimeout(layout, 60); }
+});
+opanel.addEventListener("change", e => {
+  if (e.target.dataset.o === "inter") { const b = document.querySelector(".ib"); if (b) b.click(); setTimeout(fillOpts, 300); }
+});
+opanel.querySelector(".oreset").onclick = () => { Object.assign(OPT, { txt: 1, notes: 1, vn: 1 }); localStorage.mockGOpts = JSON.stringify(OPT); sizes(); if (!inter) document.querySelector(".ib")?.click(); fillOpts(); setTimeout(layout, 60); };
+document.querySelector(".mbar .ropts").addEventListener("click", fillOpts);
+sizes();</script>
+<script src="/new/new.js?v=727f1e0f"></script>
+</body></html>

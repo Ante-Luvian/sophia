@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scriptorium | Soφia</title>
+<meta name="description" content="Texts laid out with their commentaries">
+<link rel="canonical" href="https://sophia.antepub.org/scriptorium/">
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="Scriptorium | Soφia">
+<meta property="og:description" content="Texts laid out with their commentaries">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://sophia.antepub.org/og.png">
+<meta property="og:url" content="https://sophia.antepub.org/scriptorium/">
+<link rel="preload" href="/fonts/eb-garamond-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/eb-garamond-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/sophia.css?v=d317e3aa">
+<link rel="stylesheet" href="/scriptorium/scriptorium.css?v=d290ca22"><link rel="stylesheet" href="/new/new.css?v=a25af366">
+<meta name="theme-color" content="#f7f1df" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15120e" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script>
+</head>
+<body>
+<style>
+/* the mockups' top bar over the original Scriptorium */
+.mbar { position: sticky; top: 0; z-index: 20; }
+.mtop-old { display: flex; align-items: center; gap: 22px; padding: 0 22px; height: 54px; border-bottom: 1px solid #e4dfd6; font: 14px "Segoe UI", system-ui, sans-serif; background: #fff; position: sticky; top: 0; z-index: 20; margin: 0 calc(50% - 50vw); }
+.mtop .site { font: 600 1.15rem "EB Garamond", Georgia, serif; letter-spacing: .04em; text-decoration: none; color: #22201c; }
+.mtop nav { display: flex; gap: 20px; }
+.mtop nav a { color: #77716a; text-decoration: none; }
+.mtop nav a.on { color: #22201c; border-bottom: 2px solid #a3211b; padding-bottom: 15px; margin-bottom: -17px; }
+</style>
+<style>
+/* the new style over the original Scriptorium's layout: the mockups' colours, rules and type; the layout untouched */
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-600-normal.woff2) format("woff2"); font-weight: 600; }
+:root:not([data-theme="dark"]) { --paper: #fff; --ink: #22201c; --red: #a3211b; --gold: #a3211b; --rule: #e4dfd6; --hair: #e4dfd6; --soft: #3a3631;
+  --muted: #77716a; --faint: #8f877b; --leader: #b8afa0; --field: #f7f5f0; --panel: #f7f5f0; --shadow: rgba(0,0,0,.08); --shadow-up: rgba(0,0,0,.14); color-scheme: light; }
+html { font-size: 112.5%; }
+body { background: var(--paper); color: var(--ink); padding: 0; }
+main.scriptorium, footer { padding-left: 1rem; padding-right: 1rem; }
+body { font-family: "EB Garamond", "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif; }
+.scriptorium h1, .whead h1, .khead, .works .sect h2 { font-family: "EB Garamond", Georgia, serif; font-weight: 400; letter-spacing: 0; }
+/* the controls in the sans, as the mockups have them */
+.csearch input, .scriptorium select, .scriptorium input[type=search], #c-tagq, .azlink { font: 14px "Segoe UI", system-ui, sans-serif !important; }
+.csearch input, .scriptorium select, .scriptorium input[type=search], #c-tagq { background: var(--field); border: 1px solid var(--rule); border-radius: 4px; padding: 7px 12px; }
+.azlink { color: var(--red); text-decoration: none; }
+.facets { background: var(--field); border: 1px solid var(--rule); border-radius: 0; box-shadow: none; font: 13.5px "Segoe UI", system-ui, sans-serif; }
+.facets > summary { font: 600 12px "Segoe UI", system-ui, sans-serif; color: var(--muted); text-transform: none; letter-spacing: 0; }
+.fmode { border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
+.fmode button { font: 12.5px "Segoe UI", system-ui, sans-serif; background: var(--paper); color: var(--ink); border: 0; }
+.fmode button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.fhint { font: 12.5px "Segoe UI", system-ui, sans-serif; font-style: normal; color: var(--muted); }
+.fgroup { border-top: 1px solid var(--rule); }
+.fgroup > summary { font: 13.5px "Segoe UI", system-ui, sans-serif; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.tag { font: 13.5px "Segoe UI", system-ui, sans-serif; } .tag .tc { color: var(--muted); font-size: 12px; }
+.tag.inc { color: var(--red); font-weight: 600; } .tag.exc .tv { color: var(--muted); }
+.chip { font: 12.5px "Segoe UI", system-ui, sans-serif; background: var(--hair); border: 0; border-radius: 3px; color: var(--ink); }
+.chip.exc { background: #555; color: #fff; }
+.ccount, .fmore, .chosen .clear { font: 13px "Segoe UI", system-ui, sans-serif; color: var(--muted); }
+.ccount { border-bottom: 1px solid var(--ink); padding-bottom: 6px; }
+/* the books */
+.blurb { border-bottom: 1px solid var(--rule); }
+.blurb h3 .wt, .blurb h3 a { color: var(--ink); }
+.blurb h3 a:hover { color: var(--red); }
+.blurb .bdate, .blurb .shelf, .blurb .stats, .blurb .chits, .blurb .incoll { font-family: "Segoe UI", system-ui, sans-serif; font-size: 12.5px; color: var(--muted); }
+.blurb .stats .sk { color: var(--muted); }
+.blurb .fand, .btags { font-family: "Segoe UI", system-ui, sans-serif; font-size: 13.5px; }
+.blurb a.tl { color: var(--ink); border-bottom: 1px dotted #b0a58f; text-decoration: none; }
+.blurb a.tl:hover { color: var(--red); border-bottom-color: var(--red); }
+.btags .warn a.tl { font-weight: 600; }
+.blurb .cdesc, .kdesc, .text p, .text { text-align: justify; hyphens: auto; }
+.works .sect h2 { border-bottom: 1px solid var(--ink); }
+.scriptorium .more { font: 13.5px "Segoe UI", system-ui, sans-serif; background: var(--paper); border: 1px solid var(--rule); border-radius: 0; color: var(--ink); }
+/* the reader */
+.rbar { font: 13.5px "Segoe UI", system-ui, sans-serif; border-bottom: 1px solid var(--rule); }
+.rbar .back, .rbar .rwhole, .opts summary { color: var(--ink); font: 13.5px "Segoe UI", system-ui, sans-serif; }
+.opanel { background: var(--paper); border: 1px solid var(--rule); box-shadow: 0 8px 24px rgba(0,0,0,.1); font: 13.5px "Segoe UI", system-ui, sans-serif; }
+.whead .wauthor { font-style: italic; color: var(--muted); }
+.whead .wsrc, .whead .whex, .wcoll { font: 12.5px "Segoe UI", system-ui, sans-serif; color: var(--muted); }
+.chhead { font-family: "EB Garamond", Georgia, serif; font-weight: 400; color: var(--ink); letter-spacing: 0; text-transform: none; }
+.chhead::before, .chhead::after { display: none; }
+.text .vn { font: 600 10.5px "Segoe UI", system-ui, sans-serif; color: var(--red); }
+.pager, .wtags summary { font: 14px "Segoe UI", system-ui, sans-serif; }
+.pager { border-top: 1px solid var(--rule); }
+footer { border-top: 1px solid var(--rule); font: 13px "Segoe UI", system-ui, sans-serif; color: var(--muted); }
+</style><header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a class="on" href="/new/scriptorium/">Scriptorium</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
+<main class="scriptorium" id="scriptorium" data-texts="https://ante-luvian.github.io/scriptorium-texts/" data-catalogue="/scriptorium/catalogue.json?v=e80745a5">
+<section id="cat" class="cat" aria-label="The catalogue">
+<header class="shead"><h1>Scriptorium</h1><p>2,814 books from the ScriptureBot library</p></header>
+<form class="csearch" id="c-search" role="search"><div class="qwrap"><input type="search" id="c-q" placeholder="Title or author" aria-label="Search titles and authors" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="c-sugg" aria-expanded="false"><ul class="sugg" id="c-sugg" role="listbox" hidden></ul></div>
+<select id="c-sort" aria-label="Order"><option value="shelf">Shelf</option><option value="date">Oldest first</option><option value="late">Newest first</option><option value="title">By title</option><option value="author">By author</option><option value="long">Longest first</option><option value="short">Shortest first</option></select><a class="azlink" href="#index">A&#8211;Z index</a></form>
+<div class="cgrid">
+<div class="cmain"><p class="ccount" id="c-count"></p><div class="tagpage" id="c-tagpage"></div><ol class="works" id="c-works"></ol>
+<button type="button" class="more" id="c-more" hidden>Show more</button></div>
+<details class="facets" id="facets" open><summary>Narrow down by tags</summary>
+<div class="fmode" role="group" aria-label="What choosing a tag does"><button type="button" data-m="inc" aria-pressed="true">Include</button><button type="button" data-m="exc" aria-pressed="false">Exclude</button></div>
+<p class="fhint" id="c-hint">Choose tags the books must have.</p>
+<div class="chosen" id="c-chosen"></div>
+<div class="franges"><select id="c-len" aria-label="Length"></select><select id="c-dif" aria-label="Difficulty"></select></div>
+<input type="search" id="c-tagq" placeholder="Find a tag" aria-label="Find a tag" autocomplete="off">
+<div id="c-groups"></div>
+<button type="button" class="fdone" id="c-done">Show the books</button></details>
+<button type="button" class="ffab" id="c-fab" aria-controls="facets">Narrow down by tags</button>
+</div>
+</section>
+<section id="index" class="azindex" hidden aria-label="Every title, A to Z">
+<div class="rbar"><a class="back" href="#">&#8592; Catalogue</a></div>
+<div id="z-body"></div>
+</section>
+<section id="coll" class="coll" hidden aria-label="A collection">
+<div class="rbar"><a class="back" href="#">&#8592; Catalogue</a></div>
+<div id="k-body"></div>
+</section>
+<section id="reader" class="reader" hidden aria-label="Reading">
+<div class="rbar"><a class="back" href="#">&#8592; Catalogue</a>
+<select id="r-ch" aria-label="Chapter"></select>
+<button type="button" id="r-whole" class="rwhole">Entire book</button>
+<details class="opts" id="r-opts"><summary>Reading options</summary>
+<div class="opanel">
+<span class="osize"><span class="olg">Text size</span>
+<label class="ovn"><input type="range" id="r-size" min="0.8" max="2" step="0.05" aria-label="Text size"> <output>1×</output></label></span>
+<span class="osize"><span class="olg">Line length</span>
+<label class="ovn"><input type="range" id="r-width" min="28" max="60" step="1" aria-label="Line length"> <output></output></label></span>
+<label><input type="checkbox" id="r-num"> Verse and section numbers</label>
+<label><input type="checkbox" id="r-run"> Run the verses together as paragraphs</label>
+<button type="button" class="oreset">Restore the defaults</button>
+</div></details></div>
+<header class="whead"><p class="wcoll" id="r-coll" hidden></p><p class="wauthor" id="r-author"></p><h1 id="r-title"></h1><p class="wsrc" id="r-src"></p><p class="whex" id="r-hex" hidden></p></header>
+<h2 class="chhead" id="r-chname"></h2>
+<article id="r-text" class="text"></article>
+<button type="button" class="more" id="r-more" hidden>More of the book</button>
+<nav class="pager" aria-label="Chapters"><a id="r-prev" href="#">&#8592; <span></span></a><a id="r-next" href="#"><span></span> &#8594;</a></nav>
+<details class="wtags"><summary>This book&#8217;s tags</summary><div id="r-tags"></div></details>
+</section>
+</main>
+<footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/new/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
+<script src="/sophia.js?v=b904d1c0" defer></script><script src="/new/new.js?v=727f1e0f" defer></script>
+<script>
+/* the book being read, for the home page's "Continue" */
+addEventListener("pagehide", () => { const h = location.hash, r = document.getElementById("reader");
+  if (/^#read\//.test(h) && r && !r.hidden) try { localStorage.newScrPlace = JSON.stringify([h, document.title.split(" | ")[0]]); } catch (e) {} });
+</script>
+<script src="/scriptorium/scriptorium.js?v=12e7cf54" defer></script>
+</body>
+</html>

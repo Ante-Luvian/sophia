@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hexapla | Soφia</title>
+<style>
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-italic.woff2) format("woff2"); font-style: italic; }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-600-normal.woff2) format("woff2"); font-weight: 600; }
+:root { --bg: #fff; --hover: #faf8f3; --on: #fdf9ec; --hl: #f6e3a1; --trk: #ebe6dc; --ink: #22201c; --muted: #77716a; --rule: #e4dfd6; --pane: #f7f5f0; --red: #a3211b; --hi: #fbf3d9;
+  --sans: "Segoe UI", system-ui, sans-serif; --serif: "EB Garamond", "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); background: var(--bg); font: 18px/1.6 var(--serif); }
+/* top bar */
+.top { display: flex; align-items: center; gap: 22px; padding: 0 22px; height: 54px; border-bottom: 1px solid var(--rule); font: 14px var(--sans); }
+.top .site { font: 600 1.15rem var(--serif); letter-spacing: .04em; text-decoration: none; color: var(--ink); }
+.top nav { display: flex; gap: 20px; }
+.top nav a { color: var(--muted); text-decoration: none; }
+.top nav a.on { color: var(--ink); border-bottom: 2px solid var(--red); padding-bottom: 15px; margin-bottom: -17px; }
+.top input { margin-left: auto; width: 300px; font: 14px var(--sans); padding: 6px 10px; border: 1px solid var(--rule); background: var(--pane); }
+.top button { font: 14px var(--sans); background: none; border: 1px solid var(--rule); padding: 5px 10px; cursor: pointer; }
+/* position bar */
+.pos { display: flex; align-items: center; gap: 14px; padding: 8px 22px; border-bottom: 1px solid var(--rule); font: 13px var(--sans); color: var(--muted); }
+.pos .ref { color: var(--ink); font: 600 15px var(--serif); min-width: 120px; }
+.pos .track { flex: 1; display: flex; gap: 2px; height: 10px; }
+.pos .track a { flex: 1; background: var(--rule); }
+.pos .track a:hover { background: var(--trk); }
+.pos .track a.on { background: var(--red); }
+/* three panes */
+.panes { display: grid; grid-template-columns: 230px minmax(0, 1fr) 46px; min-height: 0; transition: grid-template-columns .2s; }
+.panes.wide { grid-template-columns: 230px minmax(0, 1fr) 480px; }
+.panes > * { overflow-y: auto; min-height: 0; }
+.toc { background: var(--pane); border-right: 1px solid var(--rule); padding: 14px 0 30px; font: 14px var(--sans); }
+.toc h4 { font: 12px var(--sans); text-transform: none; color: var(--muted); margin: 14px 18px 4px; }
+.toc details { padding: 0 10px; }
+.toc summary { cursor: pointer; padding: 3px 8px; list-style: none; }
+.toc summary::-webkit-details-marker { display: none; }
+.toc summary.on { color: var(--red); }
+.toc .ch { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 4px 8px 8px; }
+.toc .ch a { text-align: center; text-decoration: none; color: var(--ink); padding: 2px 0; font-size: 12.5px; }
+.toc .ch a:hover { background: var(--trk); }
+.toc .ch a.on { background: var(--red); color: #fff; }
+.read { padding: 34px 56px 80px; }
+.read .inner { max-width: 720px; margin: 0 auto; }
+.read p, .panel .body, .panel .orig { text-align: justify; hyphens: auto; } .panel .orig[dir=rtl] { text-align: justify; text-align-last: right; }
+.read h1 { font: 400 2.1rem var(--serif); margin: 0; }
+.read .sub { font: 13px var(--sans); color: var(--muted); margin: 4px 0 26px; display: flex; gap: 16px; }
+.read .sub select { font: 13px var(--sans); border: 0; background: none; color: var(--ink); text-decoration: underline; }
+.v { position: relative; padding: 1px 6px; margin: 0 -6px; cursor: pointer; border-radius: 2px; }
+.v:hover { background: var(--hover); }
+.v.on { background: var(--hi); }
+.v sup { font: 600 11px var(--sans); color: var(--red); margin-right: 3px; }
+.v .has { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #c9b98f; vertical-align: super; margin-left: 2px; }
+.turn { display: flex; justify-content: space-between; margin-top: 46px; border-top: 1px solid var(--rule); padding-top: 14px; font: 14px var(--sans); }
+.turn a { color: var(--ink); text-decoration: none; }
+/* right side: tabs, Logos-style */
+.side { border-left: 1px solid var(--rule); background: var(--bg); display: flex; flex-direction: column; overflow: hidden !important; }
+.tabbar { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); background: var(--pane); flex: none; }
+.tabbar button { font: 14px var(--sans); border: 0; background: none; padding: 11px 16px 10px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; }
+.tabbar button.on { color: var(--ink); background: var(--bg); border-bottom-color: var(--red); }
+.tabbar button:disabled { opacity: .4; cursor: default; }
+.tabbar button small { font-size: 11px; color: var(--muted); margin-left: 3px; }
+.tabbar .x { margin-left: auto; font-size: 18px; padding: 6px 14px; }
+.panes:not(.wide) .tabbar { flex-direction: column; border-bottom: 0; height: 100%; }
+.panes:not(.wide) .tabbar button { writing-mode: vertical-rl; padding: 16px 0; border-bottom: 0; border-left: 2px solid transparent; }
+.panes:not(.wide) .tabbar button small, .panes:not(.wide) .tabbar .x, .panes:not(.wide) .tabbody { display: none; }
+.tabbody { overflow-y: auto; flex: 1; }
+.tabbody .vref { font: 600 1.05rem var(--serif); padding: 12px 18px 6px; }
+.panel { border-bottom: 1px solid var(--rule); }
+.panel > header { display: flex; align-items: baseline; gap: 10px; padding: 9px 18px; background: var(--pane); font: 13px var(--sans); cursor: pointer; user-select: none; }
+.panel > header::before { content: "▾"; color: var(--muted); font-size: 11px; } .panel.shut > header::before { content: "▸"; }
+.panel > header b { font-weight: 600; color: var(--ink); }
+.panel > header i { color: var(--muted); font-style: normal; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel > header button { font: 12px var(--sans); border: 0; background: none; color: var(--red); cursor: pointer; padding: 0; }
+.panel .body { padding: 10px 18px 14px; font-size: 16.5px; line-height: 1.55; }
+.panel.shut .body { display: none; }
+.panel .body p { margin: 0 0 .6em; text-align: justify; hyphens: auto; }
+.panel .body .who { font-weight: 600; }
+.panel .orig { font-size: 1.3rem; line-height: 1.7; }
+
+.panel .orig span[data-s] { cursor: pointer; border-radius: 3px; } .panel .orig span.on { background: var(--hi); }
+.panel .orig span:hover { background: var(--hi); }
+.panel .more { font: 12px var(--sans); color: var(--red); cursor: pointer; }
+.note { margin: 0 0 .7em; text-align: justify; }
+.note .k { font: 600 11px var(--sans); color: var(--muted); margin-right: 4px; }
+.il { display: flex; flex-wrap: wrap; gap: 10px 14px; padding: 4px 0 6px; }
+.il[dir=rtl] { flex-direction: row; }
+.il .w { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 40px; }
+.il .o { font-size: 1.35rem; line-height: 1.4; }
+.il .tr { font: italic 13px var(--serif); color: var(--muted); }
+.il .gl { font-size: 14px; line-height: 1.25; max-width: 110px; }
+.il .sn { font: 11px var(--sans); color: var(--red); background: none; border: 0; padding: 0; cursor: pointer; }
+.il .w[data-s] { cursor: pointer; padding: 2px 4px; border-radius: 3px; } .il .w[data-s]:hover { background: var(--hover); } .il .w.on { background: var(--hi); }
+/* the dictionary (as the live Hexapla's sheet) */
+.dict { margin: 8px 0 0; padding: 12px 14px 14px; background: var(--pane); border-left: 3px solid var(--red); font-size: 15.5px; text-align: justify; hyphens: auto; }
+.dict .num { margin: 0; font: 11.5px var(--sans); letter-spacing: .16em; color: var(--red); }
+.dict h2 { margin: .1rem 0 0; font-weight: 400; font-size: 2rem; line-height: 1.2; text-align: left; }
+.dict .tl { margin: 0 0 .8rem; color: var(--muted); text-align: left; }
+.dict .ipa { font-family: "Gentium Plus", "Charis SIL", "Doulos SIL", "EB Garamond", "Segoe UI", "Noto Serif", serif; font-style: normal; white-space: nowrap; }
+.dict .pos { margin: -.5rem 0 .8rem; font-size: .9em; font-style: italic; }
+.dict .pos [lang=la] { font-style: normal; }
+.dict .deriv { font-size: .9em; color: var(--muted); }
+.dict .kjv span { font: 10.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--red); margin-right: .3em; }
+.dict .sn { font: 11px var(--sans); border: 0; background: none; color: var(--red); cursor: pointer; padding: 0; }
+.dict details.ls { margin: .6rem 0 1rem; }
+.dict details.ls summary { cursor: pointer; font: 10.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--red); margin-bottom: .5rem; }
+.dict .ls .sn-n { font-weight: 400; color: var(--red); }
+.dict .ls p { margin: 0 0 .45rem; font-size: .92em; }
+.dict .ls .d1 { margin-left: 1rem; } .dict .ls .d2 { margin-left: 2rem; } .dict .ls .d3, .dict .ls .d4 { margin-left: 3rem; }
+.dict .ls .hid { display: none; }
+.dict h3 { margin: 1.2rem 0 .5rem; font: 11px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--red); border-top: 1px solid var(--rule); padding-top: .7rem; }
+.dict .conc { padding-left: 1.2em; margin: 0; } .dict .conc li { font-size: .9em; margin-bottom: 2px; }
+.dict .conc .cref { color: var(--red); text-decoration: none; }
+.dict .pv b { font-weight: 400; color: var(--red); }
+.dict .pv[lang=syc] { display: block; text-align: right; font-size: 1.05rem; line-height: 1.7; }
+.dict [lang=syc] { font-family: "Estrangelo Edessa", "Noto Sans Syriac", "Segoe UI Historic", serif; }
+.dict .more { font: 12.5px var(--sans); background: var(--bg); border: 1px solid var(--rule); padding: 4px 12px; cursor: pointer; margin-top: 6px; }
+.dict .src { font-size: .82em; color: var(--muted); margin-top: 1rem; }
+.dict .none { color: var(--muted); font-style: italic; }
+.titlerow { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+.views { display: flex; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; font: 13px var(--sans); }
+.views button { font: inherit; border: 0; background: var(--bg); padding: 5px 14px; cursor: pointer; color: var(--muted); }
+.views button.on { background: var(--ink); color: #fff; }
+.read .inner.cols { max-width: none; }
+.hrow { display: grid; position: sticky; top: -34px; background: var(--bg); z-index: 1; border-bottom: 1px solid var(--ink); }
+.gh { display: flex; align-items: center; gap: 6px; font: 600 12.5px var(--sans); color: var(--ink); padding: 8px 10px 6px; cursor: grab; }
+.gh.dragging { opacity: .4; }
+.gh .rm { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 15px; padding: 0 2px; margin-left: auto; }
+.gh .rm:hover { color: var(--red); }
+.row { display: grid; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.row:hover { background: var(--hover); }
+.row.on { background: var(--on); }
+.vn { font: 600 11px var(--sans); color: var(--red); padding: 10px 0 0 4px; }
+.cl { padding: 7px 10px 9px; text-align: justify; hyphens: auto; font-size: 17px; line-height: 1.5; }
+.cl[dir=rtl] { text-align-last: right; font-size: 19px; }
+.cl[lang=el] { font-size: 16px; }      /* (the Greek falls back to Palatino, which sets larger than EB Garamond) */
+.wd { border-radius: 3px; }
+.wd[data-s] { cursor: pointer; }
+.wd.src { background: var(--hl); }
+.wd.lit { background: var(--hl); box-shadow: 0 0 0 1px var(--hl); }
+.addcol { margin-top: 12px; } .addcol select { font: 13px var(--sans); border: 1px dashed #cfc8bb; padding: 4px 8px; background: var(--bg); color: var(--muted); }
+.note a.ref, .panel a.ref { color: var(--red); text-decoration: none; white-space: nowrap; } .note a.ref:hover { text-decoration: underline; }
+.empty { color: var(--muted); font: italic 15px var(--serif); padding: 10px 18px; }
+.sc { font-variant: small-caps; letter-spacing: .03em; }
+/* the chapters (and books) a hovered word is also in */
+.toc .ch a.has { background: var(--hl); }
+.toc .ch a.on.has { box-shadow: inset 0 0 0 2px var(--hl); }
+.toc summary.has::after { content: " \25CF"; color: var(--red); font-size: 9px; vertical-align: middle; }
+.read .v .wd[data-s] { cursor: pointer; }/* the reading options' sizes */
+.read p, .row .cl { zoom: var(--txt, 1); }
+.tabbody { zoom: var(--notes, 1); }
+.v sup, .row .vn { font-size: calc(11px * var(--vn, 1)) !important; }</style><link rel="stylesheet" href="/new/new.css?v=a25af366"></head>
+<body>
+<header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a class="on" href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a></nav><span class="sp"></span><input placeholder="Search, or go to a passage (e.g. John 1:1)"><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
+<div class="opanel" id="opanel" hidden>
+  <fieldset><legend>The text</legend>
+    <label><input type="checkbox" data-o="side"> The ancient texts beside the King James</label>
+    <label><input type="checkbox" data-o="accents"> Hebrew accents (cantillation marks)</label></fieldset>
+  <fieldset><legend>Ancient texts</legend>
+    <label><input type="checkbox" data-col="o"> Hebrew, or Greek in the New Testament</label>
+    <label><input type="checkbox" data-col="g"> Septuagint (Greek Old Testament)</label>
+    <label><input type="checkbox" data-col="l"> Vulgate (Latin)</label>
+    <label><input type="checkbox" data-col="s"> Peshitta (Syriac)</label></fieldset>
+  <fieldset><legend>Study panel</legend>
+    <span class="osize" style="grid-template-columns:1fr"><span>Opens on</span></span>
+    <label><input type="radio" name="o-tab" value="lang"> Languages</label>
+    <label><input type="radio" name="o-tab" value="notes"> Notes</label>
+    <label><input type="radio" name="o-tab" value="comm"> Commentary</label></fieldset>
+  <fieldset><legend>Layout</legend>
+    <span class="osize"><span>Size of the Scripture text</span><input type="range" data-sz="txt" min="0.8" max="2.5" step="0.05"><output></output></span>
+    <span class="osize"><span>Size of the interlinear and notes</span><input type="range" data-sz="notes" min="0.7" max="2" step="0.05"><output></output></span>
+    <span class="osize"><span>Verse numbers</span><input type="range" data-sz="vn" min="1" max="3" step="0.25"><output></output></span></fieldset>
+  <button type="button" class="oreset">Restore the defaults</button>
+</div><div class="pos"><span class="ref" id="ref"></span><div class="track" id="track"></div><span id="where"></span></div>
+<div class="panes">
+  <aside class="toc" id="toc"></aside>
+  <main class="read"><div class="inner" id="read"></div></main>
+  <aside class="side" id="side"></aside>
+</div>
+<script>
+const D = "/hexapla/data/";
+const MEMO = new Map();
+const J = u => { if (!MEMO.has(u)) MEMO.set(u, fetch(D + u).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
+let lk, view =localStorage.mockView || "read", cols = JSON.parse(localStorage.mockCols || '["kjv","o","g","l"]'), tab = localStorage.mockTab === undefined ? "lang" : localStorage.mockTab || null, il, books, book = "genesis", ch = 1, verse = 1, text, par, net, open = JSON.parse(localStorage.mockOpen || "{}");
+const ORIG = [["o", "Hebrew", "rtl"], ["g", "Greek (Septuagint)", "ltr"], ["l", "Latin (Vulgate)", "ltr"], ["s", "Syriac (Peshitta)", "rtl"]];
+const esc = s => s.normalize("NFC").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
+
+async function init() {
+  books = await J("books.json");
+  const toc = document.getElementById("toc");
+  let h = "", last = "";
+  for (const [name, slug, part, n] of books) {
+    if (part !== last) { h += `<h4>${{ot: "Old Testament", nt: "New Testament"}[part] || "Other books"}</h4>`; last = part; }
+    h += `<details data-b="${slug}"${slug === book ? " open" : ""}><summary class="${slug === book ? "on" : ""}">${name}</summary><div class="ch">`
+      + Array.from({length: n}, (_, i) => `<a href="#" data-b="${slug}" data-c="${i + 1}">${i + 1}</a>`).join("") + "</div></details>";
+  }
+  toc.innerHTML = h;
+  toc.onclick = e => { const a = e.target.closest("a"); if (a) { e.preventDefault(); go(a.dataset.b, +a.dataset.c, 1); } };
+  /* the place in the address ("Genesis 2:4", as the classic Hexapla writes it), else the last place read */
+  const at = s => { const q = (s || "").match(/^(.+?)\s+(\d+)(?::(\d+))?/), k = q && q[1].toLowerCase().replace(/[^a-z0-9]/g, "");
+    const bb = k && books.find(x => x[0].toLowerCase().replace(/[^a-z0-9]/g, "") === k || x[1].replace(/-/g, "") === k);
+    return bb ? [bb[1], Math.min(+q[2], bb[3]), +(q[3] || 1)] : null; };
+  const st = at(decodeURIComponent(location.hash.slice(1))) || at(localStorage.newHexPlace) || [book, ch, 1];
+  if (st[0] !== book) { document.querySelectorAll(".toc details").forEach(d => d.open = d.dataset.b === st[0]); }
+  await go(st[0], st[1], st[2]);
+  const on = document.querySelector(".v.on, .row.on"); if (on && st[2] > 1) on.scrollIntoView({block: "center"});
+}
+
+async function go(b, c, v) {
+  if (b !== book || !text) text = await J("text/" + b + ".json");
+  book = b; ch = c; verse = v;
+  [par, net, il, lk] = await Promise.all([J(`par/${b}/${c}.json`), J(`net/${b}/${c}.json`), J(`il/${b}/${c}.json`), J(`../../new/links/${b}/${c}.json`)]);
+  const meta = books.find(x => x[1] === b), name = meta[0], n = meta[3];
+  document.querySelectorAll(".toc summary").forEach(s => s.classList.toggle("on", s.parentNode.dataset.b === b));
+  document.querySelectorAll(".toc .ch a").forEach(a => a.classList.toggle("on", a.dataset.b === b && +a.dataset.c === c));
+  document.getElementById("track").innerHTML = Array.from({length: n}, (_, i) => `<a href="#" title="${name} ${i + 1}" class="${i + 1 === c ? "on" : ""}" data-c="${i + 1}"></a>`).join("");
+  document.getElementById("track").onclick = e => { if (e.target.dataset.c) { e.preventDefault(); go(book, +e.target.dataset.c, 1); } };
+  document.getElementById("where").textContent = `Chapter ${c} of ${n}`;
+  const vs = text[String(c)] || [];
+  const prev = c > 1 ? `<a href="#" data-c="${c - 1}">‹ ${name} ${c - 1}</a>` : "<span></span>";
+  const next = c < n ? `<a href="#" data-c="${c + 1}">${name} ${c + 1} ›</a>` : "<span></span>";
+  const sw = `<div class="views"><button data-view="read" class="${view === "read" ? "on" : ""}">Reading</button><button data-view="cols" class="${view === "cols" ? "on" : ""}">Columns</button></div>`;
+  document.querySelector(".read .inner").classList.toggle("cols", view === "cols");
+  document.getElementById("read").innerHTML = `<div class="titlerow"><h1>${name} ${c}</h1>${sw}</div>`
+    + (view === "cols" ? columns(vs) : `<div class="sub"><span>King James Version</span></div>
+    <p>${vs.map(([k, t]) => `<span class="v" data-v="${k}"><sup>${k}</sup>${il && il.k && il.k[String(k)] && il.k[String(k)].length ? cell("kjv", k) : sc(esc(t))}</span>`).join(" ")}</p>`)
+    + `<div class="turn">${prev}${next}</div>`;
+  document.querySelectorAll(".views button").forEach(b => b.onclick = () => { view = b.dataset.view; localStorage.mockView = view; go(book, ch, verse); });
+  if (view === "cols") wireColumns();
+  document.querySelector(".read").scrollTop = 0;
+  document.querySelectorAll(".turn a").forEach(a => a.onclick = e => { e.preventDefault(); go(book, +a.dataset.c, 1); });
+  document.querySelectorAll(".v").forEach(s => s.onclick = () => pick(+s.dataset.v));
+  document.querySelectorAll(".row").forEach(r => r.onclick = e => { if (!e.target.closest(".wd[data-s]")) pick(+r.dataset.v); });
+  pick(v);
+}
+
+/* ── the Columns view: one row per verse, the versions side by side ── */
+const COLS = { kjv: ["KJV", "ltr"], o: ["Hebrew", "rtl"], g: ["Septuagint", "ltr"], l: ["Vulgate", "ltr"], s: ["Peshitta", "rtl"], net: ["NET", "ltr"] };
+/* the KJV's words in capitals (LORD, GOD, JEHOVAH, the inscriptions) set as the printed Bibles set them: the first
+   letter a capital, the rest small capitals */
+const sc = h => h.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => `${a}<span class="sc">${b.toLowerCase()}</span>`);
+function cell(k, v) {
+  if (k === "kjv") {
+    const tg = il && il.k && il.k[String(v)];
+    // (the tagged KJV gives a bare "and" the number of the Hebrew object sign את it stands beside: it is the ו, "and")
+    if (tg && tg.length) return tg.map(([ph, s]) => { if (s === "H853") s = /^\W*and\b/i.test(ph) ? "H2050" : null;
+      const m = ph.match(/^([\s,.;:!?’')(]*)([\s\S]*)$/);
+      return m[1] + (m[2] ? `<span class="wd"${s ? ` data-s="${s}"` : ""} data-e="${esc(m[2])}">${sc(esc(m[2]))}</span>` : ""); }).join(" ").replace(/ ([,.;:!?])/g, "$1");
+    const t = (text[String(ch)] || []).find(x => x[0] === v);
+    return t ? t[1].split(" ").map(w => `<span class="wd" data-e="${esc(w)}">${sc(esc(w))}</span>`).join(" ") : "";
+  }
+  if (k === "net") {
+    const nv = net && net.v && net.v[String(v)];
+    return nv ? nv.s.join("").trim().split(/\s+/).map(w => `<span class="wd" data-e="${esc(w)}">${sc(esc(w))}</span>`).join(" ") : "";
+  }
+  const w = par && par[k] && par[k][String(v)];
+  if (!w) return "";
+  const L = k === "o" ? null : (lk && lk[String(v)] && lk[String(v)][k]) || [];
+  return w.map(([t, s, p], j) => { const piv = k === "o" ? j : L[j] ?? -1;
+    return `<span class="wd"${s ? ` data-s="${s}"` : ""}${piv >= 0 ? ` data-p="${piv}"` : ""}>${k === "g" ? esc(t).split(/(\s+)/).map(hyphGreek).join("") : esc(t)}</span>${p ? "" : " "}`; }).join("");
+}
+function columns(vs) {
+  const unused = Object.keys(COLS).filter(k => !cols.includes(k));
+  const FR = {kjv: 1, o: 1, g: 1.2, l: 1, s: 0.95, net: 1};     // (Greek runs longest, Hebrew and Syriac shortest: even lines)
+  const tpl = `grid-template-columns: 30px ${cols.map(k => `minmax(0, ${FR[k]}fr)`).join(" ")}`;
+  return `<div class="grid"><div class="hrow" style="${tpl}"><div></div>`
+    + cols.map(k => `<div class="gh" draggable="true" data-c="${k}" title="Drag to move"><span>${COLS[k][0]}</span>${cols.length > 1 ? `<button class="rm" title="Remove">×</button>` : ""}</div>`).join("") + "</div>"
+    + vs.map(([v]) => `<div class="row" data-v="${v}" style="${tpl}"><div class="vn">${v}</div>`
+      + cols.map(k => `<div class="cl" dir="${COLS[k][1]}" lang="${{kjv: "en", net: "en", o: "he", g: "el", l: "it", s: "syr"}[k]}" data-c="${k}">${cell(k, v)}</div>`).join("") + "</div>").join("")
+    + `</div>` + (unused.length ? `<div class="addcol"><select><option value="">+ Add a column</option>${unused.map(k => `<option value="${k}">${COLS[k][0]}</option>`).join("")}</select></div>` : "");
+}
+/* Greek hyphenation, which the browser lacks (so justified Greek opened wide gaps): soft hyphens at the syllables, by the
+   grammarians' rule: one consonant between vowels goes with the next; two or more go with the next if a Greek word can begin
+   with them, else the first stays behind; diphthongs are not divided */
+const GV = "αεηιουω", GDIPH = new Set(["αι", "ει", "οι", "υι", "αυ", "ευ", "ηυ", "ου"]);
+const GSTART = new Set("βδ βλ βρ γλ γν γρ δμ δν δρ θλ θν θρ κλ κμ κν κρ κτ μν πλ πν πρ πτ σβ σθ σκ σμ σπ στ σφ σχ τμ τρ φθ φλ φρ χθ χλ χν χρ σκλ σκρ σπλ σπρ στρ σφρ σχν".split(" "));
+function hyphGreek(word) {
+  const cl = unicodedata(word);
+  if (cl.length < 5) return word;
+  const base = cl.map(c => c.normalize("NFD")[0].toLowerCase().replace("ς", "σ"));
+  const trema = cl.map(c => /\u0308/.test(c.normalize("NFD")));
+  const isV = i => GV.includes(base[i]);
+  const nuclei = [];
+  for (let i = 0; i < cl.length; i++) {
+    if (!isV(i)) continue;
+    if (nuclei.length && nuclei[nuclei.length - 1][1] === i - 1 && GDIPH.has(base[i - 1] + base[i]) && !trema[i]) { nuclei[nuclei.length - 1][1] = i; continue; }
+    nuclei.push([i, i]);
+  }
+  const cuts = [];
+  for (let n = 1; n < nuclei.length; n++) {
+    const a = nuclei[n - 1][1] + 1, b = nuclei[n][0], run = base.slice(a, b).join("");
+    if (/[^α-ωσ]/.test(run)) continue;
+    let cut;
+    if (run.length <= 1) cut = a;
+    else if (GSTART.has(run)) cut = a;
+    else cut = GSTART.has(run.slice(1)) || run.length === 2 ? a + 1 : a + run.length - 1;
+    if (cut >= 2 && cl.length - cut >= 2) cuts.push(cut);
+  }
+  return cl.map((c, i) => (cuts.includes(i) ? "\u00ad" : "") + c).join("");
+}
+function unicodedata(w) {       // letters with their accents and breathings, as units
+  const out = [];
+  for (const ch of w.normalize("NFD")) {
+    if (/[\u0300-\u036f]/.test(ch) && out.length) out[out.length - 1] += ch; else out.push(ch);
+  }
+  return out.map(c => c.normalize("NFC"));
+}
+/* the words linked to a hovered one: through the Hebrew (Greek in the New Testament) word they are linked to (make_mock_links.py) */
+function linked(w) {
+  const row = w.closest(".row"), piv = new Set();
+  if (w.dataset.p) piv.add(w.dataset.p);
+  else if (w.dataset.s) {     // a KJV word: the Hebrew word of its number; the second "light" to the second אור, when they pair off
+    const hs = [...row.querySelectorAll(`.cl[data-c=o] .wd[data-s="${w.dataset.s}"]`)];
+    const ks = [...row.querySelectorAll(`.cl[data-c=kjv] .wd[data-s="${w.dataset.s}"]`)];
+    (hs.length === ks.length ? [hs[ks.indexOf(w)]] : hs).forEach(x => piv.add(x.dataset.p));
+  }
+  if (!piv.size && w.dataset.s) return [...row.querySelectorAll(`.wd[data-s="${w.dataset.s}"]`)].filter(x => x !== w);
+  const ps = new Set([...piv].map(i => { const x = row.querySelector(`.cl[data-c=o] .wd[data-p="${i}"]`); return x && x.dataset.s; }).filter(Boolean));
+  return [...row.querySelectorAll(".wd")].filter(x => x !== w && (piv.has(x.dataset.p)
+    || (x.closest(".cl").dataset.c === "kjv" && ps.has(x.dataset.s) && kjvOf(x, row, piv))));
+}
+function kjvOf(x, row, piv) {     // (the same pairing off, from the Hebrew side)
+  const hs = [...row.querySelectorAll(`.cl[data-c=o] .wd[data-s="${x.dataset.s}"]`)];
+  const ks = [...row.querySelectorAll(`.cl[data-c=kjv] .wd[data-s="${x.dataset.s}"]`)];
+  return hs.length !== ks.length || piv.has(hs[ks.indexOf(x)].dataset.p);
+}
+const STOP = new Set("the of an and to in be he it that is was for with his her him them they their this which shall unto upon not but from by as all at are were have had me my thou thee thy you ye your we us our so there then when what who whom also one".split(" "));
+const stem = w => w.toLowerCase().replace(/[^a-z]/g, "").replace(/(ing|eth|est|ed|es|s)$/, "");
+const keys = s => new Set((s || "").split(/[^A-Za-z]+/).filter(w => w.length > 2 && !STOP.has(w.toLowerCase())).map(stem).filter(w => w.length > 2));
+async function glossOf(s) {
+  const d = await J(`strongs/${s[0]}${Math.floor(+s.slice(1) / 100)}.json`), e = d && d[s];
+  if (!e) return "";
+  if (Array.isArray(e)) return (e[3] || "") + "; " + (e[4] || "");     // (how the KJV renders it, and its meaning)
+  if (e.f !== undefined) return e.s || "";
+  return (e.d || []).join(";");
+}
+async function headOf(s) {      // a Latin headword, plain letters (spiritus, to find "Spirit")
+  if (s[0] !== "L") return "";
+  const d = await J(`strongs/L${Math.floor(+s.slice(1) / 100)}.json`), e = d && d[s];
+  return e ? e.h.normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase() : "";
+}
+function prep(row) {
+  return row._ready || (row._ready = Promise.all([...row.querySelectorAll(".wd")].map(async w => {
+    w._k = keys(w.dataset.e || (w.dataset.s ? await glossOf(w.dataset.s) : ""));
+    w._h = w.dataset.s ? await headOf(w.dataset.s) : "";
+  })));
+}
+const kin = (a, b) => [...a._k].some(k => b._k.has(k)) || (b._h.length > 4 && [...a._k].some(k => k.length > 4 && b._h.startsWith(k.slice(0, 5))));
+function wireColumns() {
+  const grid = document.querySelector(".grid");
+  const save = () => { localStorage.mockCols = JSON.stringify(cols); go(book, ch, verse); };
+  grid.querySelectorAll(".gh .rm").forEach(b => b.onclick = () => { cols = cols.filter(k => k !== b.parentNode.dataset.c); save(); });
+  const sel = document.querySelector(".addcol select");
+  if (sel) sel.onchange = () => { if (sel.value) { cols.push(sel.value); save(); } };
+  let drag = null;
+  grid.querySelectorAll(".gh").forEach(h => {
+    h.ondragstart = () => { drag = h.dataset.c; h.classList.add("dragging"); };
+    h.ondragend = () => h.classList.remove("dragging");
+    h.ondragover = e => e.preventDefault();
+    h.ondrop = e => { e.preventDefault(); const to = h.dataset.c; if (!drag || drag === to) return;
+      cols.splice(cols.indexOf(drag), 1); cols.splice(cols.indexOf(to), 0, drag); save(); };
+  });
+  const clear = () => grid.querySelectorAll(".lit, .src").forEach(x => x.classList.remove("lit", "src"));
+  let at = null;
+  grid.addEventListener("mouseover", async e => {
+    const w = e.target.closest(".wd"); if (!w || w === at) return;
+    at = w;
+    clear(); w.classList.add("src");
+    linked(w).forEach(x => x.classList.add("lit"));
+  });
+  grid.addEventListener("mouseleave", () => { at = null; clear(); });
+  grid.addEventListener("click", async e => {
+    const w = e.target.closest(".wd[data-s]"); if (!w) return;
+    const v = +w.closest(".row").dataset.v, s = w.dataset.s;
+    tab = "lang"; localStorage.mockTab = "lang";
+    await pick(v);
+    const t = document.querySelector(`#side .panel [data-s="${s}"]`); if (t) t.click();
+  });
+}
+/* the dictionary, as the live Hexapla lays it out (hexapla.js): Strong's with its IPA, Lewis and Short with the
+   Church pronunciation, forms, etymology and the whole entry folded, SEDRA with its romanization and IPA */
+const ipa = s => s ? ` <span class="ipa" title="IPA">/${esc(s)}/</span>` : "";
+const snlink = s => esc(s).replace(/\b([GH])(\d+)\b/g, '<button type="button" class="sn" data-sn="$1$2">$1$2</button>');
+function latinEntry(n, e) {
+  let h = `<p class="num">${n}</p><h2 lang="la">${esc(e.h)}</h2><p class="tl">${e.pr ? esc(e.pr) : ""}${ipa(e.ipa)}</p>`;
+  if (e.g || e.f) h += `<p class="pos">${esc(e.g || "")}${e.g && e.f ? ": " : ""}${e.f ? `<span lang="la">${esc(e.f)}</span>` : ""}</p>`;
+  if (e.s) h += `<p>${esc(e.s)}</p>`;
+  if (e.e) h += `<p class="deriv">${esc(e.e)}</p>`;
+  if (e.d && e.d.length) h += `<details class="ls"><summary>The whole entry in Lewis and Short</summary><div lang="en">` + e.d.map(p => {
+      const html = p.length === 3 ? (p[1] ? `<b class="sn-n">${esc(p[1])}.</b> ` : "") + p[2] : esc(p[1]);
+      return `<p class="d${Math.min(p[0], 4)}">${html}</p>`;
+    }).join("") + (e.more ? `<p class="deriv">Shortened here: <a href="https://logeion.uchicago.edu/${encodeURIComponent(e.k)}" target="_blank" rel="noopener">all of it at Logeion</a>.</p>` : "") + `</div></details>`;
+  return h;
+}
+function syriacEntry(n, e) {
+  return `<p class="num">${n}</p><h2 lang="syc" dir="rtl">${esc(e.v || e.h)}</h2><p class="tl">${e.p ? `<i>${esc(e.p)}</i>` : ""}${ipa(e.ipa)}</p>`
+    + (e.g ? `<p class="pos">${esc(e.g)}</p>` : "")
+    + (e.d.length ? `<p>${esc(e.d.join("; "))}</p>` : `<p class="none">No English gloss in SEDRA.</p>`)
+    + (e.r ? `<p class="deriv">Root <span lang="syc" dir="rtl">${esc(e.r)}</span></p>` : "");
+}
+function strongsEntry(n, e) {
+  const heb = n[0] === "H";
+  let h = `<p class="num">${n}</p><h2 lang="${heb ? "he" : "grc"}"${heb ? ' dir="rtl"' : ""}>${esc(e[0])}</h2><p class="tl"><i>${esc(e[1])}</i>${e[2] ? ", " + esc(e[2]) : ""}${ipa(e[6])}</p>`;
+  if (e[4]) h += `<p>${snlink(e[4])}</p>`;
+  if (e[5]) h += `<p class="deriv">${snlink(e[5])}</p>`;
+  if (e[3]) h += `<p class="kjv"><span>In the KJV</span> ${snlink(e[3])}</p>`;
+  return h;
+}
+const SRC = {
+  L: e => "Lewis and Short, <i>A Latin Dictionary</i> (1879), the Perseus Digital Library’s edition (CC BY-SA)" + (e.w ? "; the short definition from Whitaker’s Words, where Lewis and Short explains the word only in grammar" : "") + ". The pronunciation is the Church’s, with the vowel lengths Lewis and Short marks. Each word’s dictionary form from Collatinus (Ouvrard and Verkerk) and, in the New Testament, the PROIEL treebank (CC BY-NC-SA); a guess where a spelling could be two words.",
+  S: () => "SEDRA, Beth Mardutho: The Syriac Institute (CC BY-NC 4.0). Each word’s headword from SEDRA’s word list and the ETCBC’s tagged Syriac New Testament; Old Testament words are matched by spelling, so a few may be wrong. The pronunciation is read from SEDRA’s vowel points (East Syriac: ā where the West says o); b, g, d, k, p, t are shown soft (v, gh, dh, kh, f, th) only where the points mark them so.",
+  G: () => "Strong’s Exhaustive Concordance (1890), from the Open Scriptures edition. The IPA is the Erasmian pronunciation, from the Greek.",
+  H: () => "Strong’s Exhaustive Concordance (1890), from the Open Scriptures edition. The IPA is the Tiberian vowels the transliteration spells, stressed where Strong’s pronunciation puts it.",
+};
+async function dictInto(box, n) {
+  const bk = n[0] + Math.floor(+n.slice(1) / 100);
+  const [d, conc] = await Promise.all([J(`strongs/${bk}.json`), J(`conc/${bk}.json`)]);
+  const e = d && d[n], refs = (conc && conc[n]) || [];
+  if (!e) { box.innerHTML = `<div class="dict"><h2>${n}</h2><p class="none">Not in the dictionary.</p></div>`; return; }
+  const kind = n[0], col = kind === "L" ? "l" : kind === "S" ? "s" : null, count = refs.length / 3;
+  let h = kind === "L" ? latinEntry(n, e) : kind === "S" ? syriacEntry(n, e) : strongsEntry(n, e);
+  h += `<h3>${count ? count + (count === 1 ? " verse" : " verses") + (col ? " in the " + (col === "l" ? "Vulgate" : "Peshitta") : "") : "No verses in the interlinear"}</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>`;
+  h += `<p class="src">${SRC[kind](e)}</p>`;
+  box.innerHTML = `<div class="dict">${h}</div>`;
+  box.querySelectorAll("[data-sn]").forEach(b => b.onclick = ev => { ev.stopPropagation(); dictInto(box, b.dataset.sn); });
+  const ol = box.querySelector(".conc"), btn = box.querySelector(".more");
+  let shown = 0;
+  const more = () => {
+    for (let i = shown; i < Math.min(shown + 25, count); i++) {
+      const bb = books[refs[i * 3]], c = refs[i * 3 + 1], v = refs[i * 3 + 2];
+      const li = document.createElement("li");
+      li.innerHTML = `<a href="#" class="cref">${esc(bb[0])} ${c}:${v}</a> <span class="pv"></span>`;
+      li.querySelector("a").onclick = ev => { ev.preventDefault(); go(bb[1], c, v); };
+      ol.appendChild(li);
+      const pv = li.querySelector(".pv");
+      if (col) J(`par/${bb[1]}/${c}.json`).then(p => {
+        const toks = p && (p[col] || {})[v]; if (!toks) return;
+        if (col === "s") { pv.lang = "syc"; pv.dir = "rtl"; } else pv.lang = "it";
+        pv.innerHTML = toks.map((w, j) => (w[1] === n ? `<b>${esc(w[0])}</b>` : esc(w[0])) + (w[2] || j === toks.length - 1 ? "" : " ")).join("");
+      });
+      else J(`text/${bb[1]}.json`).then(t => { const r = t && (t[c] || []).find(x => x[0] === v); if (r) pv.textContent = r[1]; });
+    }
+    shown = Math.min(shown + 25, count);
+    btn.hidden = shown >= count;
+    btn.textContent = `Show more (${count - shown})`;
+  };
+  btn.onclick = more;
+  more();
+}async function pick(v) {
+  verse = v;
+  const name = books.find(x => x[1] === book)[0];
+  document.getElementById("ref").textContent = `${name} ${ch}:${v}`;
+  history.replaceState(null, "", "#" + encodeURIComponent(`${name} ${ch}:${v}`));
+  try { localStorage.newHexPlace = `${name} ${ch}:${v}`; } catch (e) {}
+  document.querySelectorAll(".v, .row").forEach(s => s.classList.toggle("on", +s.dataset.v === v));
+  const comm = await J(`comm/${book}/${ch}/${v}.json`) || [];
+  const side = document.getElementById("side");
+  const panels = [];
+  const cells = il && il.w && il.w[String(v)];
+  if (cells && cells.length) {
+    const lang = books.find(x => x[1] === book)[2] === "nt" ? "Greek" : "Hebrew";
+    panels.push(["il", "Interlinear", lang, `<div class="il"${il.rtl ? ' dir="rtl""' : ""}>` + cells.map(([w, tr, s, gl]) =>
+      `<span class="w"${s ? ` data-s="${s}"` : ""}><span class="o">${esc(w)}</span><span class="tr">${esc(tr || "")}</span><span class="gl">${esc(gl || "")}</span>`
+      + (s ? `<span class="sn">${s}</span>` : "") + "</span>").join("") + `</div><div class="dictbox"></div>`]);
+  }
+  for (const [k, label, dir] of ORIG) {
+    const w = par && par[k] && par[k][String(v)];
+    if (w) panels.push([k, label, "", `<div class="orig" dir="${dir}">${w.map(([t, s, p]) => `<span${s ? ` data-s="${s}"` : ""}>${esc(t.normalize("NFC"))}</span>${p ? "" : " "}`).join("")}</div><div class="dictbox"></div>`]);
+  }
+  const nv = net && net.v && net.v[String(v)];
+  if (nv && nv.n.length) {
+    const notes = nv.n.map(i => (net.t[String(i)] || []).map(([kind, t]) => `<p class="note"><span class="k">${kind}</span>${t}</p>`).join("")).join("");
+    panels.push(["net", "Translators' notes", "NET Bible", notes]);
+  }
+  comm.forEach(([title, desc, items], i) => {
+    const body = items.map(t => t.split("\n").map(l => `<p>${md(l)}</p>`).join("")).join("");
+    panels.push(["c" + i + "|" + title, title, desc, body]);
+  });
+  const group = k => k === "net" ? "notes" : k[0] === "c" && k !== "c" ? "comm" : "lang";
+  const TABS = [["lang", "Languages"], ["notes", "Notes"], ["comm", "Commentary"]];
+  const count = g => panels.filter(p => group(p[0]) === g).length;
+  if (tab && !count(tab)) tab = TABS.map(x => x[0]).find(count) || tab;
+  const isOpen = (k, i) => open[k] !== undefined ? open[k] : group(k) !== "comm" || i === 0;
+  const shown = panels.filter(p => group(p[0]) === tab);
+  document.querySelector(".panes").classList.toggle("wide", !!tab);
+  side.innerHTML = `<div class="tabbar">${TABS.map(([g, l]) => `<button data-g="${g}" class="${g === tab ? "on" : ""}"${count(g) ? "" : " disabled"}>${l}<small>${count(g) || ""}</small></button>`).join("")}<button class="x" title="Close">×</button></div>`
+    + `<div class="tabbody"><div class="vref">${name} ${ch}:${v}</div>`
+    + shown.map(([k, label, desc, body], i) => `<section class="panel${isOpen(k, i) ? "" : " shut"}" data-k="${esc(k)}"><header><b>${esc(label)}</b><i>${esc(desc)}</i></header><div class="body">${body}</div></section>`).join("")
+    + (shown.length ? "" : `<p class="empty">Nothing on this verse.</p>`) + "</div>";
+  side.querySelectorAll(".tabbar [data-g]").forEach(b => b.onclick = () => { tab = tab === b.dataset.g ? null : b.dataset.g; localStorage.mockTab = tab || ""; pick(verse); });
+  side.querySelectorAll("a.ref").forEach(a => a.onclick = e => {     // a reference in a note: go there
+    e.preventDefault();
+    const m = decodeURIComponent(a.getAttribute("href").slice(1)).match(/^(.+?) (\d+)(?::(\d+))?/);
+    const b = m && books.find(x => x[0] === m[1] || (m[1] === "Psalms" && x[0] === "Psalm"));
+    if (b) go(b[1], +m[2], +(m[3] || 1));
+  });
+  side.querySelector(".tabbar .x").onclick = () => { tab = null; localStorage.mockTab = ""; pick(verse); };
+  side.querySelectorAll(".panel > header").forEach(h => h.onclick = () => { const p = h.parentNode; p.classList.toggle("shut"); open[p.dataset.k] = !p.classList.contains("shut"); localStorage.mockOpen = JSON.stringify(open); });
+  side.querySelectorAll(".panel [data-s]").forEach(b => b.onclick = async () => {
+    const pn = b.closest(".panel");
+    side.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("on", x === b));
+    await dictInto(pn.querySelector(".dictbox"), b.dataset.s);
+    const dx = pn.querySelector(".dict"); if (dx) dx.scrollIntoView({block: "nearest", behavior: "smooth"});
+  });
+}
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  const n = (text[String(ch)] || []).length;
+  if (e.key === "ArrowDown" && verse < n) { e.preventDefault(); pick(verse + 1); }
+  if (e.key === "ArrowUp" && verse > 1) { e.preventDefault(); pick(verse - 1); }
+});
+init();
+
+/* the reading options, as the live Hexapla's: the ancient texts beside the King James (the Columns view), which
+   texts, Hebrew accents, where the study panel opens, and the sizes; kept in localStorage */
+const OPT = Object.assign({ accents: true, txt: 1, notes: 1, vn: 1 }, JSON.parse(localStorage.mockOpts || "{}"));
+const saveOpt = () => localStorage.mockOpts = JSON.stringify(OPT);
+const opanel = document.getElementById("opanel");
+function sizes() { for (const k of ["txt", "notes", "vn"]) document.documentElement.style.setProperty("--" + k, OPT[k]); }
+function stripAccents(root) {      // (the cantillation marks, U+0591 to U+05AF, taken out of the Hebrew; the vowels kept)
+  if (OPT.accents) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n; while ((n = w.nextNode())) if (/[\u0591-\u05AF]/.test(n.data)) n.data = n.data.replace(/[\u0591-\u05AF]/g, "");
+}
+new MutationObserver(ms => { if (!OPT.accents) ms.forEach(m => m.addedNodes.forEach(x => x.nodeType === 1 ? stripAccents(x) : x.nodeType === 3 && stripAccents(x.parentNode || document.body))); })
+  .observe(document.body, { childList: true, subtree: true });
+function fillOpts() {
+  opanel.querySelector('[data-o="side"]').checked = view === "cols";
+  opanel.querySelector('[data-o="accents"]').checked = OPT.accents;
+  opanel.querySelectorAll("[data-col]").forEach(c => c.checked = cols.includes(c.dataset.col));
+  opanel.querySelectorAll('[name="o-tab"]').forEach(r => r.checked = r.value === (tab || "lang"));
+  opanel.querySelectorAll("[data-sz]").forEach(r => { r.value = OPT[r.dataset.sz]; r.nextElementSibling.textContent = (+OPT[r.dataset.sz]).toFixed(2).replace(/\.?0+$/, "") + "×"; });
+}
+opanel.addEventListener("input", e => {
+  const r = e.target.closest("[data-sz]");
+  if (r) { OPT[r.dataset.sz] = +r.value; saveOpt(); sizes(); fillOpts(); }
+});
+opanel.addEventListener("change", e => {
+  const x = e.target;
+  if (x.dataset.o === "side") { view = x.checked ? "cols" : "read"; localStorage.mockView = view; go(book, ch, verse); }
+  else if (x.dataset.o === "accents") { OPT.accents = x.checked; saveOpt(); MEMO.clear && 0; go(book, ch, verse); }
+  else if (x.dataset.col) {
+    cols = x.checked ? [...cols, x.dataset.col] : cols.filter(k => k !== x.dataset.col);
+    if (!cols.includes("kjv")) cols.unshift("kjv");
+    localStorage.mockCols = JSON.stringify(cols);
+    if (x.checked && view !== "cols") { view = "cols"; localStorage.mockView = view; }
+    go(book, ch, verse);
+  }
+  else if (x.name === "o-tab") { tab = x.value; localStorage.mockTab = tab; pick(verse); }
+  fillOpts();
+});
+opanel.querySelector(".oreset").onclick = () => {
+  Object.assign(OPT, { accents: true, txt: 1, notes: 1, vn: 1 }); saveOpt(); sizes();
+  view = "read"; localStorage.mockView = view; cols = ["kjv", "o", "g", "l"]; localStorage.mockCols = JSON.stringify(cols); tab = "lang"; localStorage.mockTab = tab;
+  go(book, ch, verse); fillOpts();
+};
+document.querySelector(".mbar .ropts").addEventListener("click", fillOpts);
+sizes();
+/* hovering a word lights the chapters of this book it is also in (and marks the other books that have it), from the
+   concordance the dictionary's verse list uses */
+let hovT = null, hovS = null;
+function clearHas() { document.querySelectorAll(".toc .has").forEach(x => x.classList.remove("has")); hovS = null; }
+document.addEventListener("mouseover", e => {
+  const w = e.target.closest && e.target.closest("[data-s]");
+  if (!w || !w.closest(".read, #side")) { clearTimeout(hovT); if (hovS) clearHas(); return; }
+  const s = w.dataset.s;
+  if (s === hovS) return;
+  clearTimeout(hovT);
+  hovT = setTimeout(async () => {
+    const conc = await J(`conc/${s[0]}${Math.floor(+s.slice(1) / 100)}.json`), refs = (conc && conc[s]) || [];
+    clearHas(); hovS = s;
+    const chs = new Set(), bks = new Set();
+    for (let i = 0; i < refs.length; i += 3) { const b = books[refs[i]]; if (!b) continue; bks.add(b[1]); if (b[1] === book) chs.add(refs[i + 1]); }
+    document.querySelectorAll(".toc .ch a").forEach(a => { if (a.dataset.b === book && chs.has(+a.dataset.c)) a.classList.add("has"); });
+    document.querySelectorAll(".toc details").forEach(d => { if (bks.has(d.dataset.b) && d.dataset.b !== book) d.querySelector("summary").classList.add("has"); });
+  }, 120);
+});</script>
+<script src="/new/new.js?v=727f1e0f"></script>
+</body></html>

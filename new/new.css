@@ -1,0 +1,51 @@
+/* the top bar, one for every mockup: in pixels, so every page sets it the same whatever its own type size */
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-normal.woff2) format("woff2"); }
+.mbar { display: flex; align-items: center; gap: 26px; box-sizing: border-box; height: 60px; padding: 0 22px; margin: 0;
+  background: #fff; border-bottom: 1px solid #e4dfd6; font: 14px/1 "Segoe UI", system-ui, sans-serif; color: #22201c; }
+.mbar .home { display: flex; align-items: center; gap: 9px; text-decoration: none; color: #22201c; }
+.mbar .home img { width: 40px; height: 40px; display: block; }
+.mbar .wordmark { font: 400 25px/1 "EB Garamond", Georgia, serif; letter-spacing: .04em; }
+.mbar .wordmark .phi { color: #a3211b; font-style: normal; }
+.mbar nav { display: flex; gap: 22px; align-self: stretch; }
+.mbar nav a { display: flex; align-items: center; color: #77716a; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.mbar nav a:hover { color: #22201c; }
+.mbar nav a.on { color: #22201c; border-bottom-color: #a3211b; }
+.mbar .sp { flex: 1; }
+.mbar input { width: 300px; font: 14px "Segoe UI", system-ui, sans-serif; padding: 7px 10px; border: 1px solid #e4dfd6; background: #f7f5f0; border-radius: 4px; }
+.mbar button { font: 14px "Segoe UI", system-ui, sans-serif; background: #fff; border: 1px solid #e4dfd6; padding: 6px 11px; cursor: pointer; border-radius: 4px; color: #22201c; }
+
+/* the theme switch, as the live pages set it: an italic word */
+.mbar .theme { font: italic 16px/1 "EB Garamond", Georgia, serif !important; color: #77716a; background: none !important; border: 0 !important; padding: 4px 0 !important; }
+.mbar .theme:hover { color: #a3211b; }
+
+/* dark: the live site's dark palette */
+:root[data-theme="dark"] { --bg: #15120e; --ink: #ece4d2; --muted: #aba290; --rule: #3b342a; --pane: #1d1914; --red: #d2423a; --chip: #2a241c;
+  --hover: #1f1a14; --on: #2a2219; --hi: #3a2f1a; --hl: #6a5520; --trk: #4a4236; color-scheme: dark; }
+:root[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
+:root[data-theme="dark"] .mbar { background: #15120e; border-bottom-color: #3b342a; color: #ece4d2; }
+:root[data-theme="dark"] .mbar .home, :root[data-theme="dark"] .mbar nav a.on { color: #ece4d2; }
+:root[data-theme="dark"] .mbar nav a { color: #aba290; }
+:root[data-theme="dark"] .mbar nav a.on { border-bottom-color: #d2423a; }
+:root[data-theme="dark"] .mbar .wordmark .phi { color: #d2423a; }
+:root[data-theme="dark"] .mbar input { background: #1d1914; border-color: #3b342a; color: #ece4d2; }
+:root[data-theme="dark"] .mbar button { background: #15120e; border-color: #3b342a; color: #ece4d2; }
+:root[data-theme="dark"] .mbar .theme { color: #aba290; }
+:root[data-theme="dark"] .dict, :root[data-theme="dark"] .toc, :root[data-theme="dark"] .layers { background: var(--pane); }
+:root[data-theme="dark"] .views button.on, :root[data-theme="dark"] .tools button.on, :root[data-theme="dark"] .pages a.on { color: var(--bg); }
+:root[data-theme="dark"] select, :root[data-theme="dark"] input { color: var(--ink); background: var(--pane); border-color: var(--rule); }
+
+/* the reading options, dropped from the bar as on the live pages */
+.opanel { position: fixed; top: 60px; right: 16px; z-index: 50; width: 380px; max-height: calc(100vh - 80px); overflow-y: auto; background: var(--bg, #fff);
+  border: 1px solid var(--rule, #e4dfd6); box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 6px 18px 16px; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; color: var(--ink, #22201c); }
+.opanel[hidden] { display: none; }
+.opanel fieldset { border: 0; border-bottom: 1px solid var(--rule, #e4dfd6); margin: 0; padding: 10px 0; }
+.opanel legend { font: 600 11.5px "Segoe UI", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--red, #a3211b); padding: 0; margin-bottom: 4px; }
+.opanel label { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; cursor: pointer; }
+.opanel .osize { display: grid; grid-template-columns: 1fr 120px 36px; align-items: center; gap: 8px; padding: 4px 0; }
+.opanel .osize input { width: 100%; accent-color: var(--red, #a3211b); }
+.opanel .osize output { font-size: 12.5px; color: var(--muted, #77716a); text-align: right; }
+.opanel .oreset { margin-top: 12px; font: 13px "Segoe UI", system-ui, sans-serif; background: none; border: 1px solid var(--rule, #e4dfd6); color: var(--ink, #22201c); padding: 5px 12px; cursor: pointer; border-radius: 4px; }
+.mbar .ropts.on { background: var(--ink, #22201c); color: var(--bg, #fff); border-color: var(--ink, #22201c); }
+.mbar .design { font: italic 16px/1 "EB Garamond", Georgia, serif; color: #77716a; text-decoration: none; padding: 4px 0; }
+.mbar .design:hover { color: #a3211b; }
+:root[data-theme="dark"] .mbar .design { color: #aba290; }

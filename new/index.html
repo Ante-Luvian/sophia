@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soφia</title>
+<link rel="icon" href="/logo.png">
+<style>
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-italic.woff2) format("woff2"); font-style: italic; }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-600-normal.woff2) format("woff2"); font-weight: 600; }
+:root { --bg: #fff; --hover: #faf8f3; --hl: #f6e3a1; --ink: #22201c; --muted: #77716a; --rule: #e4dfd6; --pane: #f7f5f0; --red: #a3211b;
+  --sans: "Segoe UI", system-ui, sans-serif; --serif: "EB Garamond", "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--bg); font: 18px/1.6 var(--serif); }
+a { color: inherit; }
+
+.hero { text-align: center; padding: 48px 20px 26px; }
+.hero img { width: 190px; height: 190px; display: block; margin: 0 auto 6px; }
+.hero h1 { font: 400 58px/1.1 var(--serif); letter-spacing: .04em; margin: 0; }
+.hero h1 .phi { color: var(--red); }
+.hero .greek { font-style: italic; color: var(--muted); margin: 4px 0 0; font-size: 19px; }
+
+.doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; max-width: 1240px; margin: 0 auto; padding: 18px 26px 40px; border-top: 1px solid var(--rule); }
+.door { display: flex; flex-direction: column; min-width: 0; }
+.door h2 { font: 400 30px/1.1 var(--serif); margin: 14px 0 2px; }
+.door h2 a { text-decoration: none; }
+.door h2 a:hover { color: var(--red); }
+.door .tag { margin: 0 0 14px; color: var(--muted); font-style: italic; }
+.door .box { border: 1px solid var(--rule); background: var(--pane); padding: 14px 16px; flex: 1; }
+.door .cont { font: 14px var(--sans); margin: 12px 0 0; color: var(--muted); min-height: 1.4em; }
+.door .cont a { color: var(--red); text-decoration: none; }
+.door .cont a:hover { text-decoration: underline; }
+form.go { display: flex; gap: 8px; margin: 0 0 12px; }
+form.go input { flex: 1; min-width: 0; font: 14px var(--sans); padding: 7px 10px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; }
+form.go button { font: 14px var(--sans); padding: 6px 12px; border: 1px solid var(--red); background: var(--red); color: #fff; border-radius: 4px; cursor: pointer; }
+
+/* the Hexapla: one verse in three of its texts */
+.par { display: block; text-decoration: none; font-size: 16px; line-height: 1.45; text-align: justify; hyphens: auto; }
+.par div { padding: 7px 0; border-top: 1px solid var(--rule); }
+.par div:first-child { border-top: 0; padding-top: 0; }
+.par div[lang=el] { font-size: 17px; }
+.par b { display: block; font: 600 10.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--red); margin-bottom: 3px; text-align: left; }
+.par .lsc { font-variant: small-caps; }
+a.par:hover { color: var(--ink); }
+a.par:hover div:not(:first-child) { color: var(--red); }
+
+/* the Glossa: a page in miniature, the verse between its two margins */
+.mini { display: grid; grid-template-columns: 1fr 1.7fr 1fr; gap: 12px; text-decoration: none; font-size: 11.5px; line-height: 1.38; text-align: justify; hyphens: auto; }
+.mini .m { color: var(--muted); max-height: 19em; overflow: hidden; }
+.mini .m b { color: var(--ink); font-weight: 600; }
+.mini .t { font-size: 14.5px; line-height: 1.42; }
+.mini .t sup { color: var(--red); font-size: 10px; }
+.mini .t .iw { border-bottom: 1px dotted var(--muted); }
+.mini .ig { display: block; font-size: 11.5px; line-height: 1.38; margin-top: 6px; color: var(--muted); }
+.mini .ig i { color: var(--red); }
+.mini h3 { font: 600 9.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--red); margin: 0 0 3px; text-align: left; }
+a.mini:hover .t { color: var(--red); }
+.box p.more { font: 13px var(--sans); margin: 12px 0 0; }
+.box p.more a { color: var(--red); text-decoration: none; }
+
+/* the Scriptorium: its search, working here */
+.res { list-style: none; margin: 0; padding: 0; font-size: 16px; line-height: 1.3; }
+.res li { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.res li:last-child { border-bottom: 0; }
+.res a { text-decoration: none; }
+.res a:hover .ti { color: var(--red); }
+.res .au { display: block; font: 12.5px var(--sans); color: var(--muted); margin-top: 1px; }
+.res .none { color: var(--muted); font-style: italic; }
+
+footer { border-top: 1px solid var(--rule); max-width: 1240px; margin: 0 auto; padding: 20px 26px 34px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; color: var(--muted); }
+footer p { margin: 0; }
+footer .phi { color: var(--red); }
+footer img { width: 34px; height: 34px; display: block; }
+
+@media (max-width: 900px) { .doors { grid-template-columns: 1fr; } .hero img { width: 140px; height: 140px; } .hero h1 { font-size: 46px; } }
+</style>
+<link rel="stylesheet" href="/new/new.css?v=a25af366">
+</head><body>
+<header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
+
+<main>
+<section class="hero"><img src="/logo.png" width="600" height="600" alt=""><h1>So<span class="phi">φ</span>ia</h1><p class="greek" lang="grc">σοφία</p></section>
+
+<section class="doors">
+  <div class="door">
+    <h2><a href="/new/hexapla/">Hexapla</a></h2>
+    <p class="tag">Interlinear study tool</p>
+    <div class="box">
+      <form class="go" id="hgo"><input id="hq" placeholder="Go to a passage (e.g. Genesis 1:1)" aria-label="Go to a passage"><button>Go</button></form>
+      <a class="par" id="hpar" href="/new/hexapla/#John%201%3A1"></a>
+    </div>
+    <p class="cont" id="hcont"></p>
+  </div>
+  <div class="door">
+    <h2><a href="/new/glossa/">Glossa</a></h2>
+    <p class="tag">Texts laid out with their commentaries</p>
+    <div class="box">
+      <a class="mini" id="gmini" href="/new/glossa/#John%201%3A1"></a>
+      <p class="more"><a href="/new/glossa/#John%201%3A1">Open the page ›</a></p>
+    </div>
+    <p class="cont" id="gcont"></p>
+  </div>
+  <div class="door">
+    <h2><a href="/new/scriptorium/">Scriptorium</a></h2>
+    <p class="tag">Full ScriptureBot library</p>
+    <div class="box">
+      <form class="go" id="sgo"><input id="sq" placeholder="Search titles, authors and tags" aria-label="Search the Scriptorium" autocomplete="off"><button>Search</button></form>
+      <ul class="res" id="sres"></ul>
+    </div>
+    <p class="cont" id="scont"></p>
+  </div>
+</section>
+</main>
+
+<footer><p>So<span class="phi">φ</span>ia is a work of <a href="https://antepub.org/">Antediluvian Publications</a>.</p><a href="/new/" aria-label="Home"><img src="/logo.png" width="600" height="600" alt="" loading="lazy"></a></footer>
+
+<script>
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const J = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+const sc = h => h.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => `${a}<span class="lsc">${b.toLowerCase()}</span>`);
+const HEX = document.querySelector('.doors .door:nth-child(1) h2 a').getAttribute("href"),
+      GLO = document.querySelector('.doors .door:nth-child(2) h2 a').getAttribute("href"),
+      SCR = document.querySelector('.doors .door:nth-child(3) h2 a').getAttribute("href");
+
+/* where the reader left off in each */
+function cont(id, base, place, label) {
+  if (place) document.getElementById(id).innerHTML = `Continue: <a href="${base}#${encodeURIComponent(place)}">${esc(label || place)}</a>`;
+}
+try {
+  cont("hcont", HEX, localStorage.newHexPlace);
+  const g = localStorage.newGlossaPlace; if (g) cont("gcont", GLO, g.replace(/–\d+$/, ""), g);
+  const s = JSON.parse(localStorage.newScrPlace || "null");
+  if (s) document.getElementById("scont").innerHTML = `Continue: <a href="${SCR}${esc(s[0])}">${esc(s[1])}</a>`;
+} catch (e) {}
+
+/* the Hexapla: John 1:1 in the King James, the Greek and the Latin */
+document.getElementById("hgo").onsubmit = e => { e.preventDefault(); const q = document.getElementById("hq").value.trim(); if (q) location.href = HEX + "#" + encodeURIComponent(q); };
+Promise.all([J("/hexapla/data/text/john.json"), J("/hexapla/data/par/john/1.json")]).then(([t, p]) => {
+  const kjv = t && (t["1"] || []).find(x => x[0] === 1);
+  const words = w => (w || []).map(([x, , j]) => esc(x) + (j ? "" : " ")).join("").trim();
+  document.getElementById("hpar").innerHTML = `<div><b>King James</b>${kjv ? sc(esc(kjv[1])) : ""}</div>`
+    + `<div lang="el"><b>Greek</b>${words(p && p.o && p.o["1"])}</div><div lang="la"><b>Vulgate</b>${words(p && p.l && p.l["1"])}</div>`;
+});
+
+/* the Glossa: John 1:1, its interlinear glosses under it, the marginal gloss on the left and the Fathers on the right */
+Promise.all([J("https://ante-luvian.github.io/hexapla-talmud/glossa/bible/john/1.json"), J("/hexapla/data/comm/john/1/1.json")]).then(([g, c]) => {
+  const v = g && g.v && g.v["1"];
+  if (!v) return;
+  const d = document.createElement("div"); d.innerHTML = v[0];
+  const ig = [...d.querySelectorAll(".ige")].filter(x => x.textContent.length < 60).slice(0, 3)
+    .map(x => { const b = x.querySelector("b"), l = b ? b.textContent : ""; if (b) b.remove(); return `<i>${esc(l)}</i> ${esc(x.textContent.trim())}`; });
+  d.querySelectorAll(".igl").forEach(x => x.remove());
+  const marg = (v[1] || [])[0] || "";
+  const cat = (c || []).find(x => x[0] === "The Catena Aurea"), fa = cat && cat[2] && cat[2][0];
+  const fm = fa ? fa.replace(/^\*\*(.+?)\*\*\n?/, (m, w) => `<b>${esc(w)}</b> `) : "";
+  document.getElementById("gmini").innerHTML = `<div class="m"><h3>Marginal gloss</h3>${marg}</div>`
+    + `<div class="t"><sup>1</sup>${d.innerHTML}${ig.length ? `<span class="ig">${ig.join("; ")}</span>` : ""}</div>`
+    + `<div class="m"><h3>The Fathers</h3>${fm}</div>`;
+});
+
+/* the Scriptorium: its catalogue searched as the reader types */
+let cat = null;
+const sres = document.getElementById("sres"), sq = document.getElementById("sq");
+async function search() {
+  const q = sq.value.trim().toLowerCase();
+  if (!q) { sres.innerHTML = ""; return; }
+  cat = cat || await J("/scriptorium/catalogue.json");
+  if (!cat) return;
+  const tag = i => (cat.tags[i] && cat.tags[i][1]) || "";
+  const hits = [];
+  for (const w of cat.works) {
+    const ti = String(w[1]).toLowerCase(), au = String(w[2] || "").toLowerCase();
+    const s = ti.startsWith(q) ? 0 : ti.includes(q) ? 1 : au.includes(q) ? 2 : (w[4] || []).some(i => String(tag(i)).toLowerCase().includes(q)) ? 3 : -1;
+    if (s >= 0) hits.push([s, w]);
+  }
+  hits.sort((a, b) => a[0] - b[0]);
+  sres.innerHTML = hits.length ? hits.slice(0, 6).map(([, w]) => `<li><a href="${SCR}#read/${encodeURIComponent(w[0])}"><span class="ti">${esc(w[1])}</span>${w[2] ? `<span class="au">${esc(w[2])}</span>` : ""}</a></li>`).join("")
+    + (hits.length > 6 ? `<li><a href="${SCR}#?q=${encodeURIComponent(sq.value.trim())}"><span class="ti">All ${hits.length} results ›</span></a></li>` : "")
+    : `<li class="none">Nothing found.</li>`;
+}
+sq.oninput = search;
+document.getElementById("sgo").onsubmit = e => { e.preventDefault(); search(); };
+</script>
+<script src="/new/new.js?v=727f1e0f"></script>
+</body></html>

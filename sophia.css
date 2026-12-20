@@ -115,3 +115,6 @@ html[data-wide] .rbar, html[data-wide] .whead, html[data-wide] .ghead .key { max
 .opts[open] .opanel .osize { margin-top: .35rem; }
 @media (max-width: 60rem) { .opts[open] .opanel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 34rem) { .opts[open] .opanel { grid-template-columns: 1fr; } }
+.top .design { font: italic .8rem/1 "EB Garamond", Georgia, serif; color: var(--muted); text-decoration: none; padding: .2rem 0; }
+.top .design:hover { color: var(--red); }
+@media print { .top .design { display: none; } }

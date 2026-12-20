@@ -180,7 +180,7 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 const D = "/hexapla/data/";
 const MEMO = new Map();
 const J = u => { if (!MEMO.has(u)) MEMO.set(u, fetch(D + u).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
-let lk, view =localStorage.mockView || "read", cols = JSON.parse(localStorage.mockCols || '["kjv","o","g","l"]'), tab = localStorage.mockTab === undefined ? "lang" : localStorage.mockTab || null, il, books, book = "genesis", ch = 1, verse = 1, text, par, net, open = JSON.parse(localStorage.mockOpen || "{}");
+let lk, view = localStorage.newView || "cols", cols = JSON.parse(localStorage.mockCols || '["kjv","o","g","l"]'), tab = localStorage.mockTab === undefined ? "lang" : localStorage.mockTab || null, il, books, book = "genesis", ch = 1, verse = 1, text, par, net, open = JSON.parse(localStorage.mockOpen || "{}");
 const ORIG = [["o", "Hebrew", "rtl"], ["g", "Greek (Septuagint)", "ltr"], ["l", "Latin (Vulgate)", "ltr"], ["s", "Syriac (Peshitta)", "rtl"]];
 const esc = s => s.normalize("NFC").replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
@@ -225,7 +225,7 @@ async function go(b, c, v) {
     + (view === "cols" ? columns(vs) : `<div class="sub"><span>King James Version</span></div>
     <p>${vs.map(([k, t]) => `<span class="v" data-v="${k}"><sup>${k}</sup>${il && il.k && il.k[String(k)] && il.k[String(k)].length ? cell("kjv", k) : sc(esc(t))}</span>`).join(" ")}</p>`)
     + `<div class="turn">${prev}${next}</div>`;
-  document.querySelectorAll(".views button").forEach(b => b.onclick = () => { view = b.dataset.view; localStorage.mockView = view; go(book, ch, verse); });
+  document.querySelectorAll(".views button").forEach(b => b.onclick = () => { view = b.dataset.view; localStorage.newView = view; go(book, ch, verse); });
   if (view === "cols") wireColumns();
   document.querySelector(".read").scrollTop = 0;
   document.querySelectorAll(".turn a").forEach(a => a.onclick = e => { e.preventDefault(); go(book, +a.dataset.c, 1); });
@@ -257,17 +257,23 @@ function cell(k, v) {
   if (!w) return "";
   const L = k === "o" ? null : (lk && lk[String(v)] && lk[String(v)][k]) || [];
   return w.map(([t, s, p], j) => { const piv = k === "o" ? j : L[j] ?? -1;
-    return `<span class="wd"${s ? ` data-s="${s}"` : ""}${piv >= 0 ? ` data-p="${piv}"` : ""}>${k === "g" ? esc(t).split(/(\s+)/).map(hyphGreek).join("") : esc(t)}</span>${p ? "" : " "}`; }).join("");
+    return `<span class="wd"${s ? ` data-s="${s}"` : ""}${piv >= 0 ? ` data-p="${piv}"` : ""}>${k === "g" || (k === "o" && nt()) ? esc(t).split(/(\s+)/).map(hyphGreek).join("") : esc(t)}</span>${p ? "" : " "}`; }).join("");
 }
+/* the texts this book has (the Septuagint is not in the New Testament; the original there is the Greek) */
+const nt = () => { const m = books && books.find(x => x[1] === book); return m && m[2] === "nt"; };
+const has = k => k === "kjv" || k === "net" || !!(par && par[k] && Object.keys(par[k]).length);
+const colName = k => k === "o" && nt() ? "Greek" : COLS[k][0];
 function columns(vs) {
-  const unused = Object.keys(COLS).filter(k => !cols.includes(k));
+  const all = cols, cols_ = all.filter(has), unused = Object.keys(COLS).filter(k => !all.includes(k) && has(k));
+  { const cols = cols_;
   const FR = {kjv: 1, o: 1, g: 1.2, l: 1, s: 0.95, net: 1};     // (Greek runs longest, Hebrew and Syriac shortest: even lines)
   const tpl = `grid-template-columns: 30px ${cols.map(k => `minmax(0, ${FR[k]}fr)`).join(" ")}`;
   return `<div class="grid"><div class="hrow" style="${tpl}"><div></div>`
-    + cols.map(k => `<div class="gh" draggable="true" data-c="${k}" title="Drag to move"><span>${COLS[k][0]}</span>${cols.length > 1 ? `<button class="rm" title="Remove">×</button>` : ""}</div>`).join("") + "</div>"
+    + cols.map(k => `<div class="gh" draggable="true" data-c="${k}" title="Drag to move"><span>${colName(k)}</span>${cols.length > 1 ? `<button class="rm" title="Remove">×</button>` : ""}</div>`).join("") + "</div>"
     + vs.map(([v]) => `<div class="row" data-v="${v}" style="${tpl}"><div class="vn">${v}</div>`
-      + cols.map(k => `<div class="cl" dir="${COLS[k][1]}" lang="${{kjv: "en", net: "en", o: "he", g: "el", l: "it", s: "syr"}[k]}" data-c="${k}">${cell(k, v)}</div>`).join("") + "</div>").join("")
-    + `</div>` + (unused.length ? `<div class="addcol"><select><option value="">+ Add a column</option>${unused.map(k => `<option value="${k}">${COLS[k][0]}</option>`).join("")}</select></div>` : "");
+      + cols.map(k => `<div class="cl" dir="${k === "o" && nt() ? "ltr" : COLS[k][1]}" lang="${k === "o" && nt() ? "el" : {kjv: "en", net: "en", o: "he", g: "el", l: "it", s: "syr"}[k]}" data-c="${k}">${cell(k, v)}</div>`).join("") + "</div>").join("")
+    + `</div>` + (unused.length ? `<div class="addcol"><select><option value="">+ Add a column</option>${unused.map(k => `<option value="${k}">${colName(k)}</option>`).join("")}</select></div>` : "");
+  }
 }
 /* Greek hyphenation, which the browser lacks (so justified Greek opened wide gaps): soft hyphens at the syllables, by the
    grammarians' rule: one consonant between vowels goes with the next; two or more go with the next if a Greek word can begin
@@ -463,7 +469,8 @@ async function dictInto(box, n) {
       `<span class="w"${s ? ` data-s="${s}"` : ""}><span class="o">${esc(w)}</span><span class="tr">${esc(tr || "")}</span><span class="gl">${esc(gl || "")}</span>`
       + (s ? `<span class="sn">${s}</span>` : "") + "</span>").join("") + `</div><div class="dictbox"></div>`]);
   }
-  for (const [k, label, dir] of ORIG) {
+  for (let [k, label, dir] of ORIG) {
+    if (k === "o" && nt()) { label = "Greek"; dir = "ltr"; }
     const w = par && par[k] && par[k][String(v)];
     if (w) panels.push([k, label, "", `<div class="orig" dir="${dir}">${w.map(([t, s, p]) => `<span${s ? ` data-s="${s}"` : ""}>${esc(t.normalize("NFC"))}</span>${p ? "" : " "}`).join("")}</div><div class="dictbox"></div>`]);
   }
@@ -537,13 +544,13 @@ opanel.addEventListener("input", e => {
 });
 opanel.addEventListener("change", e => {
   const x = e.target;
-  if (x.dataset.o === "side") { view = x.checked ? "cols" : "read"; localStorage.mockView = view; go(book, ch, verse); }
+  if (x.dataset.o === "side") { view = x.checked ? "cols" : "read"; localStorage.newView = view; go(book, ch, verse); }
   else if (x.dataset.o === "accents") { OPT.accents = x.checked; saveOpt(); MEMO.clear && 0; go(book, ch, verse); }
   else if (x.dataset.col) {
     cols = x.checked ? [...cols, x.dataset.col] : cols.filter(k => k !== x.dataset.col);
     if (!cols.includes("kjv")) cols.unshift("kjv");
     localStorage.mockCols = JSON.stringify(cols);
-    if (x.checked && view !== "cols") { view = "cols"; localStorage.mockView = view; }
+    if (x.checked && view !== "cols") { view = "cols"; localStorage.newView = view; }
     go(book, ch, verse);
   }
   else if (x.name === "o-tab") { tab = x.value; localStorage.mockTab = tab; pick(verse); }
@@ -551,7 +558,7 @@ opanel.addEventListener("change", e => {
 });
 opanel.querySelector(".oreset").onclick = () => {
   Object.assign(OPT, { accents: true, txt: 1, notes: 1, vn: 1 }); saveOpt(); sizes();
-  view = "read"; localStorage.mockView = view; cols = ["kjv", "o", "g", "l"]; localStorage.mockCols = JSON.stringify(cols); tab = "lang"; localStorage.mockTab = tab;
+  view = "read"; localStorage.newView = view; cols = ["kjv", "o", "g", "l"]; localStorage.mockCols = JSON.stringify(cols); tab = "lang"; localStorage.mockTab = tab;
   go(book, ch, verse); fillOpts();
 };
 document.querySelector(".mbar .ropts").addEventListener("click", fillOpts);

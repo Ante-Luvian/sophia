@@ -35,6 +35,7 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .entry .deriv a { font: 13px var(--sans); color: var(--red); }
 .forms { columns: 3 15rem; column-gap: 26px; font-size: 16px; }
 .forms p { margin: 0 0 2px; break-inside: avoid; text-align: left; }
+[lang=he] { unicode-bidi: isolate; }
 .forms .n { font: 12px var(--sans); color: var(--muted); margin-left: 4px; }
 .forms .pp { font: 12.5px var(--sans); color: var(--muted); display: block; margin: -2px 0 4px 12px; }
 .occ h3 { font: 600 15px var(--serif); margin: 18px 0 4px; }
@@ -57,17 +58,18 @@ const MEMO = new Map();
 const J = u => { if (!MEMO.has(u)) MEMO.set(u, fetch(u).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
 const esc = s => String(s == null ? "" : s).normalize("NFC").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const $ = id => document.getElementById(id);
-const LANGS = { grc: "Greek", la: "Latin", pi: "Pali", sa: "Sanskrit" };
-const COLN = { homer: "Homer", hesiod: "Hesiod", aeschylus: "Aeschylus", sophocles: "Sophocles", euripides: "Euripides", plato: "Plato", aristotle: "Aristotle", virgil: "Virgil", ovid: "Ovid", pali: "The Pali Canon", sanskrit: "Sanskrit" };
+const LANGS = { grc: "Greek", he: "Hebrew", la: "Latin", pi: "Pali", sa: "Sanskrit" };
+const COLN = { homer: "Homer", hesiod: "Hesiod", aeschylus: "Aeschylus", sophocles: "Sophocles", euripides: "Euripides", plato: "Plato", aristotle: "Aristotle", virgil: "Virgil", ovid: "Ovid", pali: "The Pali Canon", sanskrit: "Sanskrit", bible: "The Bible" };
 const BUCKET = 250;
 
 /* the plain spelling, as make_lexica.py makes it */
 const GR = { α: "a", β: "b", γ: "g", δ: "d", ε: "e", ζ: "z", η: "e", θ: "q", ι: "i", κ: "k", λ: "l", μ: "m", ν: "n", ξ: "ks", ο: "o", π: "p", ρ: "r", σ: "s", ς: "s", τ: "t", υ: "u", φ: "f", χ: "x", ψ: "ps", ω: "o", ϝ: "w", ϲ: "s" };
+const HE = { א: "", ב: "b", ג: "g", ד: "d", ה: "", ו: "u", ז: "z", ח: "x", ט: "t", י: "i", כ: "k", ך: "k", ל: "l", מ: "m", ם: "m", נ: "n", ן: "n", ס: "s", ע: "", פ: "p", ף: "p", צ: "ts", ץ: "ts", ק: "k", ר: "r", ש: "s", ת: "t" };
 function key(s) {
-  s = String(s || "").normalize("NFD").toLowerCase().replace(/[\u0300-\u036f]/g, "");
+  s = String(s || "").normalize("NFD").toLowerCase().replace(/[\u0300-\u036f\u0591-\u05c7]/g, "");
   s = s.replace(/x/g, "ks").replace(/[kc]h/g, "x").replace(/ph/g, "f").replace(/th/g, "q").replace(/h/g, "");
   s = s.replace(/c/g, "k").replace(/y/g, "u").replace(/j/g, "i").replace(/v/g, "u");
-  let o = ""; for (let i = 0; i < s.length; i++) { const ch = s[i]; o += ch === "γ" && "γκξχ".includes(s[i + 1] || "") ? "n" : (GR[ch] != null ? GR[ch] : ch); }
+  let o = ""; for (let i = 0; i < s.length; i++) { const ch = s[i]; o += ch === "γ" && "γκξχ".includes(s[i + 1] || "") ? "n" : (GR[ch] != null ? GR[ch] : HE[ch] != null ? HE[ch] : ch); }
   return o.replace(/[^a-z]/g, "");
 }
 const bucket = k => k.length >= 2 ? k.slice(0, 2) : (k + "_").slice(0, 2);
@@ -128,7 +130,15 @@ async function search(q) {
   found.forEach(([lg, h], i) => gloss(lg, h).then(g => { const a = box.querySelector(`.r[data-i="${i}"] .gl`); if (a && found[i] && found[i][1] === h) a.textContent = g; }));
 }
 async function refsOf(lg, h) { const m = await J(L + "w/" + lg + "/" + bucket(key(h)) + ".json"); return (m && m[h]) || []; }
-async function lexOf(col, id) { const d = await J(D(col) + "lex/" + Math.floor(id / BUCKET) + ".json"); return d && d[id]; }
+const SB = sn => sn[0] + Math.floor(+sn.slice(1) / 100);
+const snl = s => esc(s).replace(/\b([GH])(\d+)\b/g, '<a href="#$1$2">$1$2</a>');
+async function lexOf(col, id) {
+  if (col === "bible") {      // (Strong's, as the Hexapla has it)
+    const d = await J(`/hexapla/data/strongs/${SB(id)}.json`), e = d && d[id]; if (!e) return null;
+    return { v: e[4] || e[3], tr: e[1], ipa: e[6], st: (e[4] ? `<p>${snl(e[4])}</p>` : "") + (e[5] ? `<p class="deriv">${snl(e[5])}</p>` : "") + (e[3] ? `<p><i>In the KJV</i> ${snl(e[3])}</p>` : "") };
+  }
+  const d = await J(D(col) + "lex/" + Math.floor(id / BUCKET) + ".json"); return d && d[id];
+}
 async function gloss(lg, h) {
   const r = await refsOf(lg, h);
   for (const [col, id] of r) { const e = await lexOf(col, id); if (e && (e.v || e.s)) { const s = e.v || e.s; return s.length > 70 ? s.slice(0, 68).replace(/\s+\S*$/, "") + "…" : s; } }
@@ -147,7 +157,8 @@ async function show(lg, h) {
   const ents = await Promise.all(refs.map(([col, id]) => lexOf(col, id)));
   const first = ents.find(Boolean) || {};
   let x = `<div class="entry"><h1 lang="${lg}">${esc((lg === "sa" && first.hd) || h)}</h1>`;
-  const tl = lg === "grc" ? `<i>${esc(translit(h))}</i>` : lg === "sa" ? `<i>${esc(h)}</i>` : "";
+  const htr = ents.map(e => e && e.tr).find(Boolean);
+  const tl = lg === "grc" ? `<i>${esc(translit(h))}</i>` : lg === "sa" ? `<i>${esc(h)}</i>` : lg === "he" && htr ? `<i>${esc(htr)}</i>` : "";
   const g = ents.map(e => e && e.g).find(Boolean), ipa = ents.map(e => e && e.ipa).find(Boolean);
   if (tl || g || ipa) x += `<p class="tl">${tl}${ipa ? ` <span class="ipa" title="IPA">/${esc(ipa)}/</span>` : ""}${g ? `${tl || ipa ? ", " : ""}<span lang="${lg}">${esc(g)}</span>` : ""}</p>`;
   const s = ents.find(e => e && e.s); if (s) x += `<p>${s.sx || esc(s.s)}</p>`;
@@ -155,9 +166,10 @@ async function show(lg, h) {
   const done = {};
   DICTS.forEach(([k, name]) => { const i = ents.findIndex(e => e && e[k]); if (i < 0 || done[k]) return; done[k] = 1;
     x += `<details class="ls" open><summary>${name}</summary><div class="hx">${ents[i][k].replace(/href="#/g, `href="/new/hexapla/${refs[i][0]}/#`)}</div></details>`; });
+  refs.forEach(([col, id], i) => { if (col === "bible" && ents[i]) x += `<details class="ls" open><summary>Strong’s ${id}</summary><div class="hx">${ents[i].st}</div></details>`; });
   if (lg === "grc" || lg === "la") x += `<p class="deriv"><a href="https://logeion.uchicago.edu/${encodeURIComponent(lg === "la" ? (first.k || h).normalize("NFD").replace(/[\u0300-\u036f]/g, "") : h)}" target="_blank" rel="noopener">${lg === "la" ? "Lewis and Short, and more, at Logeion" : "Liddell and Scott, and more, at Logeion"}</a></p>`;
   /* its forms, the commonest first */
-  const fs = await Promise.all(refs.map(([col, id]) => J(L + "f/" + col + "/" + Math.floor(id / BUCKET) + ".json").then(d => (d && d[id]) || [])));
+  const fs = await Promise.all(refs.map(([col, id]) => J(L + "f/" + col + "/" + (col === "bible" ? SB(id) : Math.floor(id / BUCKET)) + ".json").then(d => (d && d[id]) || [])));
   const fm = new Map(); fs.flat().forEach(([f, t, n]) => { const k2 = f + "\u0001" + t; fm.set(k2, (fm.get(k2) || 0) + n); });
   const byForm = new Map(); [...fm].forEach(([k2, n]) => { const [f, t] = k2.split("\u0001"), fl = f.toLowerCase(); if (!byForm.has(fl)) byForm.set(fl, { f, n: 0, t: new Map() }); const o = byForm.get(fl); o.n += n; if (t) o.t.set(t, (o.t.get(t) || 0) + n); });
   const forms = [...byForm.values()].sort((a, z) => z.n - a.n);
@@ -168,6 +180,7 @@ async function show(lg, h) {
   /* every place, by collection, a few at a time */
   const occ = $("occ");
   for (const [col, id] of refs) {
+    if (col === "bible") { await bibleUses(occ, id, lg, refs.filter(x => x[0] === "bible").length > 1); continue; }
     const [works, conc] = await Promise.all([J(D(col) + "works.json"), J(D(col) + "conc/" + Math.floor(id / BUCKET) + ".json")]);
     let r = (conc && conc[id]) || [];
     if (PROSE(col)) { const seen = {}, u = []; for (let j = 0; j < r.length; j += 3) { const k3 = r[j] + " " + r[j + 1] + " " + r[j + 2]; if (!seen[k3]) { seen[k3] = 1; u.push(r[j], r[j + 1], r[j + 2]); } } r = u; }
@@ -192,6 +205,28 @@ async function show(lg, h) {
   }
 }
 
+/* every verse of the Bible with the word, from the Hexapla's concordance, the verse in its own language */
+async function bibleUses(occ, id, lg, many) {
+  const [books, conc] = await Promise.all([J("/hexapla/data/books.json"), J(`/hexapla/data/conc/${SB(id)}.json`)]);
+  const r = (conc && conc[id]) || [], n = r.length / 3; if (!n || !books) return;
+  const sec = document.createElement("div");
+  sec.innerHTML = `<h3>The Bible${many ? ", " + id : ""}<small>${n.toLocaleString("en")}</small></h3><ol></ol><button type="button" class="more" hidden></button>`;
+  occ.appendChild(sec);
+  const ol = sec.querySelector("ol"), btn = sec.querySelector(".more"); let shown = 0;
+  const more = () => {
+    for (let i = shown; i < Math.min(shown + 20, n); i++) {
+      const bb = books[r[i * 3]], c = r[i * 3 + 1], v = r[i * 3 + 2]; if (!bb) continue;
+      const li = document.createElement("li");
+      li.innerHTML = `<a href="/new/hexapla/#${encodeURIComponent(`${bb[0]} ${c}:${v}`)}">${esc(bb[1] === "psalms" ? "Psalm" : bb[0])} ${c}:${v}</a> <span class="pv" lang="${lg}"${lg === "he" ? ' dir="rtl"' : ""}></span>`;
+      ol.appendChild(li);
+      J(`/hexapla/data/par/${bb[1]}/${c}.json`).then(d => { const ws = d && d.o && d.o[String(v)]; if (!ws) return;
+        li.querySelector(".pv").innerHTML = ws.map((w, j) => (w[1] === id ? `<b>${esc(w[0])}</b>` : esc(w[0])) + (w[2] || j === ws.length - 1 ? "" : " ")).join(""); });
+    }
+    shown = Math.min(shown + 20, n); btn.hidden = shown >= n; btn.textContent = `Show more (${(n - shown).toLocaleString("en")})`;
+  };
+  btn.onclick = more; more();
+}
+
 /* ── the page ── */
 let st;
 $("q").addEventListener("input", () => { clearTimeout(st); st = setTimeout(() => search($("q").value), 120); });
@@ -201,7 +236,9 @@ $("q").addEventListener("keydown", e => {
   else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = Math.max(0, Math.min(rs.length - 1, at + (e.key === "ArrowDown" ? 1 : -1))); rs.forEach((a, i) => a.classList.toggle("on", i === at)); rs[at].scrollIntoView({ block: "nearest" }); }
 });
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)), m = /^(grc|la|pi|sa)\/(.+)$/.exec(h);
+  const h = decodeURIComponent(location.hash.slice(1)).normalize("NFC"), m = /^(grc|he|la|pi|sa)\/(.+)$/.exec(h);
+  if (/^[GH]\d+$/.test(h)) { J(`/hexapla/data/strongs/${SB(h)}.json`).then(d => { const e = d && d[h];
+    if (e) location.replace("#" + encodeURIComponent((h[0] === "G" ? "grc/" : "he/") + e[0].normalize("NFC"))); }); return; }
   if (m) { show(m[1], m[2]); if (!$("q").value) { $("q").value = m[1] === "grc" ? translit(m[2]) : m[2]; search($("q").value); } else mark(); }
   else if (h) { $("q").value = h; search(h).then(() => { if (found.length) location.replace("#" + encodeURIComponent(found[0][0] + "/" + found[0][1])); }); }
   try { if (m) localStorage.newLexPlace = h; } catch (e) {}

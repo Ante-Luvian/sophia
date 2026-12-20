@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexica | Soφia</title>
+<style>
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-italic.woff2) format("woff2"); font-style: italic; }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-600-normal.woff2) format("woff2"); font-weight: 600; }
+:root { --bg: #fff; --hover: #faf8f3; --on: #fdf9ec; --hl: #f6e3a1; --trk: #ebe6dc; --ink: #22201c; --muted: #77716a; --rule: #e4dfd6; --pane: #f7f5f0; --red: #a3211b; --hi: #fbf0c9;
+  --sans: "Segoe UI", system-ui, sans-serif; --serif: "EB Garamond", "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); background: var(--bg); font: 18px/1.6 var(--serif); }
+.panes { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 0; }
+.panes > * { overflow-y: auto; min-height: 0; }
+.list { background: var(--pane); border-right: 1px solid var(--rule); padding: 14px 0 30px; }
+.list .q { position: sticky; top: 0; z-index: 2; display: block; width: calc(100% - 28px); margin: 0 14px 10px; font: 16px var(--serif); padding: 7px 10px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; box-shadow: 0 -14px 0 14px var(--pane); }
+.list .r { display: block; padding: 5px 18px; text-decoration: none; color: var(--ink); }
+.list .r:hover { background: var(--trk); } .list .r.on { background: var(--red); color: #fff; }
+.list .r.on .lg, .list .r.on .gl { color: #fff; }
+.list .r .h { font-size: 1.05em; }
+.list .r .lg { font: 11px var(--sans); color: var(--muted); margin-left: 6px; }
+.list .r .gl { display: block; font-size: 14px; color: var(--muted); line-height: 1.3; }
+.list .none { padding: 5px 18px; color: var(--muted); font-style: italic; }
+.read { padding: 26px 40px 80px; }
+.entry { max-width: 980px; margin: 0 auto; text-align: justify; hyphens: auto; }
+.entry h1 { font: 400 2.4rem var(--serif); margin: 0; }
+.entry .tl { color: var(--muted); margin: 0 0 10px; }
+.entry .ipa { font-family: var(--sans); font-size: 14px; }
+.entry h2 { font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--red); margin: 30px 0 8px; border-top: 1px solid var(--rule); padding-top: 14px; }
+.entry details.ls { margin: 6px 0 10px; }
+.entry details.ls > summary { cursor: pointer; font: 600 13px var(--sans); color: var(--ink); }
+.entry .hx { font-size: 16px; line-height: 1.55; margin-top: 6px; }
+.entry .hx p { margin: 0 0 6px; }
+.entry .hx a, .entry .occ a { color: var(--red); text-decoration: none; } .entry .hx a:hover, .entry .occ a:hover { text-decoration: underline; }
+.entry .deriv a { font: 13px var(--sans); color: var(--red); }
+.forms { columns: 3 15rem; column-gap: 26px; font-size: 16px; }
+.forms p { margin: 0 0 2px; break-inside: avoid; text-align: left; }
+.forms .n { font: 12px var(--sans); color: var(--muted); margin-left: 4px; }
+.forms .pp { font: 12.5px var(--sans); color: var(--muted); display: block; margin: -2px 0 4px 12px; }
+.occ h3 { font: 600 15px var(--serif); margin: 18px 0 4px; }
+.occ h3 small { font: 12px var(--sans); color: var(--muted); margin-left: 6px; }
+.occ ol { margin: 0; padding-left: 22px; font-size: 16px; }
+.occ li { margin: 2px 0; text-align: left; }
+.occ .pv { color: var(--ink); } .occ .pv b { color: var(--red); font-weight: 600; }
+.occ .more { font: 13px var(--sans); background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; padding: 4px 10px; margin: 6px 0 0 22px; cursor: pointer; color: var(--ink); }
+.empty { color: var(--muted); font-style: italic; }
+@media (max-width: 760px) { .panes { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .list { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--rule); } .read { padding: 18px; } }
+</style><link rel="stylesheet" href="/new/new.css?v=ebbd43e7"></head>
+<body>
+<header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a class="on" href="/new/lexica/">Lexica</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
+<div class="panes"><aside class="list"><input class="q" id="q" placeholder="logos, λόγος, virtus, dhamma" autocomplete="off" spellcheck="false" aria-label="Search"><div id="res"></div></aside><main class="read" id="read"></main></div>
+<script>
+/* Lexica: every word of the Greek, Latin, Pali and Sanskrit collections, found however it is typed (Latin letters or
+   Greek, with or without accents), with its dictionaries, its forms and every place it is used */
+const L = /^\/new\//.test(location.pathname) ? "/new/lexica/data/" : "/new/lexica/data/";
+const MEMO = new Map();
+const J = u => { if (!MEMO.has(u)) MEMO.set(u, fetch(u).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
+const esc = s => String(s == null ? "" : s).normalize("NFC").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const $ = id => document.getElementById(id);
+const LANGS = { grc: "Greek", la: "Latin", pi: "Pali", sa: "Sanskrit" };
+const COLN = { homer: "Homer", hesiod: "Hesiod", aeschylus: "Aeschylus", sophocles: "Sophocles", euripides: "Euripides", plato: "Plato", aristotle: "Aristotle", virgil: "Virgil", ovid: "Ovid", pali: "The Pali Canon", sanskrit: "Sanskrit" };
+const BUCKET = 250;
+
+/* the plain spelling, as make_lexica.py makes it */
+const GR = { α: "a", β: "b", γ: "g", δ: "d", ε: "e", ζ: "z", η: "e", θ: "q", ι: "i", κ: "k", λ: "l", μ: "m", ν: "n", ξ: "ks", ο: "o", π: "p", ρ: "r", σ: "s", ς: "s", τ: "t", υ: "u", φ: "f", χ: "x", ψ: "ps", ω: "o", ϝ: "w", ϲ: "s" };
+function key(s) {
+  s = String(s || "").normalize("NFD").toLowerCase().replace(/[\u0300-\u036f]/g, "");
+  s = s.replace(/x/g, "ks").replace(/[kc]h/g, "x").replace(/ph/g, "f").replace(/th/g, "q").replace(/h/g, "");
+  s = s.replace(/c/g, "k").replace(/y/g, "u").replace(/j/g, "i").replace(/v/g, "u");
+  let o = ""; for (let i = 0; i < s.length; i++) { const ch = s[i]; o += ch === "γ" && "γκξχ".includes(s[i + 1] || "") ? "n" : (GR[ch] != null ? GR[ch] : ch); }
+  return o.replace(/[^a-z]/g, "");
+}
+const bucket = k => k.length >= 2 ? k.slice(0, 2) : (k + "_").slice(0, 2);
+/* Greek written out in Latin letters, as the Hexapla's word cards give it */
+const TR = { α: "a", β: "b", γ: "g", δ: "d", ε: "e", ζ: "z", η: "ē", θ: "th", ι: "i", κ: "k", λ: "l", μ: "m", ν: "n", ξ: "x", ο: "o", π: "p", ρ: "r", σ: "s", ς: "s", τ: "t", υ: "u", φ: "ph", χ: "ch", ψ: "ps", ω: "ō", ϝ: "w" };
+function translit(w) {
+  const s = w.normalize("NFD").toLowerCase(); let out = "", rough = false;
+  for (let i = 0; i < s.length; i++) { const ch = s[i]; if (ch === "\u0314") { rough = true; continue; } if (/[\u0300-\u036f]/.test(ch)) continue; let t = TR[ch]; if (t == null) continue;
+    if (ch === "γ" && /[γκξχ]/.test(s.slice(i + 1).replace(/[\u0300-\u036f]/g, "")[0] || "")) t = "n"; out += t; }
+  return rough ? (/^r/.test(out) ? "rh" + out.slice(1) : "h" + out) : out;
+}
+/* a parsing in words (the treebank's tags, as the Hexapla reads them) */
+const P = { pos: { n: "noun", v: "verb", a: "adjective", d: "adverb", l: "article", g: "particle", c: "conjunction", r: "preposition", p: "pronoun", m: "numeral", i: "interjection", e: "exclamation" },
+  per: { 1: "1st", 2: "2nd", 3: "3rd" }, num: { s: "singular", p: "plural", d: "dual" },
+  ten: { p: "present", i: "imperfect", r: "perfect", l: "pluperfect", t: "future perfect", f: "future", a: "aorist", q: "past" },
+  mood: { i: "indicative", s: "subjunctive", o: "optative", n: "infinitive", m: "imperative", p: "participle", d: "gerund", g: "gerundive", u: "supine", j: "jussive", x: "absolutive", c: "conditional" },
+  voice: { a: "active", p: "passive", m: "middle", e: "middle or passive", d: "deponent" }, gen: { m: "masculine", f: "feminine", n: "neuter", c: "masculine or feminine" },
+  cas: { n: "nominative", g: "genitive", d: "dative", a: "accusative", v: "vocative", b: "ablative", l: "locative", i: "instrumental" }, deg: { c: "comparative", s: "superlative" } };
+function parseLong(t) {
+  if (!t) return "";
+  const c = (k, i) => P[k][t[i]] || ""; const out = [];
+  if (t[0] === "v") { if (c("per", 1)) out.push(c("per", 1)); out.push(c("num", 2), c("ten", 3), c("mood", 4), c("voice", 5)); if (/[pgdu]/.test(t[4])) out.push(c("gen", 6), c("cas", 7)); }
+  else out.push(c("per", 1), c("gen", 6), c("cas", 7), c("num", 2), c("deg", 8));
+  const f = out.filter(Boolean); if (f[0] && /^\d/.test(f[0])) f[0] += " person";
+  return f.join(" ");
+}
+/* a place in a collection, written as its Hexapla page reads it */
+const PROSE = c => c === "plato" || c === "aristotle";
+function refText(col, w, b, l) {
+  const bl = w.labels ? w.labels[b - 1] : String(b), sep = col === "pali" ? ":" : ".";
+  const sec = x => { const m = /^(\d+[a-e]\d*|\d+\.\d+)(?:\.\d+)?$/.exec(String(x)); return m ? m[1] : String(x); };
+  if (PROSE(col)) return w.name + " " + (l ? sec(l) : w.parts[b - 1][1]);
+  if (col === "pali" || col === "sanskrit") return w.short + " " + bl + (l ? sep + l : "");
+  if (w.books === 1) return w.name + (l ? " " + l : "");
+  return w.name + " " + bl + (l ? sep + l : "");
+}
+const D = col => `/hexapla/${col}/data/`;
+const hexHref = (col, ref) => `/new/hexapla/${col}/#${encodeURIComponent(ref)}`;
+
+/* ── the search ── */
+let found = [], at = -1;
+async function search(q) {
+  const k = key(q), box = $("res");
+  if (!k) { box.innerHTML = ""; found = []; return; }
+  const m = (await J(L + "k/" + bucket(k) + ".json")) || {};
+  if (key($("q").value) !== k) return;
+  const seen = new Set(), out = [];
+  const add = list => (list || []).forEach(x => { const id = x[0] + "|" + x[1]; if (!seen.has(id)) { seen.add(id); out.push(x); } });
+  add(m[k]);
+  Object.keys(m).filter(x => x !== k && x.startsWith(k)).sort((a, z) => a.length - z.length || a.localeCompare(z)).slice(0, 80).forEach(x => add(m[x]));
+  // (a word spelt just as typed first: dhamma before damma)
+  const bare = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), bq = bare(q.trim());
+  const as = x => bare(x[1]) === bq || (x[0] === "grc" && bare(translit(x[1])) === bq) ? 0 : 1;
+  out.sort((a, z) => as(a) - as(z));
+  found = out.slice(0, 60);
+  box.innerHTML = found.length ? found.map(([lg, h], i) => `<a class="r" href="#${encodeURIComponent(lg + "/" + h)}" data-i="${i}"><span class="h" lang="${lg}">${esc(h)}</span><span class="lg">${LANGS[lg]}</span><span class="gl"></span></a>`).join("") : `<p class="none">No word spelt so.</p>`;
+  mark();
+  found.forEach(([lg, h], i) => gloss(lg, h).then(g => { const a = box.querySelector(`.r[data-i="${i}"] .gl`); if (a && found[i] && found[i][1] === h) a.textContent = g; }));
+}
+async function refsOf(lg, h) { const m = await J(L + "w/" + lg + "/" + bucket(key(h)) + ".json"); return (m && m[h]) || []; }
+async function lexOf(col, id) { const d = await J(D(col) + "lex/" + Math.floor(id / BUCKET) + ".json"); return d && d[id]; }
+async function gloss(lg, h) {
+  const r = await refsOf(lg, h);
+  for (const [col, id] of r) { const e = await lexOf(col, id); if (e && (e.v || e.s)) { const s = e.v || e.s; return s.length > 70 ? s.slice(0, 68).replace(/\s+\S*$/, "") + "…" : s; } }
+  return "";
+}
+function mark() { const cur = decodeURIComponent(location.hash.slice(1)); document.querySelectorAll("#res .r").forEach(a => a.classList.toggle("on", decodeURIComponent(a.getAttribute("href").slice(1)) === cur)); }
+
+/* ── a word ── */
+const DICTS = [["c", "Cunliffe, A Lexicon of the Homeric Dialect"], ["a", "Autenrieth, A Homeric Dictionary"], ["l", "Middle Liddell, An Intermediate Greek-English Lexicon"],
+  ["ls", "Lewis and Short, A Latin Dictionary"], ["mw", "Monier-Williams, A Sanskrit-English Dictionary"], ["d", "The Digital Pāḷi Dictionary"]];
+async function show(lg, h) {
+  const read = $("read"); read.innerHTML = `<p class="empty">Loading…</p>`;
+  document.title = `${h} | Lexica | Soφia`;
+  const refs = await refsOf(lg, h);
+  if (!refs.length) { read.innerHTML = `<p class="empty">No word spelt so.</p>`; return; }
+  const ents = await Promise.all(refs.map(([col, id]) => lexOf(col, id)));
+  const first = ents.find(Boolean) || {};
+  let x = `<div class="entry"><h1 lang="${lg}">${esc((lg === "sa" && first.hd) || h)}</h1>`;
+  const tl = lg === "grc" ? `<i>${esc(translit(h))}</i>` : lg === "sa" ? `<i>${esc(h)}</i>` : "";
+  const g = ents.map(e => e && e.g).find(Boolean), ipa = ents.map(e => e && e.ipa).find(Boolean);
+  if (tl || g || ipa) x += `<p class="tl">${tl}${ipa ? ` <span class="ipa" title="IPA">/${esc(ipa)}/</span>` : ""}${g ? `${tl || ipa ? ", " : ""}<span lang="${lg}">${esc(g)}</span>` : ""}</p>`;
+  const s = ents.find(e => e && e.s); if (s) x += `<p>${s.sx || esc(s.s)}</p>`;
+  /* the dictionaries: each once, from the first collection that has it; its references opened in that collection */
+  const done = {};
+  DICTS.forEach(([k, name]) => { const i = ents.findIndex(e => e && e[k]); if (i < 0 || done[k]) return; done[k] = 1;
+    x += `<details class="ls" open><summary>${name}</summary><div class="hx">${ents[i][k].replace(/href="#/g, `href="/new/hexapla/${refs[i][0]}/#`)}</div></details>`; });
+  if (lg === "grc" || lg === "la") x += `<p class="deriv"><a href="https://logeion.uchicago.edu/${encodeURIComponent(lg === "la" ? (first.k || h).normalize("NFD").replace(/[\u0300-\u036f]/g, "") : h)}" target="_blank" rel="noopener">${lg === "la" ? "Lewis and Short, and more, at Logeion" : "Liddell and Scott, and more, at Logeion"}</a></p>`;
+  /* its forms, the commonest first */
+  const fs = await Promise.all(refs.map(([col, id]) => J(L + "f/" + col + "/" + Math.floor(id / BUCKET) + ".json").then(d => (d && d[id]) || [])));
+  const fm = new Map(); fs.flat().forEach(([f, t, n]) => { const k2 = f + "\u0001" + t; fm.set(k2, (fm.get(k2) || 0) + n); });
+  const byForm = new Map(); [...fm].forEach(([k2, n]) => { const [f, t] = k2.split("\u0001"), fl = f.toLowerCase(); if (!byForm.has(fl)) byForm.set(fl, { f, n: 0, t: new Map() }); const o = byForm.get(fl); o.n += n; if (t) o.t.set(t, (o.t.get(t) || 0) + n); });
+  const forms = [...byForm.values()].sort((a, z) => z.n - a.n);
+  const total = refs.reduce((a, r) => a + (r[2] || 0), 0);
+  if (forms.length) x += `<h2>${forms.length.toLocaleString("en")} ${forms.length === 1 ? "form" : "forms"}</h2><div class="forms">${forms.map(o => `<p><span lang="${lg}">${esc(o.f)}</span><span class="n">${o.n.toLocaleString("en")}</span>${[...o.t].sort((a, z) => z[1] - a[1]).map(([t]) => parseLong(t)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).map(p => `<span class="pp">${esc(p)}</span>`).join("")}</p>`).join("")}</div>`;
+  x += `<h2>${total.toLocaleString("en")} ${total === 1 ? "use" : "uses"}</h2><div class="occ" id="occ"></div></div>`;
+  read.innerHTML = x; read.scrollTop = 0;
+  /* every place, by collection, a few at a time */
+  const occ = $("occ");
+  for (const [col, id] of refs) {
+    const [works, conc] = await Promise.all([J(D(col) + "works.json"), J(D(col) + "conc/" + Math.floor(id / BUCKET) + ".json")]);
+    let r = (conc && conc[id]) || [];
+    if (PROSE(col)) { const seen = {}, u = []; for (let j = 0; j < r.length; j += 3) { const k3 = r[j] + " " + r[j + 1] + " " + r[j + 2]; if (!seen[k3]) { seen[k3] = 1; u.push(r[j], r[j + 1], r[j + 2]); } } r = u; }
+    const n = r.length / 3; if (!n || !works) continue;
+    const sec = document.createElement("div");
+    sec.innerHTML = `<h3>${esc(COLN[col])}<small>${n.toLocaleString("en")}</small></h3><ol></ol><button type="button" class="more" hidden></button>`;
+    occ.appendChild(sec);
+    const ol = sec.querySelector("ol"), btn = sec.querySelector(".more"); let shown = 0;
+    const more = () => {
+      for (let i = shown; i < Math.min(shown + 20, n); i++) {
+        const w = works[r[i * 3]], b = r[i * 3 + 1], l = r[i * 3 + 2]; if (!w) continue;
+        const ref = refText(col, w, b, l), li = document.createElement("li");
+        li.innerHTML = `<a href="${hexHref(col, ref)}">${esc(ref)}</a> <span class="pv" lang="${lg}"></span>`;
+        ol.appendChild(li);
+        J(`${D(col)}${w.slug}/${b}.json`).then(d => { const ln = d && d.g.find(y => y[0] === l); if (!ln) return; const cs = ln[1]; let a = 0, z = cs.length;
+          if (PROSE(col) || col === "pali") { let p = 0; while (p < cs.length && cs[p][1] !== id) p++; a = Math.max(0, p - 6); z = Math.min(cs.length, p + 7); }
+          li.querySelector(".pv").innerHTML = (a > 0 ? "… " : "") + cs.slice(a, z).map(c => { const t = esc(c[0].replace("\u2060", "")); return c[1] === id ? `<b>${t}</b>` : t; }).join(" ") + (z < cs.length ? " …" : ""); });
+      }
+      shown = Math.min(shown + 20, n); btn.hidden = shown >= n; btn.textContent = `Show more (${(n - shown).toLocaleString("en")})`;
+    };
+    btn.onclick = more; more();
+  }
+}
+
+/* ── the page ── */
+let st;
+$("q").addEventListener("input", () => { clearTimeout(st); st = setTimeout(() => search($("q").value), 120); });
+$("q").addEventListener("keydown", e => {
+  const rs = [...document.querySelectorAll("#res .r")]; if (!rs.length) return;
+  if (e.key === "Enter") { e.preventDefault(); (rs[Math.max(at, 0)] || rs[0]).click(); }
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = Math.max(0, Math.min(rs.length - 1, at + (e.key === "ArrowDown" ? 1 : -1))); rs.forEach((a, i) => a.classList.toggle("on", i === at)); rs[at].scrollIntoView({ block: "nearest" }); }
+});
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1)), m = /^(grc|la|pi|sa)\/(.+)$/.exec(h);
+  if (m) { show(m[1], m[2]); if (!$("q").value) { $("q").value = m[1] === "grc" ? translit(m[2]) : m[2]; search($("q").value); } else mark(); }
+  else if (h) { $("q").value = h; search(h).then(() => { if (found.length) location.replace("#" + encodeURIComponent(found[0][0] + "/" + found[0][1])); }); }
+  try { if (m) localStorage.newLexPlace = h; } catch (e) {}
+}
+addEventListener("hashchange", () => { at = -1; route(); });
+if (!location.hash && localStorage.newLexPlace) history.replaceState(null, "", "#" + encodeURIComponent(localStorage.newLexPlace));
+route();
+$("q").focus();
+</script>
+<script src="/new/new.js?v=6747cd95"></script>
+</body></html>

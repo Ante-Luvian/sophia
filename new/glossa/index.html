@@ -98,14 +98,15 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .gtip { position: fixed; z-index: 50; max-height: 50vh; overflow-y: auto; background: var(--bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 10px 14px; font-size: 14.5px; line-height: 1.5; text-align: justify; hyphens: auto; }
 .gtip[hidden] { display: none; }
 .gtip h3 { font: 600 11px var(--sans); color: var(--red); margin: 8px 0 2px; } .gtip h3:first-child { margin-top: 0; }
-.gtip p { margin: 0 0 6px; }
+.gtip p { margin: 0 0 6px; } .gtip a { color: var(--red); }
+.gc .src { cursor: help; } .gc span.src { color: var(--red); font-size: .85em; }
 .gtip.pin { border-color: var(--red); }
 .gt.pinlit > b:first-of-type, .gt.pinlit > .vn { background: var(--hl); }:root[data-work="x"] {}.turn { display: flex; justify-content: space-between; max-width: 1400px; margin: 40px auto 0; border-top: 1px solid var(--rule); padding-top: 14px; font: 14px var(--sans); }
 .turn a { color: var(--ink); text-decoration: none; }
 .turn.top { margin: 0 auto 12px; border-top: 0; padding-top: 0; }
 </style><link rel="stylesheet" href="/new/new.css?v=ebbd43e7"></head>
 <body>
-<header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a class="on" href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a></nav><span class="sp"></span><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
+<header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a class="on" href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a></nav><span class="sp"></span><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
 <div class="opanel" id="opanel" hidden>
   <fieldset><legend>The text</legend>
     <label><input type="checkbox" data-o="inter"> The interlinear glosses under each verse</label></fieldset>
@@ -223,6 +224,8 @@ async function go(b, c, pg = 0, atV = 0) {
   document.title = `${name} ${c}:${v1}${v2 > v1 ? "–" + v2 : ""} | Glossa | Soφia`;
   const hv = ((have[b] || {})[c] || []);
   const comm = await Promise.all(vs.map(v => hv.includes(v) ? J(`${H}comm/${b}/${c}/${v}.json`) : null));
+  // (where each Father's excerpt is in his own work, in the Scriptorium: the Gospels, so far)
+  const src = /^(matthew|mark|luke|john)$/.test(b) ? (await J(`${H}commsrc/${b}/${c}.json`)) || {} : {};
   const notes = [];        // [layer, verse, html, lemma or null]
   let text = "";
   vs.forEach((v, k) => {
@@ -244,7 +247,7 @@ async function go(b, c, pg = 0, atV = 0) {
     x[1].forEach(h => { const m = h.match(/^<b>[“"]?(.+?)[”"]?<\/b>/); notes.push(["Marginal gloss", v, h, m ? m[1] : null]); });
     (comm[k] || []).forEach(([label, desc, items]) => {
       if (!fathers(label)) return;
-      items.forEach(t => notes.push([label.replace(/ \(\d+\)$/, ""), v, md(t), null]));
+      items.forEach((t, j) => notes.push([label.replace(/ \(\d+\)$/, ""), v, md(t), null, null, ((src[v] || {})[label] || {})[j]]));
     });
   });
   const layers = [...new Set(notes.map(n => n[0]))];
@@ -257,7 +260,8 @@ async function go(b, c, pg = 0, atV = 0) {
     notes.forEach((nt, i) => {
       if (sideOf[nt[0]] !== side) return;
       if (nt[0] !== last) { h += `<h3 data-l="${esc(nt[0])}">${esc(nt[0])}</h3>`; last = nt[0]; }
-      h += `<div class="gc" data-i="${i}" data-l="${esc(nt[0])}"><span class="gt"><span class="vn">${nt[1]}</span>${nt[2]}</span></div>`;
+      const body = nt[5] ? (/^<b>/.test(nt[2]) ? nt[2].replace(/^<b>/, `<b class="src" data-i="${i}">`) : `<span class="src" data-i="${i}">¶</span> ` + nt[2]) : nt[2];
+      h += `<div class="gc" data-i="${i}" data-l="${esc(nt[0])}"><span class="gt"><span class="vn">${nt[1]}</span>${body}</span></div>`;
     });
     return h;
   };
@@ -549,6 +553,12 @@ function notesAt(e) {
 }
 document.addEventListener("mousemove", e => {
   if (pinned || tip.contains(e.target)) { clearTimeout(tipOut); return; }
+  /* an author's name: where the excerpt is in his own work */
+  const sn = e.target.closest && e.target.closest(".src[data-i]");
+  if (sn && window._notes) { const s = _notes[+sn.dataset.i][5], k = "src" + sn.dataset.i;
+    if (s && tipFor !== k) { clearTimeout(tipT); clearTimeout(tipOut); tipT = setTimeout(() => showHtml(`<p><a href="/new/scriptorium/#read/${s[0]}/${s[1]}">${esc(s[3])}</a> ${esc(s[4])}${s[2] ? ", ¶" + esc(s[2]) : ""}</p>`, e, k), 200); }
+    else clearTimeout(tipOut);
+    return; }
   const ids = notesAt(e), key = ids.join(",");
   if (key === tipFor) { if (ids.length) clearTimeout(tipOut); return; }
   clearTimeout(tipT);
@@ -564,6 +574,10 @@ document.addEventListener("click", e => {
   if (pinned) { pinned = false; tip.classList.remove("pin"); tip.hidden = true; tipFor = ""; document.querySelectorAll(".gt.pinlit").forEach(x => x.classList.remove("pinlit")); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && pinned) { pinned = false; tip.classList.remove("pin"); tip.hidden = true; tipFor = ""; document.querySelectorAll(".gt.pinlit").forEach(x => x.classList.remove("pinlit")); } });
+function showHtml(html, e, key) {
+  if (pinned) return;
+  tipFor = key; clearTimeout(tipOut); tip.innerHTML = html; tip.hidden = false; place(e);
+}
 function showTip(ids, e) {
     if (pinned) return;
     const key = ids.join(",");
@@ -573,6 +587,9 @@ function showTip(ids, e) {
     let last = null;
     tip.innerHTML = ids.map(i => { const n = _notes[i], h = n[0] !== last ? `<h3>${esc(n[0])}</h3>` : ""; last = n[0]; return h + `<p>${n[2]}</p>`; }).join("");
     tip.hidden = false;
+    place(e);
+}
+function place(e) {
     const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1, W = innerWidth / z, H = innerHeight / z, x = e.clientX / z, y = e.clientY / z;
     const w = Math.min(460, W - 24); tip.style.width = w + "px";
     tip.style.left = Math.max(12, Math.min(x - w / 2, W - w - 12)) + "px";

@@ -189,7 +189,7 @@ async function show(lg, h) {
   if (forms.length) x += `<h2>${forms.length.toLocaleString("en")} ${forms.length === 1 ? "form" : "forms"}</h2><div class="forms">${forms.map(o => `<p><span lang="${lg}">${esc(o.f)}</span><span class="n">${o.n.toLocaleString("en")}</span>${[...o.t].sort((a, z) => z[1] - a[1]).map(([t]) => parseLong(t)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).map(p => `<span class="pp">${esc(p)}</span>`).join("")}</p>`).join("")}</div>`;
   x += `<h2>${total.toLocaleString("en")} ${total === 1 ? "use" : "uses"}</h2><div class="occ" id="occ"></div></div>`;
   read.innerHTML = x; read.scrollTop = 0;
-  if (lg === "grc" || lg === "la") tablesInto($("tables"), lg, h);
+  if (lg === "grc" || lg === "la") tablesInto($("tables"), lg, h, lg === "grc" && refs.every(r => r[0] === "bible" || r[0] === "lxx"));
   /* every place, by collection, a few at a time */
   const occ = $("occ");
   for (const [col, id] of refs) {
@@ -224,9 +224,14 @@ const T = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? "/new/lexica/da
 const NUM = ["singular", "dual", "plural"], PER = ["first-person", "second-person", "third-person"], GEN = ["masculine", "feminine", "neuter"];
 const SHORT = { "first-person": "1st", "second-person": "2nd", "third-person": "3rd" };
 const ROW = ["nominative", "genitive", "dative", "accusative", "ablative", "vocative", "locative", "present", "imperfect", "future", "aorist", "perfect", "pluperfect", "future-perfect", "active", "middle", "passive", "indicative", "subjunctive", "optative", "imperative", "infinitive", "participle", "gerund", "gerundive", "supine"];
-async function tablesInto(box, lg, h) {
+const ORD = { 1: "first", 2: "second", 3: "third" };
+async function tablesInto(box, lg, h, koine) {
   const [m, tags] = await Promise.all([J(T + lg + "/" + bucket(key(h)) + ".json"), J(T + "tags.json")]);
-  const ts = m && m[h]; if (!ts || !tags || !box.isConnected) return;
+  let ts = m && m[h]; if (!ts || !tags || !box.isConnected) return;
+  /* a word only the Bible has is Koine: its table so named, without the dual Koine had lost, and no other dialect's */
+  if (koine) ts = ts.filter(t => !/^(Epic|Ionic|Doric|Aeolic|Laconian)/.test(t[1] || "")).map(t => [t[0], (t[1] || "").replace(/^Attic /, "Koine "),
+    t[2].filter(([f, n]) => !tags[n].includes("dual"))]);
+  ts = ts.map(t => [t[0], (t[1] || "").replace(/^(\w+ )?declension-(\d)$/, (x, d, n) => (d || "") + (ORD[n] ? ORD[n] + " declension" : "declension")), t[2]]);
   const verb = ts.some(t => t[0] === "verb");
   box.innerHTML = `<h2>${verb ? "Conjugation" : "Declension"}</h2>` + ts.map((t, i) => {
     const forms = t[2].map(([f, n]) => [f, tags[n]]);

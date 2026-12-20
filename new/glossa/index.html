@@ -238,7 +238,7 @@ async function go(b, c, pg = 0, atV = 0) {
   const col = side => {
     let h = `<div class="sp sp-a"></div><div class="sp sp-b"></div>`, last = null;
     notes.forEach((nt, i) => {
-      if (glossa(nt[0]) !== (side === "l")) return;
+      if (sideOf[nt[0]] !== side) return;
       if (nt[0] !== last) { h += `<h3 data-l="${esc(nt[0])}">${esc(nt[0])}</h3>`; last = nt[0]; }
       h += `<div class="gc" data-i="${i}" data-l="${esc(nt[0])}"><span class="gt"><span class="vn">${nt[1]}</span>${nt[2]}</span></div>`;
     });
@@ -246,6 +246,14 @@ async function go(b, c, pg = 0, atV = 0) {
   };
   // (the Glossa's own glosses gathered on the left, a source's notes kept together on the right)
   notes.sort((x, y) => (glossa(y[0]) - glossa(x[0])) || layers.indexOf(x[0]) - layers.indexOf(y[0]) || x[1] - y[1]);
+  /* the margins kept even, as the classic page shares them: the Glossa's marginal glosses on the left, then each source
+     in turn to whichever margin is shorter so far */
+  const sideOf = {}, len = { l: 0, r: 0 };
+  layers.slice().sort((x, y) => glossa(y) - glossa(x)).forEach(l => {
+    const n = notes.filter(x => x[0] === l).reduce((s, x) => s + x[2].length + 80, 40);
+    const s = glossa(l) ? "l" : len.l <= len.r ? "l" : "r";
+    sideOf[l] = s; len[s] += n;
+  });
   read.innerHTML = `<div class="head"><div><p class="work">The Glossa Ordinaria · Douay-Rheims</p><h1>${name} ${c}<span style="color:var(--muted);font-size:.6em"> : ${v1}${v2 > v1 ? "–" + v2 : ""}</span></h1></div>
       <div class="tools"><button class="ib ${inter ? "on" : ""}">Interlinear glosses</button><button class="lb">Layers ▾</button>
       <div class="layers" hidden>${layers.map(l => `<label><input type="checkbox" data-l="${esc(l)}"${off[l] ? "" : " checked"}> ${esc(l)}<small>${notes.filter(n => n[0] === l).length}</small></label>`).join("")}</div></div></div>

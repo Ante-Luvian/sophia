@@ -301,9 +301,17 @@
     if (!c.length) return '';
     return c.length === 1 ? c[0] : c[0].replace(/ (BC|AD)$/, (/BC$/.test(c[0]) && /AD$/.test(c[c.length - 1])) ? ' $1' : '') + '–' + c[c.length - 1];
   }
+  /* the date on the right as tags: the first and last centuries, each a link to its century */
+  function spanLinks(w) {
+    var c = ids(w, ['cent']).sort(function (a, b) { return centNum(tags[a][1]) - centNum(tags[b][1]); });
+    if (!c.length) return '';
+    if (c.length === 1) return tlink(c[0]);
+    var a = tags[c[0]][1], z = tags[c[c.length - 1]][1], cut = /BC$/.test(a) && /AD$/.test(z) ? null : a.replace(/^.* (BC|AD)$/, '$1');
+    return '<a class="tl" href="' + location.pathname + th(c[0]) + '" target="_blank">' + esc(cut ? a.replace(/ (BC|AD)$/, '') : a) + '</a>–' + tlink(c[c.length - 1]);
+  }
   /* a tag as a link: its page, in a new tab */
   function tlink(t, cls) {
-    return '<a class="tl' + (cls ? ' ' + cls : '') + '" href="/scriptorium/' + th(t) + '" target="_blank">' + esc(tags[t][1]) + '</a>';
+    return '<a class="tl' + (cls ? ' ' + cls : '') + '" href="' + location.pathname + th(t) + '" target="_blank">' + esc(tags[t][1]) + '</a>';
   }
   function ids(w, gs) { return w.tags.filter(function (t) { return gs.indexOf(tags[t][0]) >= 0; }); }
   /* a book as AO3 shows a work: title by author, its traditions (the fandom line), the date on the right; then the
@@ -314,7 +322,7 @@
     var head = '<div class="bh"><h3><a class="wt" href="#' + (w.isColl ? 'col/' : 'read/') + w.slug + '">' + esc(w.title) + '</a>' +
       (au != null ? ' <span class="by">by</span> ' + tlink(au, 'au') : '') + '</h3>' +
       '<p class="fand">' + ids(w, ['trad', 'school']).map(function (t) { return tlink(t); }).join(', ') + '</p>' +
-      '<p class="bdate">' + esc(span(w)) + '</p></div>';
+      '<p class="bdate">' + spanLinks(w) + '</p></div>';
     var list = ids(w, ['status']).filter(function (t) { return tags[t][1] !== 'Not scripture'; }).map(function (t) { return '<li class="warn">' + tlink(t) + '</li>'; })
       .concat(ids(w, ['genre', 'form']).map(function (t) { return '<li class="rel">' + tlink(t) + '</li>'; }))
       .concat(ids(w, ['period', 'region']).map(function (t) { return '<li class="chr">' + tlink(t) + '</li>'; }))
@@ -322,7 +330,7 @@
     var stat = function (label, v) { return v === '' || v == null ? '' : '<span class="st"><span class="sk">' + label + ':</span> ' + v + '</span>'; };
     var lang = ids(w, ['lang']).map(function (t) { return tlink(t); }).join(', ');
     var tr = ids(w, ['trans']).map(function (t) { return tlink(t); }).join(', ');
-    var diff = tagsOf(w, 'diff').map(esc).join(', ');
+    var diff = ids(w, ['diff']).map(function (t) { return tlink(t); }).join(', ');
     var extra = '', series = '';
     if (w.isColl) extra = '<p class="ckind">Series of ' + num(w.parts.length) + ' ' + unitPl(w, w.parts.length) + '</p><p class="cdesc">' + esc(w.desc) + '</p>';
     else if (w.colls.length) {

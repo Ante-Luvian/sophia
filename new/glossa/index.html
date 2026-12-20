@@ -23,6 +23,7 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .pos .track a { flex: 1; background: var(--rule); } .pos .track a:hover { background: var(--trk); } .pos .track a.on { background: var(--red); }
 .panes { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 0; }
 .panes > * { overflow-y: auto; min-height: 0; }
+.toc .work { position: sticky; top: 0; z-index: 2; box-shadow: 0 -14px 0 14px var(--pane), 0 0 0 10px var(--pane); display: block; width: calc(100% - 28px); margin: 0 14px 10px; font: 14px var(--sans); padding: 5px 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; }
 .toc { position: relative; background: var(--pane); border-right: 1px solid var(--rule); padding: 14px 0 30px; font: 14px var(--sans); }
 .toc h4 { font: 12px var(--sans); color: var(--muted); margin: 14px 18px 4px; }
 .toc details { padding: 0 10px; } .toc summary { cursor: pointer; padding: 3px 8px; list-style: none; } .toc summary::-webkit-details-marker { display: none; }
@@ -112,7 +113,9 @@ async function init() {
       + Array.from({length: n}, (_, i) => `<a href="#" data-b="${slug}" data-c="${i + 1}">${i + 1}</a>`).join("") + "</div></details>";
   }
   const toc = document.getElementById("toc");
-  toc.innerHTML = h;
+  /* the works the Glossa sets out (the Talmud and Plato in their own pages for now) */
+  toc.innerHTML = `<select class="work" aria-label="Work"><option value="" selected>The Bible</option><option value="/glossa/talmud/">The Babylonian Talmud</option><option value="/glossa/plato/">Plato</option></select>` + h;
+  toc.querySelector(".work").onchange = e => { if (e.target.value) location.href = e.target.value; };
   toc.onclick = e => { const a = e.target.closest("a"); if (a) { e.preventDefault(); go(a.dataset.b, +a.dataset.c); } };
   /* the place in the address ("John 1:3", as the classic Glossa writes it), else the last page read */
   const at = s => { const q = (s || "").match(/^(.+?)\s+(\d+)(?::(\d+))?/), k = q && q[1].toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -129,7 +132,7 @@ async function go(b, c, pg = 0, atV = 0) {
   document.querySelectorAll(".toc summary").forEach(s => s.classList.toggle("on", s.parentNode.dataset.b === b));
   document.querySelectorAll(".toc .ch a").forEach(a => a.classList.toggle("on", a.dataset.b === b && +a.dataset.c === c));
   /* the book list scrolled to the book being read (when the book changes, so a chapter clicked in the list stays put) */
-  { const d = document.querySelector(`.toc details[data-b="${b}"]`); if (d && go.lastB !== b) { d.open = true; const toc = document.getElementById("toc"); toc.scrollTop = d.offsetTop - 8; } go.lastB = b; }
+  { const d = document.querySelector(`.toc details[data-b="${b}"]`); if (d && go.lastB !== b) { d.open = true; const toc = document.getElementById("toc"); toc.scrollTop = d.offsetTop - 8 - (toc.querySelector(".work") ? 48 : 0); } go.lastB = b; }
   document.getElementById("track").innerHTML = Array.from({length: n}, (_, i) => `<a href="#" title="${name} ${i + 1}" class="${i + 1 === c ? "on" : ""}" data-c="${i + 1}"></a>`).join("");
   document.getElementById("track").onclick = e => { if (e.target.dataset.c) { e.preventDefault(); go(book, +e.target.dataset.c); } };
   document.getElementById("where").textContent = `Chapter ${c} of ${n}`;
@@ -217,7 +220,7 @@ function hideLayers() {
    tall as the text, and beneath the text sharing the width; worked out a few times over until it holds) */
 const BIG = 100000;
 function bottom(box) {
-  const kids = [...box.children].filter(x => !x.classList.contains("sp") && !x.hidden);
+  const kids = [...box.children].filter(x => !x.classList.contains("sp") && !x.hidden && x.getClientRects().length);     // (not what is hidden, by the attribute or by the stylesheet: the interlinear glosses turned off)
   const last = kids[kids.length - 1];
   return last ? last.offsetTop + last.offsetHeight : 0;
 }

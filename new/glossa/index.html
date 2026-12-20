@@ -343,6 +343,8 @@ async function goT(slug, i) {
     if (g[0] === "Rashi" || g[0] === "Tosafot") g[2].forEach(x => notes.push([g[0], v, mdp(x), null, (g[0] === "Rashi") === (side === "b") ? "l" : "r"]));
     else g[2].forEach(x => (rest[g[0]] = rest[g[0]] || []).push([v, x]));
   }));
+  // (Rashi or Tosafot not in English for this page: said so in its margin, as the classic page does)
+  ["Rashi", "Tosafot"].forEach(w => { if (!notes.some(n => n[0] === w)) notes.push([w, "", "<i>Not translated into English for this page.</i>", null, (w === "Rashi") === (side === "b") ? "l" : "r"]); });
   notes.sort((x, y) => (x[0] !== y[0] ? (x[0] === "Rashi" ? -1 : 1) : 0) || x[1] - y[1]);
   const text = rows.map(p => `<p class="${/^\s*(<b>)?\s*MISHNA/i.test(p[1]) ? "mishnah" : ""}"><span class="v" data-v="${p[0]}"><sup>${p[0]}</sup>${p[1]}</span></p>`).join("") || `<p class="empty">This page is not in the English.</p>`;
   const refs = (dir, name) => { const l = []; Object.keys(xr).map(Number).sort((x, y) => x - y).forEach(v => xr[v].forEach(x => { if (x[2] === dir) l.push([v, x]); })); return [name, l]; };

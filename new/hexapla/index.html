@@ -140,7 +140,12 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .addcol { margin-top: 12px; } .addcol select { font: 13px var(--sans); border: 1px dashed #cfc8bb; padding: 4px 8px; background: var(--bg); color: var(--muted); }
 .note a.ref, .panel a.ref { color: var(--red); text-decoration: none; white-space: nowrap; } .note a.ref:hover { text-decoration: underline; }
 .empty { color: var(--muted); font: italic 15px var(--serif); padding: 10px 18px; }
-.sc { font-variant: small-caps; letter-spacing: .03em; }
+.xrefs { margin: 0; padding-left: 1.3em; } .xrefs li { margin: 0 0 6px; text-align: justify; }
+.panel .pv { color: var(--muted); } .panel .pv sup { color: var(--red); font-size: .7em; margin-right: 2px; }
+.panel a.ref { color: var(--red); text-decoration: none; }
+.pair { border-bottom: 1px solid var(--rule); padding: 6px 0; } .pair p { margin: 2px 0; text-align: justify; } .pair .arrow { color: var(--muted); margin: 0; }
+.qnote { font-size: .9em; color: var(--muted); }
+.panel .more { font: 13px var(--sans); background: none; border: 1px solid var(--rule); color: var(--ink); padding: 4px 10px; cursor: pointer; border-radius: 4px; margin-top: 6px; }.sc { font-variant: small-caps; letter-spacing: .03em; }
 /* the chapters (and books) a hovered word is also in */
 .toc .ch a.has { background: var(--hl); }
 .toc .ch a.on.has { box-shadow: inset 0 0 0 2px var(--hl); }
@@ -194,7 +199,9 @@ async function init() {
     h += `<details data-b="${slug}"${slug === book ? " open" : ""}><summary class="${slug === book ? "on" : ""}">${name}</summary><div class="ch">`
       + Array.from({length: n}, (_, i) => `<a href="#" data-b="${slug}" data-c="${i + 1}">${i + 1}</a>`).join("") + "</div></details>";
   }
-  toc.innerHTML = h;
+  /* the collections the Hexapla reads (the others in their own pages for now) */
+  toc.innerHTML = `<select class="work" aria-label="Collection">${[["", "Bible"], ["quran", "Quran"], ["mishnah", "Mishnah"], ["tosefta", "Tosefta"], ["talmud", "Babylonian Talmud"], ["yerushalmi", "Jerusalem Talmud"], ["zohar", "Zohar"], ["hadith", "Hadith"], ["pali", "Pali Canon"], ["sanskrit", "Sanskrit"], ["homer", "Homer"], ["hesiod", "Hesiod"], ["aeschylus", "Aeschylus"], ["sophocles", "Sophocles"], ["euripides", "Euripides"], ["plato", "Plato"], ["aristotle", "Aristotle"], ["virgil", "Virgil"], ["ovid", "Ovid"]].map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select>` + h;
+  toc.querySelector(".work").onchange = e => { if (e.target.value) location.href = "/hexapla/" + e.target.value + "/"; };
   toc.onclick = e => { const a = e.target.closest("a"); if (a) { e.preventDefault(); go(a.dataset.b, +a.dataset.c, 1); } };
   /* the place in the address ("Genesis 2:4", as the classic Hexapla writes it), else the last place read */
   const at = s => { const q = (s || "").match(/^(.+?)\s+(\d+)(?::(\d+))?/), k = q && q[1].toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -214,7 +221,7 @@ async function go(b, c, v) {
   document.querySelectorAll(".toc summary").forEach(s => s.classList.toggle("on", s.parentNode.dataset.b === b));
   document.querySelectorAll(".toc .ch a").forEach(a => a.classList.toggle("on", a.dataset.b === b && +a.dataset.c === c));
   /* the book list scrolled to the book being read (when the book changes, so a chapter clicked in the list stays put) */
-  { const d = document.querySelector(`.toc details[data-b="${b}"]`); if (d && go.lastB !== b) { document.querySelectorAll(".toc details").forEach(x => x.open = x === d); const toc = document.getElementById("toc"); toc.scrollTop = d.offsetTop - 8; } go.lastB = b; }
+  { const d = document.querySelector(`.toc details[data-b="${b}"]`); if (d && go.lastB !== b) { document.querySelectorAll(".toc details").forEach(x => x.open = x === d); const toc = document.getElementById("toc"); toc.scrollTop = d.offsetTop - 8 - 48; } go.lastB = b; }
   document.getElementById("track").innerHTML = Array.from({length: n}, (_, i) => `<a href="#" title="${name} ${i + 1}" class="${i + 1 === c ? "on" : ""}" data-c="${i + 1}"></a>`).join("");
   document.getElementById("track").onclick = e => { if (e.target.dataset.c) { e.preventDefault(); go(book, +e.target.dataset.c, 1); } };
   document.getElementById("where").textContent = `Chapter ${c} of ${n}`;
@@ -454,6 +461,36 @@ async function dictInto(box, n) {
   };
   btn.onclick = more;
   more();
+}/* a reference ("John 1:1-3", "Colossians 1:16-17", "Psalm 23"): [slug, chapter, verse, last chapter, last verse] */
+function parseRef(s) {
+  const m = String(s).trim().match(/^(.+?)\s+(\d+)(?::(\d+))?(?:\s*[-–]\s*(\d+)(?::(\d+))?)?$/);
+  if (!m) return null;
+  const k = m[1].toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^psalm$/, "psalms");
+  const b = books.find(x => { const n = x[0].toLowerCase().replace(/[^a-z0-9]/g, ""); return n === k || x[1].replace(/-/g, "") === k || n === k + "s" || n.replace(/s$/, "") === k; })
+    || (k.length >= 3 && books.find(x => x[0].toLowerCase().replace(/[^a-z0-9]/g, "").startsWith(k)));
+  if (!b) return null;
+  const c = +m[2], v = m[3] ? +m[3] : null;
+  let c2 = c, v2 = v;
+  if (m[4]) { if (m[5]) { c2 = +m[4]; v2 = +m[5]; } else if (v != null) v2 = +m[4]; else c2 = +m[4]; }
+  return [b[1], c, v, c2, v2, b[0]];
+}
+function overlaps(a, s) {
+  const r = parseRef(s); if (!r || r[0] !== a.b) return false;
+  const lo = r[1] * 1000 + (r[2] || 0), hi = r[3] * 1000 + (r[4] || 999), x = a.c * 1000 + a.v;
+  return x >= lo && x <= hi;
+}
+function refA(s) { const r = parseRef(s); return r ? `<a class="ref" href="#${encodeURIComponent(`${r[5]} ${r[1]}:${r[2] || 1}`)}">${esc(s)}</a>` : esc(s); }
+/* the KJV words of each reference shown, filled in as they load */
+function fillPv(root) {
+  root.querySelectorAll(".pv[data-r]:not([data-done])").forEach(async el => {
+    if (el.closest("[hidden]")) return;
+    el.dataset.done = "1";
+    const r = parseRef(el.dataset.r); if (!r) return;
+    const t = await J(`text/${r[0]}.json`); if (!t) return;
+    const out = [];
+    for (let c = r[1]; c <= r[3]; c++) (t[String(c)] || []).forEach(([n, w]) => { if ((c > r[1] || n >= (r[2] || 1)) && (c < r[3] || n <= (r[4] || r[2] || 999))) out.push(`<sup>${n}</sup>${sc(esc(w))}`); });
+    el.innerHTML = out.slice(0, 6).join(" ") + (out.length > 6 ? " …" : "");
+  });
 }async function pick(v) {
   verse = v;
   const name = books.find(x => x[1] === book)[0];
@@ -481,11 +518,19 @@ async function dictInto(box, n) {
     const notes = nv.n.map(i => (net.t[String(i)] || []).map(([kind, t]) => `<p class="note"><span class="k">${kind}</span>${t}</p>`).join("")).join("");
     panels.push(["net", "Translators' notes", "NET Bible", notes]);
   }
+  /* the cross-references and the New Testament's quotations of the Old, with the Notes, as the classic Hexapla has them */
+  const [xr, qt] = await Promise.all([J(`xref/${book}.json`), J("quotes.json")]);
+  const refs = (xr && xr[ch] && xr[ch][v]) || [];
+  const here = { b: book, c: ch, v };
+  if (refs.length) panels.push(["xref", "Cross-references", refs.length + "", `<ol class="xrefs">${refs.map((r, i) => `<li${i >= 15 ? " hidden" : ""}>${refA(r[0])} <span class="pv" data-r="${esc(r[0])}"></span></li>`).join("")}</ol>${refs.length > 15 ? `<button class="more xmore">Show more (${refs.length - 15})</button>` : ""}`]);
+  const qs = qt ? qt.otnt.filter(p => overlaps(here, p[0]) || overlaps(here, p[1])) : [], ap = qt ? qt.apoc.filter(p => overlaps(here, p[0])) : [];
+  if (qs.length || ap.length) panels.push(["quoted", "Quoted", "the New Testament quoting the Old", qs.map(p => `<div class="pair"><p>${refA(p[0])} <span class="pv" data-r="${esc(p[0])}"></span></p><p class="arrow">↓</p><p>${refA(p[1])} <span class="pv" data-r="${esc(p[1])}"></span></p></div>`).join("")
+    + ap.map(p => `<div class="pair"><p>${refA(p[0])}</p><p class="arrow">↑</p><p><i>${esc(p[1])}</i></p><p class="qnote">${esc(p[2])}</p></div>`).join("")]);
   comm.forEach(([title, desc, items], i) => {
     const body = items.map(t => t.split("\n").map(l => `<p>${md(l)}</p>`).join("")).join("");
     panels.push(["c" + i + "|" + title, title, desc, body]);
   });
-  const group = k => k === "net" ? "notes" : k[0] === "c" && k !== "c" ? "comm" : "lang";
+  const group = k => k === "net" || k === "xref" || k === "quoted" ? "notes" : k[0] === "c" && k !== "c" ? "comm" : "lang";
   const TABS = [["lang", "Languages"], ["notes", "Notes"], ["comm", "Commentary"]];
   const count = g => panels.filter(p => group(p[0]) === g).length;
   if (tab && !count(tab)) tab = TABS.map(x => x[0]).find(count) || tab;
@@ -496,6 +541,8 @@ async function dictInto(box, n) {
     + `<div class="tabbody"><div class="vref">${name} ${ch}:${v}</div>`
     + shown.map(([k, label, desc, body], i) => `<section class="panel${isOpen(k, i) ? "" : " shut"}" data-k="${esc(k)}"><header><b>${esc(label)}</b><i>${esc(desc)}</i></header><div class="body">${body}</div></section>`).join("")
     + (shown.length ? "" : `<p class="empty">Nothing on this verse.</p>`) + "</div>";
+  fillPv(side);
+  side.querySelectorAll(".xmore").forEach(btn => btn.onclick = () => { const hid = [...btn.parentNode.querySelectorAll("li[hidden]")].slice(0, 15); hid.forEach(li => li.hidden = false); fillPv(side); const left = btn.parentNode.querySelectorAll("li[hidden]").length; btn.hidden = !left; btn.textContent = `Show more (${left})`; });
   side.querySelectorAll(".tabbar [data-g]").forEach(b => b.onclick = () => { tab = tab === b.dataset.g ? null : b.dataset.g; localStorage.newTab = tab || ""; pick(verse); });
   side.querySelectorAll("a.ref").forEach(a => a.onclick = e => {     // a reference in a note: go there
     e.preventDefault();
@@ -583,6 +630,26 @@ document.addEventListener("mouseover", e => {
     document.querySelectorAll(".toc .ch a").forEach(a => { if (a.dataset.b === book && chs.has(+a.dataset.c)) a.classList.add("has"); });
     document.querySelectorAll(".toc details").forEach(d => { if (bks.has(d.dataset.b) && d.dataset.b !== book) d.querySelector("summary").classList.add("has"); });
   }, 120);
-});</script>
+});
+/* the bar's box: a passage ("John 3:16", "Gen 1"), or a Strong's number ("G26", "H430", "L1934") shown in the study panel */
+document.querySelector(".mbar input").addEventListener("keydown", async e => {
+  if (e.key !== "Enter") return;
+  const q = e.target.value.trim(), m = q.match(/^([GHLSghls])\s*0*(\d+)$/);
+  if (m) {
+    e.target.value = "";
+    tab = "lang"; await pick(verse);
+    const body = document.querySelector("#side .tabbody"), box = document.createElement("div");
+    box.className = "dictbox"; body.insertBefore(box, body.children[1] || null);
+    await dictInto(box, m[1].toUpperCase() + m[2]); body.scrollTop = 0;
+    return;
+  }
+  const r = parseRef(q);
+  if (!r) { e.target.setCustomValidity("Try a passage such as John 3:16, or a Strong’s number such as G26."); e.target.reportValidity(); return; }
+  e.target.value = "";
+  const meta = books.find(x => x[1] === r[0]);
+  await go(r[0], Math.min(r[1], meta[3]), r[2] || 1);
+  const on = document.querySelector(".v.on, .row.on"); if (on && r[2] > 1) on.scrollIntoView({block: "center"});
+});
+document.querySelector(".mbar input").addEventListener("input", e => e.target.setCustomValidity(""));</script>
 <script src="/new/new.js?v=7c094550"></script>
 </body></html>

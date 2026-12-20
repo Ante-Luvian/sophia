@@ -214,7 +214,7 @@ async function go(b, c, v) {
   document.querySelectorAll(".toc summary").forEach(s => s.classList.toggle("on", s.parentNode.dataset.b === b));
   document.querySelectorAll(".toc .ch a").forEach(a => a.classList.toggle("on", a.dataset.b === b && +a.dataset.c === c));
   /* the book list scrolled to the book being read (when the book changes, so a chapter clicked in the list stays put) */
-  { const d = document.querySelector(`.toc details[data-b="${b}"]`); if (d && go.lastB !== b) { d.open = true; const toc = document.getElementById("toc"); toc.scrollTop = d.offsetTop - 8; } go.lastB = b; }
+  { const d = document.querySelector(`.toc details[data-b="${b}"]`); if (d && go.lastB !== b) { document.querySelectorAll(".toc details").forEach(x => x.open = x === d); const toc = document.getElementById("toc"); toc.scrollTop = d.offsetTop - 8; } go.lastB = b; }
   document.getElementById("track").innerHTML = Array.from({length: n}, (_, i) => `<a href="#" title="${name} ${i + 1}" class="${i + 1 === c ? "on" : ""}" data-c="${i + 1}"></a>`).join("");
   document.getElementById("track").onclick = e => { if (e.target.dataset.c) { e.preventDefault(); go(book, +e.target.dataset.c, 1); } };
   document.getElementById("where").textContent = `Chapter ${c} of ${n}`;

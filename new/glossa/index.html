@@ -94,7 +94,13 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .gfold > summary::before { content: "▸ "; } .gfold[open] > summary::before { content: "▾ "; }
 .gcols { column-width: 26rem; column-gap: 26px; column-rule: 1px solid var(--rule); font-size: 14.5px; line-height: 1.5; text-align: justify; hyphens: auto; margin-top: 10px; }
 .gother { break-inside: avoid-column; margin-bottom: 14px; } .gother p, .gcols p { margin: 0 0 6px; }
-:root[data-work="x"] {}.turn { display: flex; justify-content: space-between; max-width: 1400px; margin: 40px auto 0; border-top: 1px solid var(--rule); padding-top: 14px; font: 14px var(--sans); }
+/* the bubble of glosses under the pointer */
+.gtip { position: fixed; z-index: 50; max-height: 50vh; overflow-y: auto; background: var(--bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 10px 14px; font-size: 14.5px; line-height: 1.5; text-align: justify; hyphens: auto; }
+.gtip[hidden] { display: none; }
+.gtip h3 { font: 600 11px var(--sans); color: var(--red); margin: 8px 0 2px; } .gtip h3:first-child { margin-top: 0; }
+.gtip p { margin: 0 0 6px; }
+.gtip.pin { border-color: var(--red); }
+.gt.pinlit > b:first-of-type, .gt.pinlit > .vn { background: var(--hl); }:root[data-work="x"] {}.turn { display: flex; justify-content: space-between; max-width: 1400px; margin: 40px auto 0; border-top: 1px solid var(--rule); padding-top: 14px; font: 14px var(--sans); }
 .turn a { color: var(--ink); text-decoration: none; }
 </style><link rel="stylesheet" href="/new/new.css?v=ebbd43e7"></head>
 <body>
@@ -521,7 +527,55 @@ document.addEventListener("mouseover", e => {
       if (String(n[1]) === v.dataset.v && n[3] && n[3].toLowerCase().replace(/[.,;:]+$/, "") === word) document.querySelector(`.gc[data-i="${i}"] .gt`)?.classList.add("lit");
     });
   }
-});let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(layout, 120); });init();
+});
+/* a bubble with the glosses on the words under the pointer (a verse's number: all its notes), for when the margin
+   with them is out of sight */
+const tip = document.createElement("div"); tip.className = "gtip"; tip.hidden = true; document.body.appendChild(tip);
+let tipFor = "", tipT, tipOut;
+function pointAt(x, y) {
+  if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); return p && [p.offsetNode, p.offset]; }
+  if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(x, y); return r && [r.startContainer, r.startOffset]; }
+  return null;
+}
+function notesAt(e) {
+  const v = e.target.closest && e.target.closest("#tx .v"); if (!v || !window._notes) return [];
+  const vk = v.dataset.v, mine = _notes.map((n, i) => [n, i]).filter(([n]) => String(n[1]) === vk && !off[n[0]]);
+  if (e.target.closest("sup")) return mine.map(x => x[1]);
+  const p = pointAt(e.clientX, e.clientY); if (!p) return [];
+  return mine.filter(([n]) => { if (!n[3]) return false; const r = rangeOf(n[1], n[3]); try { return r && r.isPointInRange(p[0], p[1]) && r.toString().length < v.textContent.length; } catch (_) { return false; } }).map(x => x[1]);
+}
+document.addEventListener("mousemove", e => {
+  if (pinned || tip.contains(e.target)) { clearTimeout(tipOut); return; }
+  const ids = notesAt(e), key = ids.join(",");
+  if (key === tipFor) { if (ids.length) clearTimeout(tipOut); return; }
+  clearTimeout(tipT);
+  if (!ids.length) { clearTimeout(tipOut); tipOut = setTimeout(() => { tip.hidden = true; tipFor = ""; }, 300); return; }
+  tipT = setTimeout(() => showTip(ids, e), 220);
+});
+/* a click keeps it open (and the notes lit) till a click elsewhere or Esc */
+let pinned = false;
+document.addEventListener("click", e => {
+  if (tip.contains(e.target)) return;
+  const ids = notesAt(e);
+  if (ids.length) { pinned = false; showTip(ids, e); pinned = true; tip.classList.add("pin"); return; }
+  if (pinned) { pinned = false; tip.classList.remove("pin"); tip.hidden = true; tipFor = ""; document.querySelectorAll(".gt.pinlit").forEach(x => x.classList.remove("pinlit")); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && pinned) { pinned = false; tip.classList.remove("pin"); tip.hidden = true; tipFor = ""; document.querySelectorAll(".gt.pinlit").forEach(x => x.classList.remove("pinlit")); } });
+function showTip(ids, e) {
+    if (pinned) return;
+    const key = ids.join(",");
+    document.querySelectorAll(".gt.pinlit").forEach(x => x.classList.remove("pinlit"));
+    ids.forEach(i => document.querySelector(`.gc[data-i="${i}"] .gt`)?.classList.add("pinlit"));
+    tipFor = key; clearTimeout(tipOut);
+    let last = null;
+    tip.innerHTML = ids.map(i => { const n = _notes[i], h = n[0] !== last ? `<h3>${esc(n[0])}</h3>` : ""; last = n[0]; return h + `<p>${n[2]}</p>`; }).join("");
+    tip.hidden = false;
+    const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1, W = innerWidth / z, H = innerHeight / z, x = e.clientX / z, y = e.clientY / z;
+    const w = Math.min(460, W - 24); tip.style.width = w + "px";
+    tip.style.left = Math.max(12, Math.min(x - w / 2, W - w - 12)) + "px";
+    const below = y + 18, h = Math.min(tip.scrollHeight, H * .5);
+    tip.style.top = (below + h < H - 10 ? below : Math.max(10, y - h - 14)) + "px";
+}let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(layout, 120); });init();
 
 /* the reading options: the interlinear glosses, and the sizes; kept in localStorage */
 const OPT = Object.assign({ txt: 1, notes: 1, vn: 1 }, JSON.parse(localStorage.mockGOpts || "{}"));

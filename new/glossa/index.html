@@ -23,7 +23,7 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .pos .track a { flex: 1; background: var(--rule); } .pos .track a:hover { background: var(--trk); } .pos .track a.on { background: var(--red); }
 .panes { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 0; }
 .panes > * { overflow-y: auto; min-height: 0; }
-.toc { background: var(--pane); border-right: 1px solid var(--rule); padding: 14px 0 30px; font: 14px var(--sans); }
+.toc { position: relative; background: var(--pane); border-right: 1px solid var(--rule); padding: 14px 0 30px; font: 14px var(--sans); }
 .toc h4 { font: 12px var(--sans); color: var(--muted); margin: 14px 18px 4px; }
 .toc details { padding: 0 10px; } .toc summary { cursor: pointer; padding: 3px 8px; list-style: none; } .toc summary::-webkit-details-marker { display: none; }
 .toc summary.on { color: var(--red); }
@@ -128,6 +128,8 @@ async function go(b, c, pg = 0, atV = 0) {
   const meta = books.find(x => x[1] === b), name = meta[0], n = meta[3];
   document.querySelectorAll(".toc summary").forEach(s => s.classList.toggle("on", s.parentNode.dataset.b === b));
   document.querySelectorAll(".toc .ch a").forEach(a => a.classList.toggle("on", a.dataset.b === b && +a.dataset.c === c));
+  /* the book list scrolled to the book being read (when the book changes, so a chapter clicked in the list stays put) */
+  { const d = document.querySelector(`.toc details[data-b="${b}"]`); if (d && go.lastB !== b) { d.open = true; const toc = document.getElementById("toc"); toc.scrollTop = d.offsetTop - 8; } go.lastB = b; }
   document.getElementById("track").innerHTML = Array.from({length: n}, (_, i) => `<a href="#" title="${name} ${i + 1}" class="${i + 1 === c ? "on" : ""}" data-c="${i + 1}"></a>`).join("");
   document.getElementById("track").onclick = e => { if (e.target.dataset.c) { e.preventDefault(); go(book, +e.target.dataset.c); } };
   document.getElementById("where").textContent = `Chapter ${c} of ${n}`;

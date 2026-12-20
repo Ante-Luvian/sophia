@@ -220,7 +220,7 @@ async function go(b, c, pg = 0, atV = 0) {
     const k = allV[i];
     if (k < v1 || k > v2) await go(b, c, 0, k);
     const at = document.querySelector(`#tx .v[data-v="${k}"]`); if (at) at.scrollIntoView({ block: "center", behavior: "smooth" });
-  });
+  }, i => document.querySelector(`#tx .v[data-v="${allV[i]}"]`));
   document.getElementById("ref").textContent = `${name} ${c}:${v1}${v2 > v1 ? "–" + v2 : ""}`;
   document.title = `${name} ${c}:${v1}${v2 > v1 ? "–" + v2 : ""} | Glossa | Soφia`;
   const hv = ((have[b] || {})[c] || []);
@@ -307,7 +307,7 @@ function subBar(name, parts) {
   drawBar(document.getElementById("vtrack"), parts.map(p => [p[1], `${name} ${p[0]}`, false]), i => {
     const at = document.querySelector(`#tx .v[data-v="${parts[i][0]}"]`); if (at) at.scrollIntoView({ block: "center", behavior: "smooth" });
     markBar(document.getElementById("vtrack"), i);
-  });
+  }, i => document.querySelector(`#tx .v[data-v="${parts[i][0]}"]`));
 }
 function page({ workLine, title, sub, notes, text, below, prev, next }) {
   const read = document.getElementById("read");
@@ -579,5 +579,5 @@ opanel.addEventListener("change", e => {
 opanel.querySelector(".oreset").onclick = () => { if (LAY !== "page") { LAY = "page"; localStorage.mockGLay = LAY; const p = placeOf(decodeURIComponent(location.hash.slice(1))); if (p) open(p); } Object.assign(OPT, { txt: 1, notes: 1, vn: 1 }); localStorage.mockGOpts = JSON.stringify(OPT); sizes(); if (!inter) document.querySelector(".ib")?.click(); fillOpts(); setTimeout(layout, 60); };
 document.querySelector(".mbar .ropts").addEventListener("click", fillOpts);
 sizes();</script>
-<script src="/new/new.js?v=9d4e1e02"></script>
+<script src="/new/new.js?v=6747cd95"></script>
 </body></html>

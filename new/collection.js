@@ -540,7 +540,7 @@ async function go(u, c, at) {
   /* the chapters (books, pages), each as long as its text, and this one's verses (passages, sections) under them */
   const lens = (await A.lengths(u)) || [];
   drawBar($("track"), Array.from({ length: meta.n }, (_, i) => [lens[i] || 1, meta.name + " " + meta.label(i + 1), i + 1 === c]), i => go(u, i + 1, null));
-  drawBar($("vtrack"), d.rows.map(r => [textLen(r.en || r.o), A.refText(u, c, A.placeOf(d, r)), false]), i => { const r = d.rows[i]; pick(r.v); const el = document.querySelector(`.v[data-v="${CSS.escape(r.v)}"], .row[data-v="${CSS.escape(r.v)}"]`); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); });
+  drawBar($("vtrack"), d.rows.map(r => [textLen(r.en || r.o), A.refText(u, c, A.placeOf(d, r)), false]), i => { const r = d.rows[i]; pick(r.v); const el = document.querySelector(`.v[data-v="${CSS.escape(r.v)}"], .row[data-v="${CSS.escape(r.v)}"]`); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); }, i => d.rows[i] && document.querySelector(`.v[data-v="${CSS.escape(d.rows[i].v)}"], .row[data-v="${CSS.escape(d.rows[i].v)}"]`));
   $("where").textContent = `${meta.n > 1 ? `${c} of ${meta.n}` : ""}`;
   const i = U.indexOf(meta);
   const prev = c > 1 ? [u, c - 1] : i > 0 ? [U[i - 1].key, U[i - 1].n] : null, next = c < meta.n ? [u, c + 1] : i < U.length - 1 ? [U[i + 1].key, 1] : null;

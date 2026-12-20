@@ -72,7 +72,7 @@ async function go(b, c, v) {
   { const d = document.querySelector(`.toc details[data-b="${b}"]`); if (d && go.lastB !== b) { document.querySelectorAll(".toc details").forEach(x => x.open = x === d); const toc = document.getElementById("toc"); toc.scrollTop = d.offsetTop - 8 - 48; } go.lastB = b; }
   /* the chapters, each as long as its text, and this chapter's verses under them */
   drawBar(document.getElementById("track"), Array.from({length: n}, (_, i) => [(text[String(i + 1)] || []).reduce((s, x) => s + x[1].length, 0), `${name} ${i + 1}`, i + 1 === c]), i => go(book, i + 1, 1));
-  drawBar(document.getElementById("vtrack"), (text[String(c)] || []).map(x => [x[1].length, `${name} ${c}:${x[0]}`, x[0] === v]), i => { const k = text[String(ch)][i][0]; pick(k); const r = document.querySelector(`.v[data-v="${k}"], .row[data-v="${k}"]`); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" }); });
+  drawBar(document.getElementById("vtrack"), (text[String(c)] || []).map(x => [x[1].length, `${name} ${c}:${x[0]}`, x[0] === v]), i => { const k = text[String(ch)][i][0]; pick(k); const r = document.querySelector(`.v[data-v="${k}"], .row[data-v="${k}"]`); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" }); }, i => document.querySelector(`.v[data-v="${text[String(ch)][i][0]}"], .row[data-v="${text[String(ch)][i][0]}"]`));
   document.getElementById("where").textContent = `Chapter ${c} of ${n}`;
   const vs = text[String(c)] || [];
   const prev = c > 1 ? `<a href="#" data-c="${c - 1}">‹ ${name} ${c - 1}</a>` : "<span></span>";
@@ -501,5 +501,5 @@ document.querySelector(".mbar input").addEventListener("keydown", async e => {
   const on = document.querySelector(".v.on, .row.on"); if (on && r[2] > 1) on.scrollIntoView({block: "center"});
 });
 document.querySelector(".mbar input").addEventListener("input", e => e.target.setCustomValidity(""));</script>
-<script src="/new/new.js?v=9d4e1e02"></script>
+<script src="/new/new.js?v=6747cd95"></script>
 </body></html>

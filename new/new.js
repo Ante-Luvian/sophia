@@ -64,7 +64,7 @@
 /* the position bars, as Perseus has them: the book's chapters (or a tractate's pages) above, the chapter's verses (or the
    page's passages, sections) below, each as long as its text, the place being read marked; a bar wraps onto more rows
    when it has many pieces. segs: [[length, title, on] ...]; pick(i) on a click */
-window.drawBar = function (el, segs, pick) {
+window.drawBar = function (el, segs, pick, find) {
   if (!el) return;
   var lens = segs.map(function (s) { return Math.max(+s[0] || 0, 1); }), total = lens.reduce(function (a, b) { return a + b; }, 0) || 1;
   var rows = Math.max(1, Math.ceil(segs.length / 90)), per = Math.ceil(segs.length / rows), h = '';
@@ -79,7 +79,8 @@ window.drawBar = function (el, segs, pick) {
   el.innerHTML = h;
   fillUp(el);
   el.hidden = !segs.length;
-  el.onclick = function (ev) { var a = ev.target.closest('a[data-i]'); if (a) { ev.preventDefault(); pick(+a.dataset.i); } };
+  el._find = find; el._hold = 0;
+  el.onclick = function (ev) { var a = ev.target.closest('a[data-i]'); if (a) { ev.preventDefault(); el._hold = Date.now() + 1200; pick(+a.dataset.i); } };
 };
 window.markBar = function (el, on) {
   if (!el) return;
@@ -94,3 +95,28 @@ function fillUp(el) {
 }
 /* the length of a piece of text, its tags left out */
 window.textLen = function (h) { return String(h || '').replace(/<[^>]*>/g, '').length; };
+
+/* the bar follows the reading as it scrolls: the piece whose text is at the upper third of the pane (the first at the
+   top, the last at the bottom); held a moment after a click on the bar, while the page scrolls to it */
+(function () {
+  var busy = false;
+  document.addEventListener('scroll', function (e) {
+    var c = e.target; if (!(c instanceof Element) || busy) return;
+    busy = true;
+    requestAnimationFrame(function () {
+      busy = false;
+      document.querySelectorAll('.pos .track').forEach(function (bar) {
+        if (!bar._find || bar.hidden || Date.now() < bar._hold) return;
+        var n = bar.querySelectorAll('a[data-i]').length, box = c.getBoundingClientRect(), line = box.top + box.height / 3, at = -1, first = -1, last = -1;
+        for (var i = 0; i < n; i++) {
+          var x = bar._find(i); if (!x || !c.contains(x) || !x.getClientRects().length) continue;
+          if (first < 0) first = i; last = i;
+          if (x.getBoundingClientRect().top <= line) at = i;
+        }
+        if (first < 0) return;
+        if (c.scrollTop < 4) at = first; else if (c.scrollTop + c.clientHeight >= c.scrollHeight - 4) at = last; else if (at < 0) at = first;
+        markBar(bar, at);
+      });
+    });
+  }, true);
+})();

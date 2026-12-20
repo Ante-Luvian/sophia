@@ -94,14 +94,23 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .gfold > summary::before { content: "▸ "; } .gfold[open] > summary::before { content: "▾ "; }
 .gcols { column-width: 26rem; column-gap: 26px; column-rule: 1px solid var(--rule); font-size: 14.5px; line-height: 1.5; text-align: justify; hyphens: auto; margin-top: 10px; }
 .gother { break-inside: avoid-column; margin-bottom: 14px; } .gother p, .gcols p { margin: 0 0 6px; }
-:root[data-work="x"] {}.turn { display: flex; justify-content: space-between; max-width: 1400px; margin: 40px auto 0; border-top: 1px solid var(--rule); padding-top: 14px; font: 14px var(--sans); }
+/* verse by verse */
+.vilna.vbvm { height: auto !important; }
+.vilna.vbvm, .vilna.vbvm * { pointer-events: auto; }
+.vilna.vbvm > * { position: static; }
+.vbvm .vrow { display: grid; grid-template-columns: 27% minmax(0, 1fr) 27%; gap: 26px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.vbvm .vrow .gcol h3 { margin-top: 6px; }
+.vbvm .vrow .gcol h3:first-child { margin-top: 0; }
+@media (max-width: 900px) { .vbvm .vrow { grid-template-columns: minmax(0, 1fr); } .vbvm .vrow .gtext { order: -1; } }:root[data-work="x"] {}.turn { display: flex; justify-content: space-between; max-width: 1400px; margin: 40px auto 0; border-top: 1px solid var(--rule); padding-top: 14px; font: 14px var(--sans); }
 .turn a { color: var(--ink); text-decoration: none; }
 </style><link rel="stylesheet" href="/new/new.css?v=ebbd43e7"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a class="on" href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a></nav><span class="sp"></span><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
 <div class="opanel" id="opanel" hidden>
   <fieldset><legend>The text</legend>
-    <label><input type="checkbox" data-o="inter"> The interlinear glosses under each verse</label></fieldset>
+    <label><input type="checkbox" data-o="inter"> The interlinear glosses under each verse</label>
+    <label><input type="radio" name="o-lay" value="page"> The printed page</label>
+    <label><input type="radio" name="o-lay" value="verse"> Verse by verse</label></fieldset>
   <fieldset><legend>Layout</legend>
     <span class="osize"><span>Size of the Scripture text</span><input type="range" data-sz="txt" min="0.8" max="2" step="0.05"><output></output></span>
     <span class="osize"><span>Size of the glosses and commentary</span><input type="range" data-sz="notes" min="0.8" max="1.6" step="0.05"><output></output></span>
@@ -435,13 +444,40 @@ function hideLayers() {
 /* the printed page's shape (as the live Glossa: the text across the page with a float each side as wide as a margin and
    as tall as that margin's commentary runs beside it; each commentary across the page with a float on its inner side as
    tall as the text, and beneath the text sharing the width; worked out a few times over until it holds) */
-const BIG = 100000;
+/* verse by verse (a reading option): each verse (passage, section) a row, its glosses and commentary beside it in the
+   margin they have on the printed page */
+let LAY = localStorage.mockGLay || "page";
+function byVerse() {
+  const box = document.getElementById("vil"); if (!box || box.classList.contains("vbvm")) return;
+  const main = box.querySelector(".gtext"), plain = main.classList.contains("plain");
+  const keys = [];
+  main.querySelectorAll(".v[data-v]").forEach(s => { if (!keys.includes(s.dataset.v)) keys.push(s.dataset.v); });
+  const notesOf = side => { const o = {}; box.querySelectorAll(`.v-${side} .gc`).forEach(g => { const n = _notes[+g.dataset.i], k = String(n[1]) || keys[0]; (o[k] = o[k] || []).push(g); }); return o; };
+  const L = notesOf("left"), R = notesOf("right");
+  const margin = gs => { let h = "", last = null; (gs || []).forEach(g => { const l = g.dataset.l; if (l !== last) { h += `<h3 data-l="${esc(l)}">${esc(l)}</h3>`; last = l; } h += g.outerHTML; }); return h; };
+  const rows = keys.map(k => {
+    let tx = "", lastP = null;
+    main.querySelectorAll(`.v[data-v="${CSS.escape(k)}"]`).forEach(s => {
+      const p = s.closest("p");
+      if (p !== lastP) { tx += (lastP ? "</p>" : "") + `<p class="${p ? p.className : ""}">`; lastP = p; } else tx += " ";
+      tx += s.outerHTML;
+      const il = p && p.nextElementSibling; if (il && il.classList.contains("ilist") && p.querySelector(".v") === s) tx += "</p>" + il.outerHTML + "<p>";
+    });
+    tx += "</p>";
+    return `<div class="vrow"><aside class="gcol">${margin(L[k])}</aside><section class="gtext${plain ? " plain" : ""}">${tx.replace(/<p>\s*<\/p>/g, "")}</section><aside class="gcol">${margin(R[k])}</aside></div>`;
+  });
+  box.classList.add("vbvm"); box.style.height = "";
+  box.innerHTML = `<div id="tx">${rows.join("")}</div>`;
+  box.querySelectorAll(".gc").forEach(d => { const s = d.firstElementChild; s.onmouseenter = () => lite(+d.dataset.i, true); s.onmouseleave = () => lite(+d.dataset.i, false); });
+  hideLayers();
+}const BIG = 100000;
 function bottom(box) {
   const kids = [...box.children].filter(x => !x.classList.contains("sp") && !x.hidden && x.getClientRects().length);     // (not what is hidden, by the attribute or by the stylesheet: the interlinear glosses turned off)
   const last = kids[kids.length - 1];
   return last ? last.offsetTop + last.offsetHeight : 0;
 }
 function layout() {
+  if (LAY === "verse") return byVerse();
   const L = 21 * (+getComputedStyle(document.documentElement).getPropertyValue("--notes") || 1);
   const box = document.getElementById("vil"); if (!box) return;
   const main = box.querySelector(".gtext"), left = box.querySelector(".v-left"), right = box.querySelector(".v-right");
@@ -529,6 +565,7 @@ const opanel = document.getElementById("opanel");
 function sizes() { for (const k of ["txt", "notes", "vn"]) document.documentElement.style.setProperty("--" + k, OPT[k]); }
 function fillOpts() {
   opanel.querySelector('[data-o="inter"]').checked = inter;
+  opanel.querySelectorAll('[name="o-lay"]').forEach(r => r.checked = r.value === LAY);
   opanel.querySelectorAll("[data-sz]").forEach(r => { r.value = OPT[r.dataset.sz]; r.nextElementSibling.textContent = (+OPT[r.dataset.sz]).toFixed(2).replace(/\.?0+$/, "") + "×"; });
 }
 let lt; opanel.addEventListener("input", e => {
@@ -536,9 +573,10 @@ let lt; opanel.addEventListener("input", e => {
   if (r) { OPT[r.dataset.sz] = +r.value; localStorage.mockGOpts = JSON.stringify(OPT); sizes(); fillOpts(); clearTimeout(lt); lt = setTimeout(layout, 60); }
 });
 opanel.addEventListener("change", e => {
+  if (e.target.name === "o-lay") { LAY = e.target.value; localStorage.mockGLay = LAY; const p = placeOf(decodeURIComponent(location.hash.slice(1))); if (p) open(p); return; }
   if (e.target.dataset.o === "inter") { const b = document.querySelector(".ib"); if (b) b.click(); setTimeout(fillOpts, 300); }
 });
-opanel.querySelector(".oreset").onclick = () => { Object.assign(OPT, { txt: 1, notes: 1, vn: 1 }); localStorage.mockGOpts = JSON.stringify(OPT); sizes(); if (!inter) document.querySelector(".ib")?.click(); fillOpts(); setTimeout(layout, 60); };
+opanel.querySelector(".oreset").onclick = () => { if (LAY !== "page") { LAY = "page"; localStorage.mockGLay = LAY; const p = placeOf(decodeURIComponent(location.hash.slice(1))); if (p) open(p); } Object.assign(OPT, { txt: 1, notes: 1, vn: 1 }); localStorage.mockGOpts = JSON.stringify(OPT); sizes(); if (!inter) document.querySelector(".ib")?.click(); fillOpts(); setTimeout(layout, 60); };
 document.querySelector(".mbar .ropts").addEventListener("click", fillOpts);
 sizes();</script>
 <script src="/new/new.js?v=9d4e1e02"></script>

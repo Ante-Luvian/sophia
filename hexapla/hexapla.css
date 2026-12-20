@@ -268,3 +268,6 @@ body.sheet-drag { cursor: ew-resize; user-select: none; }
 .vt sup.nm { font-size: .6em; color: var(--red); line-height: 0; }
 /* notes, commentaries and introductions set square */
 .pane p, .pane li, .sheet .sbody p, .sheet .sbody li, .bintro p { text-align: justify; hyphens: auto; }
+
+/* the KJV's LORD, GOD, JEHOVAH: a capital and small capitals, as the printed Bibles have them */
+.lsc { font-variant: small-caps; letter-spacing: .03em; }

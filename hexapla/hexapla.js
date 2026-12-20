@@ -218,7 +218,7 @@
     });
   }
   function versesHtml(ps) {
-    return ps.map(function (p) { return '<sup>' + p[0] + '</sup>' + (CFG.html ? p[1] : esc(p[1])); }).join(' ');
+    return ps.map(function (p) { return '<sup>' + p[0] + '</sup>' + (CFG.html ? p[1] : lordSc(esc(p[1]))); }).join(' ');
   }
   function refLink(ref, base) {
     return '<a class="ref" href="' + esc(base || '') + '#' + esc(encodeURIComponent(ref)) + '">' + esc(ref) + '</a>';
@@ -338,7 +338,7 @@
         if (p[2]) body.appendChild(el('h3', 'vhead', p[2]));     // (a section's heading, where the edition has one)
         var d = el('div', 'verse');
         d.dataset.v = p[0];
-        var words = (opt.tagged && l && l.k[p[0]] && l.k[p[0]].length) ? taggedHtml(l.k[p[0]]) : CFG.html ? p[1] : esc(p[1]);
+        var words = (opt.tagged && l && l.k[p[0]] && l.k[p[0]].length) ? taggedHtml(l.k[p[0]]) : CFG.html ? p[1] : lordSc(esc(p[1]));
         var kjv = '<span class="vl"><a class="vn" href="#' + esc(encodeURIComponent(refText(b, ch, p[0]))) + '" aria-label="Study verse ' + p[0] + '">' + p[0] + '</a> <span class="vt">' + words + '</span></span>'
           + ' <button type="button" class="study" aria-expanded="false" aria-label="Study verse ' + p[0] + '">Study</button>';
         if (!pr) {
@@ -442,8 +442,16 @@
       var lead = ph.match(/^[\s,.;:!?’')(]+/);
       lead = lead ? lead[0] : '';
       ph = ph.slice(lead.length);
-      return lead + (e[1] ? '<button type="button" class="tag" data-s="' + e[1] + '" title="' + e[1] + '">' + ph + '</button>' : ph);
+      return lead + (e[1] ? '<button type="button" class="tag" data-s="' + e[1] + '" title="' + e[1] + '">' + lordSc(ph) + '</button>' : lordSc(ph));
     }).join(' ').replace(/ ([,.;:!?])/g, '$1');
+  }
+  /* the KJV's words in capitals (LORD, GOD, JEHOVAH, the inscriptions) as the printed Bibles set them: the first letter a
+     capital, the rest small capitals; in the text only, not in the tags (escaped text in, html out) */
+  function lordSc(h) {
+    if (COL !== 'bible') return h;
+    return h.replace(/(^|>)([^<]*)/g, function (m, a, t) {
+      return a + t.replace(/\b([A-Z])([A-Z]+)\b/g, function (w, f, r) { return f + '<span class="lsc">' + r.toLowerCase() + '</span>'; });
+    });
   }
   function nav() {
     var b = cur.book, ch = cur.ch, i = BOOKS.indexOf(b), n = el('nav', 'cnav');
@@ -861,7 +869,7 @@
               });
             } else text(b).then(function (t) {
               var p = (t[c] || []).filter(function (x) { return x[0] === v; })[0];
-              if (p) li.querySelector('.pv').textContent = p[1];
+              if (p) li.querySelector('.pv').innerHTML = CFG.html ? p[1] : lordSc(esc(p[1]));
             });
           })(BOOKS[refs[i * 3]], refs[i * 3 + 1], refs[i * 3 + 2]);
         }

@@ -49,3 +49,6 @@
 .mbar .design { font: italic 16px/1 "EB Garamond", Georgia, serif; color: #77716a; text-decoration: none; padding: 4px 0; }
 .mbar .design:hover { color: #a3211b; }
 :root[data-theme="dark"] .mbar .design { color: #aba290; }
+
+/* the whole page at four-fifths (as Firefox's 80% zoom shows it) */
+html { zoom: .8; }

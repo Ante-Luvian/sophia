@@ -53,6 +53,14 @@ table.infl th { font: 12.5px var(--sans); color: var(--muted); font-weight: 400;
 .occ .pv { color: var(--ink); } .occ .pv b { color: var(--red); font-weight: 600; }
 .occ .more { font: 13px var(--sans); background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; padding: 4px 10px; margin: 6px 0 0 22px; cursor: pointer; color: var(--ink); }
 .empty { color: var(--muted); font-style: italic; }
+.an { border-top: 1px solid var(--rule); padding: 12px 0 6px; }
+.an h3 { font: 400 1.3rem var(--serif); margin: 0 0 4px; }
+.an h3 a { color: var(--ink); text-decoration: none; } .an h3 a:hover { color: var(--red); }
+.an h3 small { font: 11px var(--sans); color: var(--muted); margin-left: 8px; }
+.an h3 .gl { font: 15px var(--serif); color: var(--muted); margin-left: 10px; }
+.an ul { list-style: none; margin: 0; padding: 0; font-size: 16px; }
+.an li { text-align: left; }
+.an li span { margin-right: 8px; }
 @media (max-width: 760px) { .panes { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .list { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--rule); } .read { padding: 18px; } }
 </style><link rel="stylesheet" href="/new/new.css?v=ff08cd80"></head>
 <body>
@@ -99,10 +107,11 @@ const P = { pos: { n: "noun", v: "verb", a: "adjective", d: "adverb", l: "articl
 function parseLong(t) {
   if (!t) return "";
   const c = (k, i) => P[k][t[i]] || ""; const out = [];
-  if (t[0] === "v") { if (c("per", 1)) out.push(c("per", 1)); out.push(c("num", 2), c("ten", 3), c("mood", 4), c("voice", 5)); if (/[pgdu]/.test(t[4])) out.push(c("gen", 6), c("cas", 7)); }
+  if (t[0] === "v" && /[pgdu]/.test(t[4])) out.push(c("ten", 3), c("mood", 4), c("voice", 5), c("gen", 6), c("cas", 7), c("num", 2));
+  else if (t[0] === "v") { if (c("per", 1)) out.push(c("per", 1)); out.push(c("num", 2), c("ten", 3), c("mood", 4), c("voice", 5)); }
   else out.push(c("per", 1), c("gen", 6), c("cas", 7), c("num", 2), c("deg", 8));
   const f = out.filter(Boolean); if (f[0] && /^\d/.test(f[0])) f[0] += " person";
-  return f.join(" ");
+  return f.length ? f.join(" ") : P.pos[t[0]] || "";
 }
 /* a place in a collection, written as its Hexapla page reads it */
 const PROSE = c => c === "plato" || c === "aristotle";
@@ -118,7 +127,7 @@ const D = col => `/hexapla/${col}/data/`;
 const hexHref = (col, ref) => `/new/hexapla/${col}/#${encodeURIComponent(ref)}`;
 
 /* ── the search ── */
-let found = [], at = -1;
+let found = [], at = -1, exactHits = [];
 async function search(q) {
   const k = key(q), box = $("res");
   if (!k) { box.innerHTML = ""; found = []; return; }
@@ -128,7 +137,7 @@ async function search(q) {
   if (key($("q").value) !== k) return;
   const seen = new Set(), out = [];
   const add = list => (list || []).forEach(x => { const id = x[0] + "|" + x[1]; if (!seen.has(id)) { seen.add(id); out.push(x); } });
-  add(m[k]);
+  add(m[k]); exactHits = m[k] || [];
   Object.keys(m).filter(x => x !== k && x.startsWith(k)).sort((a, z) => a.length - z.length || a.localeCompare(z)).slice(0, 80).forEach(x => add(m[x]));
   // (a word spelt just as typed first: dhamma before damma)
   const bare = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), bq = bare(q.trim());
@@ -282,12 +291,57 @@ async function bibleUses(occ, id, lg, many, col) {
   btn.onclick = more; more();
 }
 
+/* every word a form could be, and every parsing of it, as Perseus's word tool shows them: from the forms of the
+   texts and the forms of the tables */
+const TW = ["first-person", "second-person", "third-person", "singular", "dual", "plural", "present", "imperfect", "future", "aorist", "perfect", "pluperfect", "future-perfect", "indicative", "subjunctive", "optative", "imperative", "infinitive", "participle", "gerund", "gerundive", "supine", "active", "middle", "passive", "masculine", "feminine", "neuter", "nominative", "genitive", "dative", "accusative", "ablative", "vocative", "locative", "comparative", "superlative"];
+const NW = ["first-person", "second-person", "third-person", "masculine", "feminine", "neuter", "nominative", "genitive", "dative", "accusative", "ablative", "vocative", "locative", "singular", "dual", "plural", "comparative", "superlative"];
+const TENSE_W = ["present", "imperfect", "future", "aorist", "perfect", "pluperfect", "future-perfect"];
+const PT = ["present", "imperfect", "future", "aorist", "perfect", "pluperfect", "future-perfect", "participle", "gerundive", "gerund", "supine", "active", "middle", "passive", "masculine", "feminine", "neuter", "nominative", "genitive", "dative", "accusative", "ablative", "vocative", "singular", "dual", "plural"];
+const tagWords = t => { const o = t.some(x => /^(participle|gerundive|gerund|supine)$/.test(x)) ? PT : t.some(x => /ive$|^(present|imperfect|future|aorist|perfect|pluperfect|future-perfect|participle|gerund|supine)$/.test(x) && !NW.includes(x)) ? TW : NW;
+  return t.slice().sort((a, z) => (o.indexOf(a) + 1 || 99) - (o.indexOf(z) + 1 || 99)).map(x => (SHORT[x] ? SHORT[x] + " person" : x).replace(/-/g, " ")).join(" ").replace(/(\d\w\w) person (singular|dual|plural)/, "$1 person $2"); };
+async function analyses(q) {
+  const k = key(q), read = $("read");
+  /* typed in Greek letters, the letters must be those (η is not ε); typed in Latin ones, any spelling of the sound */
+  const gb = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ς/g, "σ");
+  const greek = /[\u0370-\u03ff\u1f00-\u1fff]/.test(q), bq = gb(q.trim());
+  const same = f => greek ? gb(f) === bq : key(f) === k;
+  const cards = (await Promise.all(exactHits.slice(0, 24).map(async ([lg, h]) => {
+    const lines = new Map(), addL = (f, p) => { f = f.normalize("NFD").replace(/\u0300/g, "\u0301").normalize("NFC"); if (!lines.has(f)) lines.set(f, new Set()); if (p) lines.get(f).add(p); };
+    const refs = await refsOf(lg, h);
+    if (lg === "grc" || lg === "la") {
+      const [m, tags] = await Promise.all([J(T + lg + "/" + bucket(key(h)) + ".json"), J(T + "tags.json")]);
+      ((m && m[h]) || []).forEach(t => { const d = /^(Epic|Ionic|Doric|Aeolic|Laconian|Koine)\b/.exec(t[1] || "");
+        const tn = /(future perfect|present|imperfect|future|aorist|perfect|pluperfect)/.exec(t[1] || "");
+        t[2].forEach(([f, n]) => { if (!same(f) || !tags) return; let tg = tags[n];
+          if (tn && !tg.some(x => TENSE_W.includes(x))) tg = tg.concat(tn[1].replace(" ", "-"));     // (the tense in the table's title: Epic aorist)
+          addL(f, tagWords(tg) + (d ? " " + d[1].toLowerCase() : "")); }); });
+    }
+    for (const [col, id] of refs) {
+      if (col === "lxx") continue;
+      const d = await J(L + "f/" + col + "/" + (col === "bible" ? SB(id) : Math.floor(id / BUCKET)) + ".json");
+      ((d && d[id]) || []).forEach(([f, t]) => { if (same(f)) addL(f, parseLong(t)); });
+    }
+    if (!lines.size) return "";
+    const g = await gloss(lg, h);
+    return `<div class="an"><h3><a href="#${encodeURIComponent(lg + "/" + h)}" lang="${lg}">${esc(h)}</a><small>${LANGS[lg]}</small>${g ? `<span class="gl">${esc(g)}</span>` : ""}</h3><ul>`
+      + [...lines].flatMap(([f, ps]) => {
+        // (a parsing that a fuller one holds is left out: plural nominative, when masculine nominative plural is there)
+        const all = [...ps], keep = all.filter(p => !all.some(q => q !== p && p.split(" ").every(w => q.split(" ").includes(w))));
+        return (keep.length ? keep : [""]).map(p => `<li><span lang="${lg}">${esc(f)}</span> ${esc(p)}</li>`);
+      }).join("") + `</ul></div>`;
+  }))).filter(Boolean);
+  if (!cards.length) return 0;
+  document.title = `${q} | Lexica | Soφia`;
+  read.innerHTML = `<div class="entry"><h1>${esc(q)}</h1>${cards.join("")}</div>`; read.scrollTop = 0;
+  return cards.length;
+}
+
 /* ── the page ── */
 let st;
 $("q").addEventListener("input", () => { clearTimeout(st); st = setTimeout(() => search($("q").value), 120); });
 $("q").addEventListener("keydown", e => {
   const rs = [...document.querySelectorAll("#res .r")]; if (!rs.length) return;
-  if (e.key === "Enter") { e.preventDefault(); (rs[Math.max(at, 0)] || rs[0]).click(); }
+  if (e.key === "Enter") { e.preventDefault(); if (at >= 0) rs[at].click(); else location.hash = encodeURIComponent($("q").value.trim()); }
   else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = Math.max(0, Math.min(rs.length - 1, at + (e.key === "ArrowDown" ? 1 : -1))); rs.forEach((a, i) => a.classList.toggle("on", i === at)); rs[at].scrollIntoView({ block: "nearest" }); }
 });
 function route() {
@@ -295,7 +349,7 @@ function route() {
   if (/^[GH]\d+$/.test(h)) { J(`/hexapla/data/strongs/${SB(h)}.json`).then(d => { const e = d && d[h];
     if (e) location.replace("#" + encodeURIComponent((h[0] === "G" ? "grc/" : "he/") + e[0].normalize("NFC"))); }); return; }
   if (m) { show(m[1], m[2]); if (!$("q").value) { $("q").value = m[1] === "grc" ? translit(m[2]) : m[2]; search($("q").value); } else mark(); }
-  else if (h) { $("q").value = h; search(h).then(() => { if (found.length) location.replace("#" + encodeURIComponent(found[0][0] + "/" + found[0][1])); }); }
+  else if (h) { $("q").value = h; search(h).then(() => analyses(h)).then(n => { if (!n && found.length) location.replace("#" + encodeURIComponent(found[0][0] + "/" + found[0][1])); }); }
   try { if (m) localStorage.newLexPlace = h; } catch (e) {}
 }
 addEventListener("hashchange", () => { at = -1; route(); });

@@ -200,7 +200,8 @@ const hx = (() => {
     return out;
   }
   const hasAccents = () => CFG.orig && CFG.orig.lang === "he";
-  return { init, load, side, dict, occurs, parse, refText, preview, hasAccents, first: () => CFG.first, rowOf: (d, v) => v == null ? null : String(v), placeOf: (d, row) => +row.v };
+  async function lengths(u) { const b = U.find(x => x.key === u).b, t = await text(b); return Array.from({ length: b.chapters }, (_, i) => (t[String(i + 1)] || []).reduce((s, x) => s + textLen(x[1]), 0)); }
+  return { init, load, side, dict, occurs, parse, refText, preview, hasAccents, lengths, first: () => CFG.first, rowOf: (d, v) => v == null ? null : String(v), placeOf: (d, row) => +row.v };
 })();
 
 /* ════ homer.js's collections ══════════════════════════════════════════════════════════════════════ */
@@ -453,7 +454,8 @@ const hm = (() => {
     return out;
   }
   function parse(s) { const r = parseRef(s); return r ? { u: r.w.slug, c: Math.min(r.b, partCount(r.w)), v: r.l } : null; }
-  return { init, load, side, dict, occurs, parse, hilite, unhilite, hasAccents: () => false,
+  async function lengths(u) { const all = await J("/new/lengths/" + COL + ".json"); return all && all[u]; }
+  return { init, load, side, dict, occurs, parse, hilite, unhilite, hasAccents: () => false, lengths,
     refText: (u, b, l) => refText(u, b, l),
     rowOf: (d, l) => l == null ? null : chunkOf(d.d, l), placeOf: (d, row) => row.first, LANG };
 })();
@@ -535,8 +537,10 @@ async function go(u, c, at) {
   document.querySelectorAll(".toc summary").forEach(s => s.classList.toggle("on", s.parentNode.dataset.b === u));
   document.querySelectorAll(".toc .ch a").forEach(a => a.classList.toggle("on", a.dataset.b === u && +a.dataset.c === c));
   { const dt = document.querySelector(`.toc details[data-b="${u}"]`); if (dt && go.lastB !== u) { document.querySelectorAll(".toc details").forEach(x => x.open = x === dt); $("toc").scrollTop = dt.offsetTop - 56; } go.lastB = u; }
-  $("track").innerHTML = Array.from({ length: meta.n }, (_, i) => `<a href="#" title="${esc(meta.name + " " + meta.label(i + 1))}" class="${i + 1 === c ? "on" : ""}" data-c="${i + 1}"></a>`).join("");
-  $("track").onclick = e => { if (e.target.dataset.c) { e.preventDefault(); go(u, +e.target.dataset.c, null); } };
+  /* the chapters (books, pages), each as long as its text, and this one's verses (passages, sections) under them */
+  const lens = (await A.lengths(u)) || [];
+  drawBar($("track"), Array.from({ length: meta.n }, (_, i) => [lens[i] || 1, meta.name + " " + meta.label(i + 1), i + 1 === c]), i => go(u, i + 1, null));
+  drawBar($("vtrack"), d.rows.map(r => [textLen(r.en || r.o), A.refText(u, c, A.placeOf(d, r)), false]), i => { const r = d.rows[i]; pick(r.v); const el = document.querySelector(`.v[data-v="${CSS.escape(r.v)}"], .row[data-v="${CSS.escape(r.v)}"]`); if (el) el.scrollIntoView({ block: "center", behavior: "smooth" }); });
   $("where").textContent = `${meta.n > 1 ? `${c} of ${meta.n}` : ""}`;
   const i = U.indexOf(meta);
   const prev = c > 1 ? [u, c - 1] : i > 0 ? [U[i - 1].key, U[i - 1].n] : null, next = c < meta.n ? [u, c + 1] : i < U.length - 1 ? [U[i + 1].key, 1] : null;
@@ -597,6 +601,7 @@ async function pick(v, then) {
   history.replaceState(null, "", "#" + encodeURIComponent(place));
   try { localStorage["newHexPlace_" + COL] = place; } catch (e) {}
   document.querySelectorAll(".v, .row").forEach(s => s.classList.toggle("on", s.dataset.v === v));
+  markBar($("vtrack"), i => (d.rows[i] || {}).v === v);
   const panels = await A.side(d, v);
   if (cur.v !== v) return;
   const TABS = [["lang", "Languages"], ["notes", "Notes"], ["comm", "Commentary"]];

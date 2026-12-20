@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hexapla | Soφia</title>
-<link rel="stylesheet" href="/new/hexapla.css?v=2883851e"><link rel="stylesheet" href="/new/new.css?v=05edbead"></head>
+<link rel="stylesheet" href="/new/hexapla.css?v=2883851e"><link rel="stylesheet" href="/new/new.css?v=e7937e82"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a class="on" href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a></nav><span class="sp"></span><input placeholder="Search, or go to a passage (e.g. John 1:1)"><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
 <div class="opanel" id="opanel" hidden>
@@ -23,7 +23,7 @@
     <span class="osize"><span>Size of the interlinear and notes</span><input type="range" data-sz="notes" min="0.7" max="2" step="0.05"><output></output></span>
     <span class="osize"><span>Verse numbers</span><input type="range" data-sz="vn" min="1" max="3" step="0.25"><output></output></span></fieldset>
   <button type="button" class="oreset">Restore the defaults</button>
-</div><div class="pos"><span class="ref" id="ref"></span><div class="track" id="track"></div><span id="where"></span></div>
+</div><div class="pos"><span class="ref" id="ref"></span><div class="bars"><div class="track" id="track"></div><div class="track vt" id="vtrack" hidden></div></div><span id="where"></span></div>
 <div class="panes">
   <aside class="toc" id="toc"></aside>
   <main class="read"><div class="inner" id="read"></div></main>
@@ -70,8 +70,9 @@ async function go(b, c, v) {
   document.querySelectorAll(".toc .ch a").forEach(a => a.classList.toggle("on", a.dataset.b === b && +a.dataset.c === c));
   /* the book list scrolled to the book being read (when the book changes, so a chapter clicked in the list stays put) */
   { const d = document.querySelector(`.toc details[data-b="${b}"]`); if (d && go.lastB !== b) { document.querySelectorAll(".toc details").forEach(x => x.open = x === d); const toc = document.getElementById("toc"); toc.scrollTop = d.offsetTop - 8 - 48; } go.lastB = b; }
-  document.getElementById("track").innerHTML = Array.from({length: n}, (_, i) => `<a href="#" title="${name} ${i + 1}" class="${i + 1 === c ? "on" : ""}" data-c="${i + 1}"></a>`).join("");
-  document.getElementById("track").onclick = e => { if (e.target.dataset.c) { e.preventDefault(); go(book, +e.target.dataset.c, 1); } };
+  /* the chapters, each as long as its text, and this chapter's verses under them */
+  drawBar(document.getElementById("track"), Array.from({length: n}, (_, i) => [(text[String(i + 1)] || []).reduce((s, x) => s + x[1].length, 0), `${name} ${i + 1}`, i + 1 === c]), i => go(book, i + 1, 1));
+  drawBar(document.getElementById("vtrack"), (text[String(c)] || []).map(x => [x[1].length, `${name} ${c}:${x[0]}`, x[0] === v]), i => { const k = text[String(ch)][i][0]; pick(k); const r = document.querySelector(`.v[data-v="${k}"], .row[data-v="${k}"]`); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" }); });
   document.getElementById("where").textContent = `Chapter ${c} of ${n}`;
   const vs = text[String(c)] || [];
   const prev = c > 1 ? `<a href="#" data-c="${c - 1}">‹ ${name} ${c - 1}</a>` : "<span></span>";
@@ -346,6 +347,7 @@ function fillPv(root) {
   history.replaceState(null, "", "#" + encodeURIComponent(`${name} ${ch}:${v}`));
   try { localStorage.newHexPlace = `${name} ${ch}:${v}`; } catch (e) {}
   document.querySelectorAll(".v, .row").forEach(s => s.classList.toggle("on", +s.dataset.v === v));
+  markBar(document.getElementById("vtrack"), i => (text[String(ch)][i] || [])[0] === v);
   const comm = await J(`comm/${book}/${ch}/${v}.json`) || [];
   const side = document.getElementById("side");
   const panels = [];
@@ -499,5 +501,5 @@ document.querySelector(".mbar input").addEventListener("keydown", async e => {
   const on = document.querySelector(".v.on, .row.on"); if (on && r[2] > 1) on.scrollIntoView({block: "center"});
 });
 document.querySelector(".mbar input").addEventListener("input", e => e.target.setCustomValidity(""));</script>
-<script src="/new/new.js?v=e63e49b0"></script>
+<script src="/new/new.js?v=33e052d8"></script>
 </body></html>

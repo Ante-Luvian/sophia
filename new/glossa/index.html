@@ -96,7 +96,7 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .gother { break-inside: avoid-column; margin-bottom: 14px; } .gother p, .gcols p { margin: 0 0 6px; }
 :root[data-work="x"] {}.turn { display: flex; justify-content: space-between; max-width: 1400px; margin: 40px auto 0; border-top: 1px solid var(--rule); padding-top: 14px; font: 14px var(--sans); }
 .turn a { color: var(--ink); text-decoration: none; }
-</style><link rel="stylesheet" href="/new/new.css?v=05edbead"></head>
+</style><link rel="stylesheet" href="/new/new.css?v=e7937e82"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a class="on" href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a></nav><span class="sp"></span><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
 <div class="opanel" id="opanel" hidden>
@@ -107,7 +107,7 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
     <span class="osize"><span>Size of the glosses and commentary</span><input type="range" data-sz="notes" min="0.8" max="1.6" step="0.05"><output></output></span>
     <span class="osize"><span>Verse numbers</span><input type="range" data-sz="vn" min="1" max="3" step="0.25"><output></output></span></fieldset>
   <button type="button" class="oreset">Restore the defaults</button>
-</div><div class="pos"><span class="ref" id="ref"></span><div class="track" id="track"></div><span id="where"></span></div>
+</div><div class="pos"><span class="ref" id="ref"></span><div class="bars"><div class="track" id="track"></div><div class="track vt" id="vtrack" hidden></div></div><span id="where"></span></div>
 <div class="panes"><aside class="toc" id="toc"></aside><main class="read" id="read"></main></div>
 <script>
 const G = "https://ante-luvian.github.io/hexapla-talmud/glossa/bible/", H = "/hexapla/data/";
@@ -188,8 +188,11 @@ async function go(b, c, pg = 0, atV = 0) {
   const meta = books.find(x => x[1] === b), name = meta[0], n = meta[3];
   if (work !== "bible") buildToc("bible");
   tocTo(b, c);
-  document.getElementById("track").innerHTML = Array.from({length: n}, (_, i) => `<a href="#" title="${name} ${i + 1}" class="${i + 1 === c ? "on" : ""}" data-c="${i + 1}"></a>`).join("");
-  document.getElementById("track").onclick = e => { if (e.target.dataset.c) { e.preventDefault(); go(book, +e.target.dataset.c); } };
+  /* the chapters, each as long as its text (the KJV's lengths, the Hexapla's), and this chapter's verses under them */
+  const chBar = lens => drawBar(document.getElementById("track"), Array.from({length: n}, (_, i) => [lens ? lens[i] : 1, `${name} ${i + 1}`, i + 1 === c]), i => go(book, i + 1));
+  chBar(null);
+  J(H + "text/" + b + ".json").then(t => { if (t && book === b && ch === c) chBar(Array.from({length: n}, (_, i) => (t[String(i + 1)] || []).reduce((s, x) => s + x[1].length, 0))); });
+  document.getElementById("vtrack").hidden = true;
   document.getElementById("where").textContent = `Chapter ${c} of ${n}`;
   const read = document.getElementById("read");
   read.innerHTML = `<p class="empty">Loading…</p>`;
@@ -203,6 +206,12 @@ async function go(b, c, pg = 0, atV = 0) {
   history.replaceState(null, "", "#" + encodeURIComponent(`${name} ${c}:${v1}`));
   try { localStorage.newGlossaPlace = `${name} ${c}:${v1}${v2 > v1 ? "–" + v2 : ""}`; localStorage.newGlossaPlace_bible = `${name} ${c}:${v1}`; } catch (e) {}
   const vs = Object.keys(data.v).map(Number).filter(v => v >= v1 && v <= v2).sort((x, y) => x - y);
+  const allV = Object.keys(data.v).map(Number).sort((x, y) => x - y);
+  drawBar(document.getElementById("vtrack"), allV.map(v => [textLen(data.v[v][0]), `${name} ${c}:${v}`, v >= v1 && v <= v2]), async i => {
+    const k = allV[i];
+    if (k < v1 || k > v2) await go(b, c, 0, k);
+    const at = document.querySelector(`#tx .v[data-v="${k}"]`); if (at) at.scrollIntoView({ block: "center", behavior: "smooth" });
+  });
   document.getElementById("ref").textContent = `${name} ${c}:${v1}${v2 > v1 ? "–" + v2 : ""}`;
   document.title = `${name} ${c}:${v1}${v2 > v1 ? "–" + v2 : ""} | Glossa | Soφia`;
   const hv = ((have[b] || {})[c] || []);
@@ -281,9 +290,15 @@ function hexHref(work, ref) {
   const w = work === "talmud" || work === "plato" ? work : "";
   return (/^\/new\//.test(location.pathname) ? "/new/hexapla/" + (w ? w + "/" : "") : w ? "collection.html?col=" + w : "index.html") + "#" + encodeURIComponent(ref);
 }
-function track(name, labels, i, to) {
-  document.getElementById("track").innerHTML = labels.map((l, k) => `<a href="#" title="${esc(name)} ${l}" class="${k === i ? "on" : ""}" data-c="${k}"></a>`).join("");
-  document.getElementById("track").onclick = e => { if (e.target.dataset.c) { e.preventDefault(); to(+e.target.dataset.c); } };
+function track(name, labels, i, to, lens) {
+  drawBar(document.getElementById("track"), labels.map((l, k) => [lens ? lens[k] : 1, `${name} ${l}`, k === i]), to);
+}
+/* the second bar: the page's passages (sections), each as long as its text; a click scrolls to it */
+function subBar(name, parts) {
+  drawBar(document.getElementById("vtrack"), parts.map(p => [p[1], `${name} ${p[0]}`, false]), i => {
+    const at = document.querySelector(`#tx .v[data-v="${parts[i][0]}"]`); if (at) at.scrollIntoView({ block: "center", behavior: "smooth" });
+    markBar(document.getElementById("vtrack"), i);
+  });
 }
 function page({ workLine, title, sub, notes, text, below, prev, next }) {
   const read = document.getElementById("read");
@@ -343,6 +358,8 @@ async function goT(slug, i) {
   const read = document.getElementById("read"); read.innerHTML = `<p class="empty">Loading…</p>`;
   const [tx, comm, xref] = await Promise.all([J(`${TD}text/${slug}.json${TS}`), J(`${TD}comm/${slug}/${ch}.json${TS}`), J(`${TD}xref/${slug}.json${TS}`)]);
   const rows = (tx && tx[ch]) || [], cm = comm || {}, xr = (xref && xref[ch]) || {};
+  if (tx) track(b[0], labels, i, k => goT(slug, k), labels.map((_, k) => (tx[k + 1] || []).reduce((s, p) => s + textLen(p[1]), 0)));
+  subBar(`${b[0]} ${lab}`, rows.map(p => [p[0], textLen(p[1])]));
   const notes = [], rest = {};
   Object.keys(cm).map(Number).sort((x, y) => x - y).forEach(v => cm[v].forEach(g => {
     if (g[4] === "he") return;                    // (English only: an untranslated commentary is left out)
@@ -379,6 +396,8 @@ async function goP(slug, i, want) {
   document.title = `${b[0]} ${pg} | Glossa | Soφia`;
   const read = document.getElementById("read"); read.innerHTML = `<p class="empty">Loading…</p>`;
   const wk = await J(`${PD}${slug}.json${PS}`), secs = (wk && wk[pg]) || [];
+  if (wk) track(b[0], labels, i, k => goP(slug, k), labels.map(l => (wk[l] || []).reduce((s, x) => s + x[1].length, 0)));
+  subBar(`${b[0]} ${pg}`, secs.map(s => [s[0], s[1].length]));
   const paras = x => esc(x).replace(/\n+/g, "<br>");
   const notes = [], comm = {};
   let text = "", open_ = false;
@@ -522,5 +541,5 @@ opanel.addEventListener("change", e => {
 opanel.querySelector(".oreset").onclick = () => { Object.assign(OPT, { txt: 1, notes: 1, vn: 1 }); localStorage.mockGOpts = JSON.stringify(OPT); sizes(); if (!inter) document.querySelector(".ib")?.click(); fillOpts(); setTimeout(layout, 60); };
 document.querySelector(".mbar .ropts").addEventListener("click", fillOpts);
 sizes();</script>
-<script src="/new/new.js?v=e63e49b0"></script>
+<script src="/new/new.js?v=33e052d8"></script>
 </body></html>

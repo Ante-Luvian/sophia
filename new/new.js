@@ -60,3 +60,29 @@
     if (a && a.tagName === 'A' && (e.key === 'ArrowRight' || a !== t.lastElementChild || t.children.length > 1)) { e.preventDefault(); a.click(); }
   });
 })();
+
+/* the position bars, as Perseus has them: the book's chapters (or a tractate's pages) above, the chapter's verses (or the
+   page's passages, sections) below, each as long as its text, the place being read marked; a bar wraps onto more rows
+   when it has many pieces. segs: [[length, title, on] ...]; pick(i) on a click */
+window.drawBar = function (el, segs, pick) {
+  if (!el) return;
+  var lens = segs.map(function (s) { return Math.max(+s[0] || 0, 1); }), total = lens.reduce(function (a, b) { return a + b; }, 0) || 1;
+  var rows = Math.max(1, Math.ceil(segs.length / 90)), per = Math.ceil(segs.length / rows), h = '';
+  var e = function (s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); };
+  // (rows of an even count, each filling the width, its pieces as long as their texts)
+  for (var r = 0; r < rows; r++) {
+    h += '<div class="brow">' + segs.slice(r * per, (r + 1) * per).map(function (s, k) {
+      var i = r * per + k;
+      return '<a href="#" data-i="' + i + '" title="' + e(s[1]) + '" class="' + (s[2] ? 'on' : '') + '" style="flex:' + (lens[i] / total * 1000).toFixed(3) + ' 1 0"></a>';
+    }).join('') + '</div>';
+  }
+  el.innerHTML = h;
+  el.hidden = !segs.length;
+  el.onclick = function (ev) { var a = ev.target.closest('a[data-i]'); if (a) { ev.preventDefault(); pick(+a.dataset.i); } };
+};
+window.markBar = function (el, on) {
+  if (!el) return;
+  el.querySelectorAll('a[data-i]').forEach(function (a) { a.classList.toggle('on', typeof on === 'function' ? on(+a.dataset.i) : +a.dataset.i === on); });
+};
+/* the length of a piece of text, its tags left out */
+window.textLen = function (h) { return String(h || '').replace(/<[^>]*>/g, '').length; };

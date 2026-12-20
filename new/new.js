@@ -45,3 +45,16 @@
   });
   if (theme) theme.parentNode.insertBefore(a, theme);
 })();
+
+/* the arrow keys turn the page: left to the previous chapter (or page), right to the next, as on every Sophia page
+   with turn links (a page's .turn: its first link back, its last forward) */
+(function () {
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input, select, textarea, [contenteditable]')) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    var t = document.querySelector('.turn');
+    if (!t) return;
+    var a = e.key === 'ArrowLeft' ? t.firstElementChild : t.lastElementChild;
+    if (a && a.tagName === 'A' && (e.key === 'ArrowRight' || a !== t.lastElementChild || t.children.length > 1)) { e.preventDefault(); a.click(); }
+  });
+})();

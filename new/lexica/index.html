@@ -57,7 +57,7 @@ table.infl th { font: 12.5px var(--sans); color: var(--muted); font-weight: 400;
 </style><link rel="stylesheet" href="/new/new.css?v=ff08cd80"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a class="on" href="/new/lexica/">Lexica</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
-<div class="panes"><aside class="list"><input class="q" id="q" placeholder="logos, λόγος, virtus, dhamma" autocomplete="off" spellcheck="false" aria-label="Search"><div id="res"></div></aside><main class="read" id="read"></main></div>
+<div class="panes"><aside class="list"><input class="q" id="q" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"><div id="res"></div></aside><main class="read" id="read"></main></div>
 <script>
 /* Lexica: every word of the Greek, Latin, Pali and Sanskrit collections, found however it is typed (Latin letters or
    Greek, with or without accents), with its dictionaries, its forms and every place it is used */
@@ -122,7 +122,9 @@ let found = [], at = -1;
 async function search(q) {
   const k = key(q), box = $("res");
   if (!k) { box.innerHTML = ""; found = []; return; }
-  const m = (await J(L + "k/" + bucket(k) + ".json")) || {};
+  // (the texts' own forms, and every form in the tables: virtutum, though no text has it)
+  const [m0, m1] = await Promise.all([J(L + "k/" + bucket(k) + ".json"), J(T.replace(/t\/$/, "tk/") + bucket(k) + ".json")]);
+  const m = Object.assign({}, m1 || {}); Object.entries(m0 || {}).forEach(([x, v]) => m[x] = v.concat((m[x] || []).filter(y => !v.some(z => z[0] === y[0] && z[1] === y[1]))));
   if (key($("q").value) !== k) return;
   const seen = new Set(), out = [];
   const add = list => (list || []).forEach(x => { const id = x[0] + "|" + x[1]; if (!seen.has(id)) { seen.add(id); out.push(x); } });
@@ -133,7 +135,7 @@ async function search(q) {
   const as = x => bare(x[1]) === bq || (x[0] === "grc" && bare(translit(x[1])) === bq) ? 0 : 1;
   out.sort((a, z) => as(a) - as(z));
   found = out.slice(0, 60);
-  box.innerHTML = found.length ? found.map(([lg, h], i) => `<a class="r" href="#${encodeURIComponent(lg + "/" + h)}" data-i="${i}"><span class="h" lang="${lg}">${esc(h)}</span><span class="lg">${LANGS[lg]}</span><span class="gl"></span></a>`).join("") : `<p class="none">No word spelt so.</p>`;
+  box.innerHTML = found.length ? found.map(([lg, h], i) => `<a class="r" href="#${encodeURIComponent(lg + "/" + h)}" data-i="${i}"><span class="h" lang="${lg}">${esc(h)}</span><span class="lg">${LANGS[lg]}</span><span class="gl"></span></a>`).join("") : `<p class="none">Not found</p>`;
   mark();
   found.forEach(([lg, h], i) => gloss(lg, h).then(g => { const a = box.querySelector(`.r[data-i="${i}"] .gl`); if (a && found[i] && found[i][1] === h) a.textContent = g; }));
 }
@@ -141,6 +143,7 @@ async function refsOf(lg, h) { const m = await J(L + "w/" + lg + "/" + bucket(ke
 const SB = sn => sn[0] + Math.floor(+sn.slice(1) / 100);
 const snl = s => esc(s).replace(/\b([GH])(\d+)\b/g, '<a href="#$1$2">$1$2</a>');
 async function lexOf(col, id) {
+  if (col === "lxx") return null;
   if (col === "bible") {      // (Strong's, as the Hexapla has it)
     const d = await J(`/hexapla/data/strongs/${SB(id)}.json`), e = d && d[id]; if (!e) return null;
     return { v: e[4] || e[3], tr: e[1], ipa: e[6], st: (e[4] ? `<p>${snl(e[4])}</p>` : "") + (e[5] ? `<p class="deriv">${snl(e[5])}</p>` : "") + (e[3] ? `<p><i>In the KJV</i> ${snl(e[3])}</p>` : "") };
@@ -161,7 +164,7 @@ async function show(lg, h) {
   const read = $("read"); read.innerHTML = `<p class="empty">Loading…</p>`;
   document.title = `${h} | Lexica | Soφia`;
   const refs = await refsOf(lg, h);
-  if (!refs.length) { read.innerHTML = `<p class="empty">No word spelt so.</p>`; return; }
+  if (!refs.length) { read.innerHTML = `<p class="empty">Not found</p>`; return; }
   const ents = await Promise.all(refs.map(([col, id]) => lexOf(col, id)));
   const first = ents.find(Boolean) || {};
   let x = `<div class="entry"><h1 lang="${lg}">${esc((lg === "sa" && first.hd) || h)}</h1>`;
@@ -176,9 +179,9 @@ async function show(lg, h) {
     x += `<details class="ls" open><summary>${name}</summary><div class="hx">${ents[i][k].replace(/href="#/g, `href="/new/hexapla/${refs[i][0]}/#`)}</div></details>`; });
   refs.forEach(([col, id], i) => { if (col === "bible" && ents[i]) x += `<details class="ls" open><summary>Strong’s ${id}</summary><div class="hx">${ents[i].st}</div></details>`; });
   x += `<div id="tables"></div>`;
-  if (lg === "grc" || lg === "la") x += `<p class="deriv"><a href="https://logeion.uchicago.edu/${encodeURIComponent(lg === "la" ? (first.k || h).normalize("NFD").replace(/[\u0300-\u036f]/g, "") : h)}" target="_blank" rel="noopener">${lg === "la" ? "Lewis and Short, and more, at Logeion" : "Liddell and Scott, and more, at Logeion"}</a></p>`;
+  if (lg === "grc" || lg === "la") x += `<p class="deriv"><a href="https://logeion.uchicago.edu/${encodeURIComponent(lg === "la" ? (first.k || h).normalize("NFD").replace(/[\u0300-\u036f]/g, "") : h)}" target="_blank" rel="noopener">Logeion</a></p>`;
   /* its forms, the commonest first */
-  const fs = await Promise.all(refs.map(([col, id]) => J(L + "f/" + col + "/" + (col === "bible" ? SB(id) : Math.floor(id / BUCKET)) + ".json").then(d => (d && d[id]) || [])));
+  const fs = await Promise.all(refs.map(([col, id]) => (col === "lxx" ? Promise.resolve(null) : J(L + "f/" + col + "/" + (col === "bible" ? SB(id) : Math.floor(id / BUCKET)) + ".json")).then(d => (d && d[id]) || [])));
   const fm = new Map(); fs.flat().forEach(([f, t, n]) => { const k2 = f + "\u0001" + t; fm.set(k2, (fm.get(k2) || 0) + n); });
   const byForm = new Map(); [...fm].forEach(([k2, n]) => { const [f, t] = k2.split("\u0001"), fl = f.toLowerCase(); if (!byForm.has(fl)) byForm.set(fl, { f, n: 0, t: new Map() }); const o = byForm.get(fl); o.n += n; if (t) o.t.set(t, (o.t.get(t) || 0) + n); });
   const forms = [...byForm.values()].sort((a, z) => z.n - a.n);
@@ -190,7 +193,7 @@ async function show(lg, h) {
   /* every place, by collection, a few at a time */
   const occ = $("occ");
   for (const [col, id] of refs) {
-    if (col === "bible") { await bibleUses(occ, id, lg, refs.filter(x => x[0] === "bible").length > 1); continue; }
+    if (col === "bible" || col === "lxx") { await bibleUses(occ, id, lg, refs.filter(x => x[0] === col).length > 1, col); continue; }
     const [works, conc] = await Promise.all([J(D(col) + "works.json"), J(D(col) + "conc/" + Math.floor(id / BUCKET) + ".json")]);
     let r = (conc && conc[id]) || [];
     if (PROSE(col)) { const seen = {}, u = []; for (let j = 0; j < r.length; j += 3) { const k3 = r[j] + " " + r[j + 1] + " " + r[j + 2]; if (!seen[k3]) { seen[k3] = 1; u.push(r[j], r[j + 1], r[j + 2]); } } r = u; }
@@ -252,11 +255,12 @@ async function tablesInto(box, lg, h) {
 }
 
 /* every verse of the Bible with the word, from the Hexapla's concordance, the verse in its own language */
-async function bibleUses(occ, id, lg, many) {
-  const [books, conc] = await Promise.all([J("/hexapla/data/books.json"), J(`/hexapla/data/conc/${SB(id)}.json`)]);
+async function bibleUses(occ, id, lg, many, col) {
+  const lxx = col === "lxx";
+  const [books, conc] = await Promise.all([J("/hexapla/data/books.json"), J(lxx ? T.replace(/t\/$/, "lxx/") + SB(id) + ".json" : `/hexapla/data/conc/${SB(id)}.json`)]);
   const r = (conc && conc[id]) || [], n = r.length / 3; if (!n || !books) return;
   const sec = document.createElement("div");
-  sec.innerHTML = `<h3>The Bible${many ? ", " + id : ""}<small>${n.toLocaleString("en")}</small></h3><ol></ol><button type="button" class="more" hidden></button>`;
+  sec.innerHTML = `<h3>${lxx ? "Septuagint" : lg === "he" ? "Old Testament" : "New Testament"}${many ? ", " + id : ""}<small>${n.toLocaleString("en")}</small></h3><ol></ol><button type="button" class="more" hidden></button>`;
   occ.appendChild(sec);
   const ol = sec.querySelector("ol"), btn = sec.querySelector(".more"); let shown = 0;
   const more = () => {
@@ -265,7 +269,7 @@ async function bibleUses(occ, id, lg, many) {
       const li = document.createElement("li");
       li.innerHTML = `<a href="/new/hexapla/#${encodeURIComponent(`${bb[0]} ${c}:${v}`)}">${esc(bb[1] === "psalms" ? "Psalm" : bb[0])} ${c}:${v}</a> <span class="pv" lang="${lg}"${lg === "he" ? ' dir="rtl"' : ""}></span>`;
       ol.appendChild(li);
-      J(`/hexapla/data/par/${bb[1]}/${c}.json`).then(d => { const ws = d && d.o && d.o[String(v)]; if (!ws) return;
+      J(`/hexapla/data/par/${bb[1]}/${c}.json`).then(d => { const ws = d && d[lxx ? "g" : "o"] && d[lxx ? "g" : "o"][String(v)]; if (!ws) return;
         li.querySelector(".pv").innerHTML = ws.map((w, j) => (w[1] === id ? `<b>${esc(w[0])}</b>` : esc(w[0])) + (w[2] || j === ws.length - 1 ? "" : " ")).join(""); });
     }
     shown = Math.min(shown + 20, n); btn.hidden = shown >= n; btn.textContent = `Show more (${(n - shown).toLocaleString("en")})`;

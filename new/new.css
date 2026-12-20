@@ -62,3 +62,4 @@ html { zoom: .8; }
 .pos .bars .track.vt a { height: 7px; }
 .pos .bars .track a:hover { background: var(--trk); }
 .pos .bars .track a.on { background: var(--red); }
+.pos .bars .track a.done { background: var(--red); opacity: .45; } .pos .bars .track a.done:hover { opacity: .7; }

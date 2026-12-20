@@ -77,12 +77,20 @@ window.drawBar = function (el, segs, pick) {
     }).join('') + '</div>';
   }
   el.innerHTML = h;
+  fillUp(el);
   el.hidden = !segs.length;
   el.onclick = function (ev) { var a = ev.target.closest('a[data-i]'); if (a) { ev.preventDefault(); pick(+a.dataset.i); } };
 };
 window.markBar = function (el, on) {
   if (!el) return;
   el.querySelectorAll('a[data-i]').forEach(function (a) { a.classList.toggle('on', typeof on === 'function' ? on(+a.dataset.i) : +a.dataset.i === on); });
+  fillUp(el);
 };
+/* filled like a progress bar: every piece before the place being read */
+function fillUp(el) {
+  var as = el.querySelectorAll('a[data-i]'), first = -1;
+  as.forEach(function (a, i) { if (first < 0 && a.classList.contains('on')) first = i; });
+  as.forEach(function (a, i) { a.classList.toggle('done', first >= 0 && i < first); });
+}
 /* the length of a piece of text, its tags left out */
 window.textLen = function (h) { return String(h || '').replace(/<[^>]*>/g, '').length; };

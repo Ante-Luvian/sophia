@@ -96,7 +96,7 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .gother { break-inside: avoid-column; margin-bottom: 14px; } .gother p, .gcols p { margin: 0 0 6px; }
 :root[data-work="x"] {}.turn { display: flex; justify-content: space-between; max-width: 1400px; margin: 40px auto 0; border-top: 1px solid var(--rule); padding-top: 14px; font: 14px var(--sans); }
 .turn a { color: var(--ink); text-decoration: none; }
-</style><link rel="stylesheet" href="/new/new.css?v=e7937e82"></head>
+</style><link rel="stylesheet" href="/new/new.css?v=ebbd43e7"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a class="on" href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a></nav><span class="sp"></span><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
 <div class="opanel" id="opanel" hidden>
@@ -541,5 +541,5 @@ opanel.addEventListener("change", e => {
 opanel.querySelector(".oreset").onclick = () => { Object.assign(OPT, { txt: 1, notes: 1, vn: 1 }); localStorage.mockGOpts = JSON.stringify(OPT); sizes(); if (!inter) document.querySelector(".ib")?.click(); fillOpts(); setTimeout(layout, 60); };
 document.querySelector(".mbar .ropts").addEventListener("click", fillOpts);
 sizes();</script>
-<script src="/new/new.js?v=33e052d8"></script>
+<script src="/new/new.js?v=9d4e1e02"></script>
 </body></html>

@@ -21,7 +21,7 @@ a { color: inherit; }
 .hero h1 .phi { color: var(--red); }
 .hero .greek { font-style: italic; color: var(--muted); margin: 4px 0 0; font-size: 19px; }
 
-.doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; max-width: 1240px; margin: 0 auto; padding: 18px 26px 40px; border-top: 1px solid var(--rule); }
+.doors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; max-width: 1400px; margin: 0 auto; padding: 18px 26px 40px; border-top: 1px solid var(--rule); }
 .door { display: flex; flex-direction: column; min-width: 0; }
 .door h2 { font: 400 30px/1.1 var(--serif); margin: 14px 0 2px; }
 .door h2 a { text-decoration: none; }
@@ -73,6 +73,7 @@ footer p { margin: 0; }
 footer .phi { color: var(--red); }
 footer img { width: 34px; height: 34px; display: block; }
 
+@media (max-width: 1200px) { .doors { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 900px) { .doors { grid-template-columns: 1fr; } .hero img { width: 140px; height: 140px; } .hero h1 { font-size: 46px; } }
 </style>
 <link rel="stylesheet" href="/new/new.css?v=ff08cd80">
@@ -110,6 +111,14 @@ footer img { width: 34px; height: 34px; display: block; }
     </div>
     <p class="cont" id="scont"></p>
   </div>
+  <div class="door">
+    <h2><a href="/new/lexica/">Lexica</a></h2>
+    <p class="tag">&nbsp;</p>
+    <div class="box">
+      <form class="go" id="lgo"><input id="lq" placeholder="Search" aria-label="Search Lexica" autocomplete="off"><button>Search</button></form>
+    </div>
+    <p class="cont" id="lcont"></p>
+  </div>
 </section>
 </main>
 
@@ -121,7 +130,9 @@ const J = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
 const sc = h => h.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => `${a}<span class="lsc">${b.toLowerCase()}</span>`);
 const HEX = document.querySelector('.doors .door:nth-child(1) h2 a').getAttribute("href"),
       GLO = document.querySelector('.doors .door:nth-child(2) h2 a').getAttribute("href"),
-      SCR = document.querySelector('.doors .door:nth-child(3) h2 a').getAttribute("href");
+      SCR = document.querySelector('.doors .door:nth-child(3) h2 a').getAttribute("href"),
+      LEX = document.querySelector('.doors .door:nth-child(4) h2 a').getAttribute("href");
+document.getElementById("lgo").onsubmit = e => { e.preventDefault(); const q = document.getElementById("lq").value.trim(); if (q) location.href = LEX + "#" + encodeURIComponent(q); };
 
 /* where the reader left off in each */
 function cont(id, base, place, label) {
@@ -130,6 +141,7 @@ function cont(id, base, place, label) {
 try {
   cont("hcont", HEX, localStorage.newHexPlace);
   const g = localStorage.newGlossaPlace; if (g) cont("gcont", GLO, g.replace(/–\d+$/, ""), g);
+  const l = localStorage.newLexPlace; if (l) cont("lcont", LEX, l, l.replace(/^\w+\//, ""));
   const s = JSON.parse(localStorage.newScrPlace || "null");
   if (s) document.getElementById("scont").innerHTML = `Continue: <a href="${SCR}${esc(s[0])}">${esc(s[1])}</a>`;
 } catch (e) {}

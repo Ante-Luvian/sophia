@@ -10,7 +10,7 @@ const REMOTE = { talmud: "https://ante-luvian.github.io/hexapla-talmud/talmud/da
 const D = ROOT.dataset.data || REMOTE[COL] || `/hexapla/${COL}/data/`;
 const STAMP = ROOT.dataset.stamp ? "?s=" + ROOT.dataset.stamp : "";
 const MEMO = new Map();
-const J = u => { if (!MEMO.has(u)) MEMO.set(u, fetch(u[0] === "/" ? u : D + u + STAMP).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
+const J = u => { if (!MEMO.has(u)) MEMO.set(u, fetch(/^(\/|https?:)/.test(u) ? u : D + u + STAMP).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
 const esc = s => String(s == null ? "" : s).normalize("NFC").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const $ = id => document.getElementById(id);
 const COLLECTIONS = [["", "Bible"], ["quran", "Quran"], ["mishnah", "Mishnah"], ["tosefta", "Tosefta"], ["talmud", "Babylonian Talmud"], ["yerushalmi", "Jerusalem Talmud"], ["zohar", "Zohar"], ["hadith", "Hadith"], ["pali", "Pali Canon"], ["sanskrit", "Sanskrit"], ["homer", "Homer"], ["hesiod", "Hesiod"], ["aeschylus", "Aeschylus"], ["sophocles", "Sophocles"], ["euripides", "Euripides"], ["plato", "Plato"], ["aristotle", "Aristotle"], ["virgil", "Virgil"], ["ovid", "Ovid"]];
@@ -356,9 +356,29 @@ const hm = (() => {
     lines.forEach(ln => ((d.n || {})[ln[0]] || []).forEach(x => (byComm[x[0]] = byComm[x[0]] || []).push([ln[0], x[1].map(p => `<p>${p}</p>`).join("")])));
     Object.keys(byComm).map(Number).sort((a, z) => a - z).forEach(ci => {
       const cm = w.comm[ci];
-      P2.push(["c|" + cm[0], cm[0], cm[1], byComm[ci].map(n => `<div class="cline"><span class="nn">${esc(n[0])}</span>${n[1]}</div>`).join(""), "comm"]);
+      P2.push(["c|" + cm[0], cm[0], cm[1], byComm[ci].map(n => `<div class="cline"><span class="nn">${esc(n[0])}</span>${n[1]}</div>`).join(""), "notes"]);
     });
+    if (COL === "plato") await platoGlossa(w, v, P2);
     return P2;
+  }
+  /* Plato: the Glossa's commentary on each section (the Glossa's own files): Taylor's notes with the notes, the ancient
+     and modern commentators in the commentary, in the Glossa's order */
+  const PD = "https://ante-luvian.github.io/hexapla-talmud/glossa/plato/", PS = "?s=20261219180621";
+  const GSLUG = { "alcibiades-1": "alcibiades-i", "alcibiades-2": "alcibiades-ii", lovers: "rival-lovers" };
+  let OUTER = ["Aristotle", "Plutarch", "Alcinous", "Maximus of Tyre", "Plotinus", "Porphyry", "Iamblichus", "Sallustius", "Proclus"];
+  ["Aristotle", "Theophrastus", "Speusippus", "Xenocrates", "Crantor", "Praxiphanes", "Posidonius", "Eudorus", "Moderatus", "Plutarch", "Nicomachus", "Numenius", "Albinus", "Atticus", "Taurus", "Severus", "Harpocration", "Ptolemy", "Plotinus", "Origen", "Longinus", "Amelius", "Porphyry", "Iamblichus", "Theodorus", "Syrianus"].forEach(a => OUTER.push(a + ", in Proclus"));
+  OUTER = OUTER.concat(["Hermeas", "Chalcidius", "Bohn", "Poste", "Riddell", "Campbell", "Thompson", "Paley", "Archer-Hind", "Stock", "Jowett", "Newhall", "Heidel", "Bury", "England"]);
+  async function platoGlossa(w, v, P2) {
+    const m = /^(\d+)([a-e])/.exec(v); if (!m) return;
+    const wk = await J(PD + (GSLUG[w.slug] || w.slug) + ".json" + PS);
+    const s = wk && (wk[m[1]] || []).find(x => x[0] === m[2]); if (!s) return;
+    const paras = x => esc(x).replace(/\n+/g, "<br>");
+    const one = c => `<p>${c[1] ? `<i>${esc(c[1])}</i> ` : ""}${paras(c[2])}</p>` + (c[3] && c[3].length ? `<p><small>${c[3].map(n => esc(n[0]) + ". " + esc(n[1])).join(" ")}</small></p>` : "");
+    if (s[2] && s[2].length) P2.push(["n|taylor", "Taylor’s Notes", "on his translation", s[2].map(n => `<p>${paras(n[0] + " " + n[1])}</p>`).join(""), "notes"]);
+    const by = {}; (s[3] || []).forEach(c => (by[c[0]] = by[c[0]] || []).push(c));
+    if (by["Taylor's Additional Notes"]) P2.push(["n|taylor+", "Taylor’s Additional Notes", "", by["Taylor's Additional Notes"].map(one).join(""), "notes"]);
+    const order = OUTER.concat(Object.keys(by).filter(k => !OUTER.includes(k) && !/^Taylor's|Introduction$/.test(k)));
+    order.forEach(k => { if (by[k]) P2.push(["c|" + k, k.replace(/'/g, "’"), "", by[k].map(one).join(""), "comm"]); });
   }
   /* the treebank's relations: what a word goes with */
   const REL = { SBJ: "Subject of", OBJ: "Object of", ATR: "Goes with", ADV: "Modifies", PNOM: "Predicate with", OCOMP: "Complement of the object of", ATV: "Goes with", AtvV: "Goes with",

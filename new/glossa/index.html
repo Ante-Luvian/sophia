@@ -80,7 +80,20 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .pages a { padding: 2px 8px; border: 1px solid var(--rule); border-radius: 3px; color: var(--ink); text-decoration: none; }
 .pages a.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .empty { color: var(--muted); font-style: italic; }
-.turn { display: flex; justify-content: space-between; max-width: 1400px; margin: 40px auto 0; border-top: 1px solid var(--rule); padding-top: 14px; font: 14px var(--sans); }
+.gtext .spk { font-variant: small-caps; letter-spacing: .04em; color: var(--red); }
+.gtext p.mishnah { font-size: 1.06em; }
+.gtext p + p { margin-top: .35em; }
+.gref { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; max-width: 1400px; margin: 28px auto 0; font-size: 14px; line-height: 1.5; text-align: justify; }
+.gref h3, .gother h3 { font: 600 11px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--red); margin: 0 0 4px; }
+.gref p { margin: 0; } .gref a, .gother a { color: var(--ink); }
+.gref .vn, .gother .vn { font: 600 10.5px var(--sans); color: var(--muted); margin: 0 3px 0 6px; }
+.gfold { max-width: 1400px; margin: 22px auto 0; border-top: 1px solid var(--rule); padding-top: 10px; }
+.gfold > summary { cursor: pointer; font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--red); list-style: none; }
+.gfold > summary::-webkit-details-marker { display: none; }
+.gfold > summary::before { content: "▸ "; } .gfold[open] > summary::before { content: "▾ "; }
+.gcols { column-width: 26rem; column-gap: 26px; column-rule: 1px solid var(--rule); font-size: 14.5px; line-height: 1.5; text-align: justify; hyphens: auto; margin-top: 10px; }
+.gother { break-inside: avoid-column; margin-bottom: 14px; } .gother p, .gcols p { margin: 0 0 6px; }
+:root[data-work="x"] {}.turn { display: flex; justify-content: space-between; max-width: 1400px; margin: 40px auto 0; border-top: 1px solid var(--rule); padding-top: 14px; font: 14px var(--sans); }
 .turn a { color: var(--ink); text-decoration: none; }
 </style><link rel="stylesheet" href="/new/new.css?v=05edbead"></head>
 <body>
@@ -104,35 +117,76 @@ let books, book = "john", ch = 1, inter = localStorage.mockInter !== "0", off = 
 const fathers = l => l !== "The Glossa Ordinaria" && (/: /.test(l) || l === "The Catena Aurea" || /^Quoted by the Fathers/.test(l));
 const SHORT = 70;      // (an interlinear gloss longer than this goes to the margin, as the printed Glossa sets its long ones)
 
-async function init() {
-  books = await J(H + "books.json");
+/* the three works: the Bible (the Glossa Ordinaria), the Babylonian Talmud (Rashi and Tosafot), Plato (Taylor) */
+const TD = "https://ante-luvian.github.io/hexapla-talmud/talmud/data/", TS = "?s=20261214110912";
+const PD = "https://ante-luvian.github.io/hexapla-talmud/glossa/plato/", PS = "?s=20261219180621";
+const SEDER = { zr: "Zeraim", md: "Moed", ns: "Nashim", nz: "Nezikin", kd: "Kodashim", th: "Tahorot" };
+let work = "bible", tbooks, pbooks;
+const keyOf = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+/* a place in the address: "John 1:3", "Berakhot 2a", "Republic 514" (as the classic Glossa writes them) */
+function placeOf(s) {
+  s = (s || "").trim();
+  let q = s.match(/^(.+?)\s+(\d+)(?::(\d+))?$/), k = q && keyOf(q[1]);
+  const bb = k && books.find(x => keyOf(x[0]) === k || x[1].replace(/-/g, "") === k);
+  if (bb) return ["bible", bb[1], Math.min(+q[2], bb[3]), +(q[3] || 1)];
+  q = s.match(/^(.+?)\s+(\d+[ab])$/i); k = q && keyOf(q[1]);
+  const tb = k && tbooks.find(x => keyOf(x[0]) === k || x[1].replace(/-/g, "") === k);
+  if (tb && tb[6].labels.includes(q[2].toLowerCase())) return ["talmud", tb[1], tb[6].labels.indexOf(q[2].toLowerCase())];
+  q = s.match(/^(.+?)\s+(\d+)([a-e])?$/i); k = q && keyOf(q[1]);
+  const pb = k && pbooks.find(x => keyOf(x[0]) === k || x[1].replace(/-/g, "") === k);
+  if (pb && pb[6].labels.includes(q[2])) return ["plato", pb[1], pb[6].labels.indexOf(q[2]), (q[3] || "").toLowerCase()];
+  return null;
+}
+function buildToc(w) {
+  work = w; document.body.dataset.work = w;
   let h = "", last = "";
-  for (const [name, slug, part, n] of books) {
-    if (part !== last) { h += `<h4>${{ot: "Old Testament", nt: "New Testament"}[part] || "Other books"}</h4>`; last = part; }
-    h += `<details data-b="${slug}"${slug === book ? " open" : ""}><summary>${name}</summary><div class="ch">`
-      + Array.from({length: n}, (_, i) => `<a href="#" data-b="${slug}" data-c="${i + 1}">${i + 1}</a>`).join("") + "</div></details>";
+  const list = w === "bible" ? books : w === "talmud" ? tbooks : pbooks;
+  for (const r of list) {
+    const part = w === "bible" ? ({ot: "Old Testament", nt: "New Testament"}[r[2]] || "Other books") : w === "talmud" ? "Seder " + (SEDER[r[2]] || "") : "Dialogues";
+    if (part !== last) { h += `<h4>${part}</h4>`; last = part; }
+    const labels = w === "bible" ? Array.from({length: r[3]}, (_, i) => String(i + 1)) : r[6].labels;
+    h += `<details data-b="${r[1]}"><summary>${esc(r[0])}</summary><div class="ch">`
+      + labels.map((l, i) => `<a href="#" data-b="${r[1]}" data-c="${w === "bible" ? i + 1 : i}">${l}</a>`).join("") + "</div></details>";
   }
   const toc = document.getElementById("toc");
-  /* the works the Glossa sets out (the Talmud and Plato in their own pages for now) */
-  toc.innerHTML = `<select class="work" aria-label="Work"><option value="" selected>The Bible</option><option value="/glossa/talmud/">The Babylonian Talmud</option><option value="/glossa/plato/">Plato</option></select>` + h;
-  toc.querySelector(".work").onchange = e => { if (e.target.value) location.href = e.target.value; };
-  toc.onclick = e => { const a = e.target.closest("a"); if (a) { e.preventDefault(); go(a.dataset.b, +a.dataset.c); } };
-  /* the place in the address ("John 1:3", as the classic Glossa writes it), else the last page read */
-  const at = s => { const q = (s || "").match(/^(.+?)\s+(\d+)(?::(\d+))?/), k = q && q[1].toLowerCase().replace(/[^a-z0-9]/g, "");
-    const bb = k && books.find(x => x[0].toLowerCase().replace(/[^a-z0-9]/g, "") === k || x[1].replace(/-/g, "") === k);
-    return bb ? [bb[1], Math.min(+q[2], bb[3]), +(q[3] || 1)] : null; };
-  const st = at(decodeURIComponent(location.hash.slice(1))) || at(localStorage.newGlossaPlace) || [book, ch, 1];
-  document.querySelectorAll(".toc details").forEach(d => d.open = d.dataset.b === st[0]);
-  go(st[0], st[1], 0, st[2]);
+  toc.innerHTML = `<select class="work" aria-label="Work"><option value="bible">The Bible</option><option value="talmud">The Babylonian Talmud</option><option value="plato">Plato</option></select>` + h;
+  toc.querySelector(".work").value = w;
+  toc.querySelector(".work").onchange = e => {
+    const v = e.target.value, p = placeOf(localStorage["newGlossaPlace_" + v] || "");
+    buildToc(v); go.lastB = null;
+    if (p) open(p); else if (v === "bible") go("genesis", 1); else if (v === "talmud") goT(tbooks[0][1], 0); else goP(pbooks[0][1], 0);
+  };
+  toc.onclick = e => { const a = e.target.closest(".ch a"); if (!a) return; e.preventDefault();
+    if (work === "bible") go(a.dataset.b, +a.dataset.c); else if (work === "talmud") goT(a.dataset.b, +a.dataset.c); else goP(a.dataset.b, +a.dataset.c); };
 }
-
+function open(p) {
+  if (p[0] !== work) buildToc(p[0]);
+  if (p[0] === "bible") return go(p[1], p[2], 0, p[3]);
+  if (p[0] === "talmud") return goT(p[1], p[2]);
+  return goP(p[1], p[2], p[3]);
+}
+/* the book list: the book being read open, the others shut, scrolled to it (when the book changes) */
+function tocTo(b, c) {
+  document.querySelectorAll(".toc summary").forEach(s => s.classList.toggle("on", s.parentNode.dataset.b === b));
+  document.querySelectorAll(".toc .ch a").forEach(a => a.classList.toggle("on", a.dataset.b === b && +a.dataset.c === c));
+  const d = document.querySelector(`.toc details[data-b="${b}"]`);
+  if (d && go.lastB !== b) { document.querySelectorAll(".toc details").forEach(x => x.open = x === d); const toc = document.getElementById("toc"); toc.scrollTop = d.offsetTop - 8 - 48; }
+  go.lastB = b;
+}
+async function init() {
+  [books, tbooks, pbooks] = await Promise.all([J(H + "books.json"), J(TD + "books.json" + TS), J(PD + "books.json" + PS)]);
+  tbooks = tbooks || []; pbooks = pbooks || [];
+  const p = placeOf(decodeURIComponent(location.hash.slice(1))) || placeOf(localStorage.newGlossaPlace) || ["bible", book, ch, 1];
+  buildToc(p[0]);
+  open(p);
+  /* a place typed or followed in the address */
+  addEventListener("hashchange", () => { const q = placeOf(decodeURIComponent(location.hash.slice(1))); if (q) open(q); });
+}
 async function go(b, c, pg = 0, atV = 0) {
   book = b; ch = c;
   const meta = books.find(x => x[1] === b), name = meta[0], n = meta[3];
-  document.querySelectorAll(".toc summary").forEach(s => s.classList.toggle("on", s.parentNode.dataset.b === b));
-  document.querySelectorAll(".toc .ch a").forEach(a => a.classList.toggle("on", a.dataset.b === b && +a.dataset.c === c));
-  /* the book list scrolled to the book being read (when the book changes, so a chapter clicked in the list stays put) */
-  { const d = document.querySelector(`.toc details[data-b="${b}"]`); if (d && go.lastB !== b) { document.querySelectorAll(".toc details").forEach(x => x.open = x === d); const toc = document.getElementById("toc"); toc.scrollTop = d.offsetTop - 8 - (toc.querySelector(".work") ? 48 : 0); } go.lastB = b; }
+  if (work !== "bible") buildToc("bible");
+  tocTo(b, c);
   document.getElementById("track").innerHTML = Array.from({length: n}, (_, i) => `<a href="#" title="${name} ${i + 1}" class="${i + 1 === c ? "on" : ""}" data-c="${i + 1}"></a>`).join("");
   document.getElementById("track").onclick = e => { if (e.target.dataset.c) { e.preventDefault(); go(book, +e.target.dataset.c); } };
   document.getElementById("where").textContent = `Chapter ${c} of ${n}`;
@@ -146,9 +200,10 @@ async function go(b, c, pg = 0, atV = 0) {
   if (pg < 0) pg = pages.length - 1;
   const [v1, v2] = pages[pg];
   history.replaceState(null, "", "#" + encodeURIComponent(`${name} ${c}:${v1}`));
-  try { localStorage.newGlossaPlace = `${name} ${c}:${v1}${v2 > v1 ? "–" + v2 : ""}`; } catch (e) {}
+  try { localStorage.newGlossaPlace = `${name} ${c}:${v1}${v2 > v1 ? "–" + v2 : ""}`; localStorage.newGlossaPlace_bible = `${name} ${c}:${v1}`; } catch (e) {}
   const vs = Object.keys(data.v).map(Number).filter(v => v >= v1 && v <= v2).sort((x, y) => x - y);
   document.getElementById("ref").textContent = `${name} ${c}:${v1}${v2 > v1 ? "–" + v2 : ""}`;
+  document.title = `${name} ${c}:${v1}${v2 > v1 ? "–" + v2 : ""} | Glossa | Soφia`;
   const hv = ((have[b] || {})[c] || []);
   const comm = await Promise.all(vs.map(v => hv.includes(v) ? J(`${H}comm/${b}/${c}/${v}.json`) : null));
   const notes = [];        // [layer, verse, html, lemma or null]
@@ -211,6 +266,133 @@ async function go(b, c, pg = 0, atV = 0) {
   if (document.fonts) document.fonts.ready.then(layout);
   read.scrollTop = 0;
 }
+/* the Talmud and Plato: the same printed page, the text in the middle and its commentaries round it */
+function track(name, labels, i, to) {
+  document.getElementById("track").innerHTML = labels.map((l, k) => `<a href="#" title="${esc(name)} ${l}" class="${k === i ? "on" : ""}" data-c="${k}"></a>`).join("");
+  document.getElementById("track").onclick = e => { if (e.target.dataset.c) { e.preventDefault(); to(+e.target.dataset.c); } };
+}
+function page({ workLine, title, sub, notes, text, below, prev, next }) {
+  const read = document.getElementById("read");
+  const layers = [...new Set(notes.map(n => n[0]))];
+  const col = side => {
+    let h = `<div class="sp sp-a"></div><div class="sp sp-b"></div>`, last = null;
+    notes.forEach((nt, i) => {
+      if (nt[4] !== side) return;
+      if (nt[0] !== last) { h += `<h3 data-l="${esc(nt[0])}">${esc(nt[0])}</h3>`; last = nt[0]; }
+      h += `<div class="gc" data-i="${i}" data-l="${esc(nt[0])}"><span class="gt"><span class="vn">${nt[1]}</span>${nt[2]}</span></div>`;
+    });
+    return h;
+  };
+  const turn = (x, back) => x ? `<a href="#" data-k="${back ? "p" : "n"}">${back ? "‹ " : ""}${esc(x[0])}${back ? "" : " ›"}</a>` : "<span></span>";
+  read.innerHTML = `<div class="head"><div><p class="work">${workLine}</p><h1>${title}${sub ? `<span style="color:var(--muted);font-size:.6em"> ${sub}</span>` : ""}</h1></div>
+      <div class="tools"><button class="lb">Layers ▾</button>
+      <div class="layers" hidden>${layers.map(l => `<label><input type="checkbox" data-l="${esc(l)}"${off[l] ? "" : " checked"}> ${esc(l)}<small>${notes.filter(n => n[0] === l).length}</small></label>`).join("")}</div></div></div>
+    <div class="vilna" id="vil"><aside class="gcol v-left">${col("l")}</aside>
+      <section class="gtext" id="tx"><div class="sp sp-l"></div><div class="sp sp-r"></div>${text}</section>
+      <aside class="gcol v-right">${col("r")}</aside></div>
+    ${below || ""}
+    <div class="turn">${turn(prev, true)}${turn(next)}</div>`;
+  read.querySelectorAll(".turn a").forEach(a => a.onclick = e => { e.preventDefault(); (a.dataset.k === "p" ? prev : next)[1](); });
+  const lb = read.querySelector(".lb"), lp = read.querySelector(".layers");
+  lb.onclick = () => lp.hidden = !lp.hidden;
+  lp.querySelectorAll("input").forEach(i => i.onchange = () => { off[i.dataset.l] = !i.checked; localStorage.mockOff = JSON.stringify(off); hideLayers(); layout(); });
+  read.querySelectorAll(".vilna .gc").forEach(d => { const s = d.firstElementChild; s.onmouseenter = () => lite(+d.dataset.i, true); s.onmouseleave = () => lite(+d.dataset.i, false); });
+  read.querySelectorAll("details.gfold").forEach(d => d.ontoggle = () => {});
+  window._notes = notes;
+  hideLayers();
+  layout();
+  if (document.fonts) document.fonts.ready.then(layout);
+  read.scrollTop = 0;
+}
+const mdp = s => s.split(/\n{2,}/).map(p => p.trim() ? md(p.trim()) : "").filter(Boolean).join("<br>");
+/* a page either side, across tractates or dialogues */
+function either(list, b, i, to) {
+  const at = list.indexOf(b), L = r => r[6].labels;
+  const prev = i > 0 ? [b, i - 1] : at > 0 ? [list[at - 1], L(list[at - 1]).length - 1] : null;
+  const next = i < L(b).length - 1 ? [b, i + 1] : at < list.length - 1 ? [list[at + 1], 0] : null;
+  return [prev && [`${prev[0][0]} ${L(prev[0])[prev[1]]}`, () => to(prev[0][1], prev[1])], next && [`${next[0][0]} ${L(next[0])[next[1]]}`, () => to(next[0][1], next[1])]];
+}
+
+/* the Talmud: an amud in the William Davidson English, Rashi in the inner margin and Tosafot in the outer, as the Vilna
+   edition sets them (on an a-side the inner margin is the right; on a b-side, the left); the other commentaries, the
+   marginal references and the parallels below */
+async function goT(slug, i) {
+  if (work !== "talmud") buildToc("talmud");
+  const b = tbooks.find(x => x[1] === slug), labels = b[6].labels, lab = labels[i], ch = i + 1, side = lab.slice(-1);
+  tocTo(slug, i);
+  track(b[0], labels, i, k => goT(slug, k));
+  document.getElementById("where").textContent = `Page ${i + 1} of ${labels.length}`;
+  document.getElementById("ref").textContent = `${b[0]} ${lab}`;
+  history.replaceState(null, "", "#" + encodeURIComponent(`${b[0]} ${lab}`));
+  try { localStorage.newGlossaPlace = localStorage.newGlossaPlace_talmud = `${b[0]} ${lab}`; } catch (e) {}
+  document.title = `${b[0]} ${lab} | Glossa | Soφia`;
+  const read = document.getElementById("read"); read.innerHTML = `<p class="empty">Loading…</p>`;
+  const [tx, comm, xref] = await Promise.all([J(`${TD}text/${slug}.json${TS}`), J(`${TD}comm/${slug}/${ch}.json${TS}`), J(`${TD}xref/${slug}.json${TS}`)]);
+  const rows = (tx && tx[ch]) || [], cm = comm || {}, xr = (xref && xref[ch]) || {};
+  const notes = [], rest = {};
+  Object.keys(cm).map(Number).sort((x, y) => x - y).forEach(v => cm[v].forEach(g => {
+    if (g[4] === "he") return;                    // (English only: an untranslated commentary is left out)
+    if (g[0] === "Rashi" || g[0] === "Tosafot") g[2].forEach(x => notes.push([g[0], v, mdp(x), null, (g[0] === "Rashi") === (side === "b") ? "l" : "r"]));
+    else g[2].forEach(x => (rest[g[0]] = rest[g[0]] || []).push([v, x]));
+  }));
+  notes.sort((x, y) => (x[0] !== y[0] ? (x[0] === "Rashi" ? -1 : 1) : 0) || x[1] - y[1]);
+  const text = rows.map(p => `<p class="${/^\s*(<b>)?\s*MISHNA/i.test(p[1]) ? "mishnah" : ""}"><span class="v" data-v="${p[0]}"><sup>${p[0]}</sup>${p[1]}</span></p>`).join("") || `<p class="empty">This page is not in the English.</p>`;
+  const refs = (dir, name) => { const l = []; Object.keys(xr).map(Number).sort((x, y) => x - y).forEach(v => xr[v].forEach(x => { if (x[2] === dir) l.push([v, x]); })); return [name, l]; };
+  const margin = [refs("/hexapla/talmud/", "Mesorat HaShas"), refs("/hexapla/", "Torah Or")].filter(r => r[1].length);
+  const PAR = [["/hexapla/mishnah/", "The Mishnah"], ["/hexapla/tosefta/", "The Tosefta"], ["/hexapla/yerushalmi/", "The Jerusalem Talmud"], ["/hexapla/zohar/", "The Zohar"]].map(p => refs(...p)).filter(r => r[1].length);
+  const link = (dir, x) => `<a href="${dir === "/hexapla/talmud/" ? "#" : dir === "/hexapla/" ? "/new/hexapla/#" : dir + "#"}${encodeURIComponent(dir === "/hexapla/talmud/" ? x[0].replace(/:\d+$/, "") : x[0])}">${esc(x[0])}</a>`;
+  const below = (margin.length ? `<section class="gref">${margin.map(([n, l]) => `<div><h3>${n}</h3><p>${l.map(([v, x]) => `<span class="vn">${v}</span>${link(x[2], x)}`).join("; ")}</p></div>`).join("")}</section>` : "")
+    + (Object.keys(rest).length ? `<details class="gfold"><summary>Other commentaries</summary><div class="gcols">${Object.entries(rest).map(([w, it]) => `<div class="gother"><h3>${esc(w)}</h3>${it.map(([v, x]) => `<p><span class="vn">${v}</span>${mdp(x)}</p>`).join("")}</div>`).join("")}</div></details>` : "")
+    + (PAR.length ? `<details class="gfold"><summary>Parallels</summary><div class="gcols">${PAR.map(([n, l]) => `<div class="gother"><h3>${n}</h3>${l.map(([v, x]) => `<p><span class="vn">${v}</span>${link(x[2], x)} ${esc(x[3] || "")}</p>`).join("")}</div>`).join("")}</div></details>` : "");
+  const [prev, next] = either(tbooks, b, i, goT);
+  page({ workLine: "The Babylonian Talmud · William Davidson", title: `${esc(b[0])} ${lab}`, notes, text, below, prev, next });
+  document.querySelectorAll(".gref a[href^='#']").forEach(a => a.onclick = e => { e.preventDefault(); const p = placeOf(decodeURIComponent(a.getAttribute("href").slice(1))); if (p) open(p); });
+}
+
+/* Plato: a Stephanus page of Taylor's translation, its sections a to e marked; Taylor's notes in the inner margin, the
+   ancient and modern commentators in the outer (by date); the introductions folded below */
+async function goP(slug, i, want) {
+  if (work !== "plato") buildToc("plato");
+  const b = pbooks.find(x => x[1] === slug), labels = b[6].labels, pg = labels[i];
+  tocTo(slug, i);
+  track(b[0], labels, i, k => goP(slug, k));
+  document.getElementById("where").textContent = `Page ${i + 1} of ${labels.length}`;
+  document.getElementById("ref").textContent = `${b[0]} ${pg}`;
+  history.replaceState(null, "", "#" + encodeURIComponent(`${b[0]} ${pg}`));
+  try { localStorage.newGlossaPlace = localStorage.newGlossaPlace_plato = `${b[0]} ${pg}`; } catch (e) {}
+  document.title = `${b[0]} ${pg} | Glossa | Soφia`;
+  const read = document.getElementById("read"); read.innerHTML = `<p class="empty">Loading…</p>`;
+  const wk = await J(`${PD}${slug}.json${PS}`), secs = (wk && wk[pg]) || [];
+  const paras = x => esc(x).replace(/\n+/g, "<br>");
+  const notes = [], comm = {};
+  let text = "", open_ = false;
+  secs.forEach(s => {
+    (s[3] || []).forEach(c => (comm[c[0]] = comm[c[0]] || []).push([s[0], c]));
+    s[1].split("\n").forEach((line, k) => {
+      if (!line.trim()) return;
+      const who = /^\u0001([^\u0002]*)\u0002/.exec(line);
+      if (who) line = line.slice(who[0].length);
+      // (a new paragraph for each speech or paragraph; a section's first words run on unless a speaker begins)
+      if (!open_ || who || (k > 0 && !/^[a-z]/.test(line)) || /^Epistle [IVXL\d]+/.test(line)) { text += (open_ ? "</p>" : "") + "<p>"; open_ = true; } else text += " ";
+      text += `<span class="v" data-v="${s[0]}">${k === 0 ? `<sup>${s[0]}</sup>` : ""}${who ? `<span class="spk">${esc(who[1])}</span> ` : ""}${esc(line)}</span>`;
+    });
+    s[2].forEach(n => notes.push(["Taylor’s Notes", s[0], paras(n[0] + " " + n[1]), null, "l"]));
+  });
+  if (open_) text += "</p>";
+  if (!secs.length) text = `<p class="empty">This page is not in Taylor’s translation.</p>`;
+  const comment = (v, c, side, who) => notes.push([who, v, (c[1] ? `<i>${esc(c[1])}</i> ` : "") + paras(c[2]) + (c[3] && c[3].length ? `<br><small>${c[3].map(n => esc(n[0]) + ". " + esc(n[1])).join(" ")}</small>` : ""), c[1] || null, side]);
+  let OUTER = ["Aristotle", "Plutarch", "Alcinous", "Maximus of Tyre", "Plotinus", "Porphyry", "Iamblichus", "Sallustius", "Proclus"];
+  ["Aristotle", "Theophrastus", "Speusippus", "Xenocrates", "Crantor", "Praxiphanes", "Posidonius", "Eudorus", "Moderatus", "Plutarch", "Nicomachus", "Numenius", "Albinus", "Atticus", "Taurus", "Severus", "Harpocration", "Ptolemy", "Plotinus", "Origen", "Longinus", "Amelius", "Porphyry", "Iamblichus", "Theodorus", "Syrianus"].forEach(a => OUTER.push(a + ", in Proclus"));
+  OUTER = OUTER.concat(["Hermeas", "Chalcidius", "Bohn", "Poste", "Riddell", "Campbell", "Thompson", "Paley", "Archer-Hind", "Stock", "Jowett", "Newhall", "Heidel", "Bury", "England"]);
+  Object.keys(comm).forEach(k => { if (!OUTER.includes(k) && !/^Taylor's|Introduction$/.test(k)) OUTER.push(k); });
+  (comm["Taylor's Additional Notes"] || []).forEach(([v, c]) => comment(v, c, "l", "Taylor’s Additional Notes"));
+  OUTER.forEach(k => (comm[k] || []).forEach(([v, c]) => comment(v, c, "r", k.replace(/'/g, "’"))));
+  const intros = Object.keys(comm).filter(k => /'s Introduction$/.test(k)).sort((x, y) => (x === "Taylor's Introduction" ? -1 : y === "Taylor's Introduction" ? 1 : 0));
+  const below = intros.map(k => comm[k].map(([v, c]) => `<details class="gfold"><summary>${esc(k.replace(/'s Introduction$/, ""))}’s ${esc(c[1] || "Introduction")}</summary><div class="gcols"><p>${paras(c[2])}</p>${c[3] && c[3].length ? `<p><small>${c[3].map(n => esc(n[0]) + " " + esc(n[1])).join(" ")}</small></p>` : ""}</div></details>`).join("")).join("");
+  const [prev, next] = either(pbooks, b, i, goP);
+  page({ workLine: "Plato · Thomas Taylor", title: `${esc(b[0])} ${pg}`, notes, text, below, prev, next });
+  if (want) { const at = document.querySelector(`#tx .v[data-v="${want}"]`); if (at) at.scrollIntoView({ block: "center" }); }
+}
 function hideLayers() {
   document.querySelectorAll(".gc, .gcol h3").forEach(d => d.hidden = !!off[d.dataset.l]);
 }
@@ -240,8 +422,8 @@ function layout() {
   lb.style.width = rb.style.width = halfw + "px";
   let hl = BIG, hr = BIG, Hm = 0, eL = 0, eR = 0, bl = BIG, br = BIG;
   for (let k = 0; k < 8; k++) {
-    ml.style.height = (hl === BIG ? BIG : hl + g) + "px";
-    mr.style.height = (hr === BIG ? BIG : hr + g) + "px";
+    ml.style.height = (hl === BIG ? BIG : hl ? hl + g : 0) + "px";      // (an empty margin keeps no room beside the text)
+    mr.style.height = (hr === BIG ? BIG : hr ? hr + g : 0) + "px";
     Hm = bottom(main);
     la.style.height = ra.style.height = Math.ceil((Hm + g) / L) * L + "px";
     lb.style.height = (bl === BIG ? BIG : bl) + "px";
@@ -301,7 +483,7 @@ document.addEventListener("mouseover", e => {
   if (iw && v && window._notes) {
     const word = iw.textContent.trim().toLowerCase().replace(/[.,;:]+$/, "");
     _notes.forEach((n, i) => {
-      if (n[1] === +v.dataset.v && n[3] && n[3].toLowerCase().replace(/[.,;:]+$/, "") === word) document.querySelector(`.gc[data-i="${i}"] .gt`)?.classList.add("lit");
+      if (String(n[1]) === v.dataset.v && n[3] && n[3].toLowerCase().replace(/[.,;:]+$/, "") === word) document.querySelector(`.gc[data-i="${i}"] .gt`)?.classList.add("lit");
     });
   }
 });let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(layout, 120); });init();
@@ -324,5 +506,5 @@ opanel.addEventListener("change", e => {
 opanel.querySelector(".oreset").onclick = () => { Object.assign(OPT, { txt: 1, notes: 1, vn: 1 }); localStorage.mockGOpts = JSON.stringify(OPT); sizes(); if (!inter) document.querySelector(".ib")?.click(); fillOpts(); setTimeout(layout, 60); };
 document.querySelector(".mbar .ropts").addEventListener("click", fillOpts);
 sizes();</script>
-<script src="/new/new.js?v=d69af983"></script>
+<script src="/new/new.js?v=7c094550"></script>
 </body></html>

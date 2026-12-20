@@ -31,7 +31,7 @@
   function classic() {
     var p = location.pathname, h = location.hash;
     if (/hexapla\/?$|\/index\.html$/.test(p) && /hexapla/.test(p)) return '/hexapla/' + h;
-    if (/glossa/.test(p)) return '/glossa/bible/' + h;
+    if (/glossa/.test(p)) return '/glossa/' + ({ talmud: 'talmud/', plato: 'plato/' }[document.body.dataset.work] || 'bible/') + h;
     if (/scriptorium/.test(p)) return '/scriptorium/' + h;
     return '/';
   }

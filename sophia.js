@@ -55,7 +55,7 @@
     if (p === '/') return '/new/';
     if (p === '/hexapla/') return '/new/hexapla/' + h;
     if (p === '/glossa/') return '/new/glossa/';
-    if (p === '/glossa/bible/') return '/new/glossa/' + h;
+    if (p === '/glossa/bible/' || p === '/glossa/talmud/' || p === '/glossa/plato/') return '/new/glossa/' + h;
     if (p === '/scriptorium/') return '/new/scriptorium/' + h;
     return null;
   }

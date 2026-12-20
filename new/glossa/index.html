@@ -35,7 +35,8 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .head { display: flex; align-items: baseline; justify-content: space-between; max-width: 1400px; margin: 0 auto 6px; }
 .head h1 { font: 400 2.1rem var(--serif); margin: 0; }
 .head .work { font: 13px var(--sans); color: var(--muted); margin: 0 0 2px; }
-.tools { display: flex; gap: 10px; font: 13px var(--sans); position: relative; }
+.tools { display: flex; gap: 10px; font: 13px var(--sans); position: relative; align-items: center; }
+.tools .other { color: var(--red); text-decoration: none; white-space: nowrap; margin-right: 6px; } .tools .other:hover { text-decoration: underline; }
 .tools button { font: inherit; background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
 .tools button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .layers { position: absolute; right: 0; top: 34px; z-index: 5; background: var(--bg); border: 1px solid var(--rule); box-shadow: 0 8px 24px rgba(0,0,0,.1); padding: 10px 14px; min-width: 260px; }
@@ -255,7 +256,7 @@ async function go(b, c, pg = 0, atV = 0) {
     sideOf[l] = s; len[s] += n;
   });
   read.innerHTML = `<div class="head"><div><p class="work">The Glossa Ordinaria · Douay-Rheims</p><h1>${name} ${c}<span style="color:var(--muted);font-size:.6em"> : ${v1}${v2 > v1 ? "–" + v2 : ""}</span></h1></div>
-      <div class="tools"><button class="ib ${inter ? "on" : ""}">Interlinear glosses</button><button class="lb">Layers ▾</button>
+      <div class="tools"><a class="other" href="${hexHref("", `${name} ${c}:${v1}`)}">Open in the Hexapla ›</a><button class="ib ${inter ? "on" : ""}">Interlinear glosses</button><button class="lb">Layers ▾</button>
       <div class="layers" hidden>${layers.map(l => `<label><input type="checkbox" data-l="${esc(l)}"${off[l] ? "" : " checked"}> ${esc(l)}<small>${notes.filter(n => n[0] === l).length}</small></label>`).join("")}</div></div></div>
     <nav class="pages">${pages.map((p, i) => `<a href="#" data-p="${i}" class="${i === pg ? "on" : ""}">${ref(p)}</a>`).join("")}</nav>
     <div class="vilna" id="vil"><aside class="gcol v-left">${col("l")}</aside>
@@ -275,6 +276,11 @@ async function go(b, c, pg = 0, atV = 0) {
   read.scrollTop = 0;
 }
 /* the Talmud and Plato: the same printed page, the text in the middle and its commentaries round it */
+/* the same text in the Hexapla (the Bible, the Talmud, Plato) */
+function hexHref(work, ref) {
+  const w = work === "talmud" || work === "plato" ? work : "";
+  return (/^\/new\//.test(location.pathname) ? "/new/hexapla/" + (w ? w + "/" : "") : w ? "collection.html?col=" + w : "index.html") + "#" + encodeURIComponent(ref);
+}
 function track(name, labels, i, to) {
   document.getElementById("track").innerHTML = labels.map((l, k) => `<a href="#" title="${esc(name)} ${l}" class="${k === i ? "on" : ""}" data-c="${k}"></a>`).join("");
   document.getElementById("track").onclick = e => { if (e.target.dataset.c) { e.preventDefault(); to(+e.target.dataset.c); } };
@@ -293,7 +299,7 @@ function page({ workLine, title, sub, notes, text, below, prev, next }) {
   };
   const turn = (x, back) => x ? `<a href="#" data-k="${back ? "p" : "n"}">${back ? "‹ " : ""}${esc(x[0])}${back ? "" : " ›"}</a>` : "<span></span>";
   read.innerHTML = `<div class="head"><div><p class="work">${workLine}</p><h1>${title}${sub ? `<span style="color:var(--muted);font-size:.6em"> ${sub}</span>` : ""}</h1></div>
-      <div class="tools"><button class="lb">Layers ▾</button>
+      <div class="tools"><a class="other" href="${hexHref(document.body.dataset.work, decodeURIComponent(location.hash.slice(1)))}">Open in the Hexapla ›</a><button class="lb">Layers ▾</button>
       <div class="layers" hidden>${layers.map(l => `<label><input type="checkbox" data-l="${esc(l)}"${off[l] ? "" : " checked"}> ${esc(l)}<small>${notes.filter(n => n[0] === l).length}</small></label>`).join("")}</div></div></div>
     <div class="vilna" id="vil"><aside class="gcol v-left">${col("l")}</aside>
       <section class="gtext" id="tx"><div class="sp sp-l"></div><div class="sp sp-r"></div>${text}</section>
@@ -516,5 +522,5 @@ opanel.addEventListener("change", e => {
 opanel.querySelector(".oreset").onclick = () => { Object.assign(OPT, { txt: 1, notes: 1, vn: 1 }); localStorage.mockGOpts = JSON.stringify(OPT); sizes(); if (!inter) document.querySelector(".ib")?.click(); fillOpts(); setTimeout(layout, 60); };
 document.querySelector(".mbar .ropts").addEventListener("click", fillOpts);
 sizes();</script>
-<script src="/new/new.js?v=7c094550"></script>
+<script src="/new/new.js?v=e63e49b0"></script>
 </body></html>

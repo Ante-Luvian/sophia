@@ -30,6 +30,8 @@
   else try { localStorage.setItem('design', 'new'); } catch (e) {}
   function classic() {
     var p = location.pathname, h = location.hash;
+    var col = document.documentElement.dataset.col;
+    if (col) return '/hexapla/' + col + '/' + h;
     if (/hexapla\/?$|\/index\.html$/.test(p) && /hexapla/.test(p)) return '/hexapla/' + h;
     if (/glossa/.test(p)) return '/glossa/' + ({ talmud: 'talmud/', plato: 'plato/' }[document.body.dataset.work] || 'bible/') + h;
     if (/scriptorium/.test(p)) return '/scriptorium/' + h;

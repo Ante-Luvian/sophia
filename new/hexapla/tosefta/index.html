@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-col="tosefta" data-stamp="20261214110912"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tosefta | Hexapla | Soφia</title>
+<link rel="stylesheet" href="/new/hexapla.css?v=2883851e">
+<style>
+/* the other collections: their lines, speakers, words and study panels, in the Hexapla's layout */
+.cl .gline { display: block; text-align: left; hyphens: none; }
+.cl .gline .ln { display: inline-block; min-width: 2.2em; font: 11px var(--sans); color: var(--muted); }
+.cl .gline.sp, .cl .gline.pl { display: inline; }
+.cl[dir=rtl] .gline { text-align: right; }
+.spk { font: 600 12px var(--sans); letter-spacing: .04em; color: var(--red); margin-right: 4px; }
+.gline + .spk, .cl > .spk.gspk { display: block; margin-top: 6px; }
+.eu { display: block; margin-bottom: 4px; } .eu.none { color: var(--muted); font-style: italic; }
+.wd.tag { cursor: pointer; }
+.wd.hi-gov { box-shadow: inset 0 -2px 0 var(--red); } .wd.hi-dep { box-shadow: inset 0 -2px 0 #6b8fb5; } .wd.hi-co { box-shadow: inset 0 -2px 0 #8aa36b; }
+.wd.nm { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+.read .v .vh3, .read h3.vhead { font: 600 15px var(--sans); color: var(--muted); margin: 18px 0 6px; }
+.row .vhead { grid-column: 1 / -1; font: 600 13px var(--sans); color: var(--muted); padding: 10px 10px 2px; }
+.read .sname { font: italic 16px var(--serif); color: var(--muted); margin: -6px 0 16px; }
+.read .basmala { text-align: center; font-size: 1.5rem; margin: 0 0 14px; }
+.toc .ch.wide { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); }
+.toc .ch.one { display: none; }
+.voc p { margin: 0 0 3px !important; text-align: left !important; font-size: .95em; }
+.voc .vh, .card .vh { border: 0; background: none; padding: 0; color: var(--red); font: inherit; cursor: pointer; }
+.card .pf { font-size: 1.4rem; } .card .pp { font: 12.5px var(--sans); color: var(--muted); margin-left: 6px; }
+.card .prel, .card .pn { font-size: .95em; color: var(--muted); }
+.card .hg { border: 0; background: none; padding: 0; color: var(--red); font: inherit; cursor: pointer; }
+.dict .hx { font-size: .95em; } .dict .hx p { margin: 0 0 .45rem; }
+.cline { margin-bottom: .7em; } .cline .nn { font: 600 11px var(--sans); color: var(--red); margin-right: 6px; }
+.netv .nk, .netn .nk { font: 600 11px var(--sans); color: var(--muted); margin-right: 4px; }
+.netn { padding-left: 1.4em; margin: 0 0 .6em; } .netn li { margin-bottom: .4em; text-align: justify; } .netn .nn { font: 600 11px var(--sans); color: var(--red); margin-right: 5px; }
+.panel .body .hecomm { text-align: justify; text-align-last: right; }
+.il .w .ar { font-size: 1rem; }
+.pv b { color: var(--red); font-weight: 400; }
+.other { font: 13px var(--sans); color: var(--red); text-decoration: none; white-space: nowrap; }
+.other:hover { text-decoration: underline; }
+</style>
+<link rel="stylesheet" href="/new/new.css?v=05edbead"></head>
+<body>
+<header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a class="on" href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a></nav><span class="sp"></span><input placeholder="Go to a passage"><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
+<div class="opanel" id="opanel" hidden>
+  <fieldset><legend>The text</legend>
+    <label><input type="checkbox" data-o="side"> The translation beside the original (Columns)</label>
+    <label class="o-acc"><input type="checkbox" data-o="accents"> Hebrew accents (cantillation marks)</label></fieldset>
+  <fieldset><legend>Study panel</legend>
+    <span class="osize" style="grid-template-columns:1fr"><span>Opens on</span></span>
+    <label><input type="radio" name="o-tab" value="lang"> Languages</label>
+    <label><input type="radio" name="o-tab" value="notes"> Notes</label>
+    <label><input type="radio" name="o-tab" value="comm"> Commentary</label></fieldset>
+  <fieldset><legend>Layout</legend>
+    <span class="osize"><span>Size of the text</span><input type="range" data-sz="txt" min="0.8" max="2.5" step="0.05"><output></output></span>
+    <span class="osize"><span>Size of the interlinear and notes</span><input type="range" data-sz="notes" min="0.7" max="2" step="0.05"><output></output></span>
+    <span class="osize"><span>Verse numbers</span><input type="range" data-sz="vn" min="1" max="3" step="0.25"><output></output></span></fieldset>
+  <button type="button" class="oreset">Restore the defaults</button>
+</div><div class="pos"><span class="ref" id="ref"></span><div class="track" id="track"></div><span id="where"></span></div>
+<div class="panes">
+  <aside class="toc" id="toc"></aside>
+  <main class="read"><div class="inner" id="read"></div></main>
+  <aside class="side" id="side"></aside>
+</div>
+<script src="/new/collection.js?v=b13e1481"></script>
+<script src="/new/new.js?v=e63e49b0"></script>
+</body></html>

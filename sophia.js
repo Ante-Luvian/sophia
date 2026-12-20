@@ -54,6 +54,8 @@
     var p = location.pathname.replace(/index\.html$/, ''), h = location.hash;
     if (p === '/') return '/new/';
     if (p === '/hexapla/') return '/new/hexapla/' + h;
+    var hc = p.match(/^\/hexapla\/(quran|mishnah|tosefta|talmud|yerushalmi|zohar|hadith|pali|sanskrit|homer|hesiod|aeschylus|sophocles|euripides|plato|aristotle|virgil|ovid)\/$/);
+    if (hc) return '/new/hexapla/' + hc[1] + '/' + h;
     if (p === '/glossa/') return '/new/glossa/';
     if (p === '/glossa/bible/' || p === '/glossa/talmud/' || p === '/glossa/plato/') return '/new/glossa/' + h;
     if (p === '/scriptorium/') return '/new/scriptorium/' + h;

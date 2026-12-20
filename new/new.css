@@ -1,5 +1,6 @@
 /* the top bar, one for every mockup: in pixels, so every page sets it the same whatever its own type size */
 @font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 .mbar { display: flex; align-items: center; gap: 26px; box-sizing: border-box; height: 60px; padding: 0 22px; margin: 0;
   background: #fff; border-bottom: 1px solid #e4dfd6; font: 14px/1 "Segoe UI", system-ui, sans-serif; color: #22201c; }
 .mbar .home { display: flex; align-items: center; gap: 9px; text-decoration: none; color: #22201c; }

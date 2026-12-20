@@ -3,8 +3,11 @@
 <title>Lexica | Soφia</title>
 <style>
 @font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-italic.woff2) format("woff2"); font-style: italic; }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-latin-ext-400-italic.woff2) format("woff2"); font-style: italic; unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-600-normal.woff2) format("woff2"); font-weight: 600; }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-latin-ext-600-normal.woff2) format("woff2"); font-weight: 600; unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 :root { --bg: #fff; --hover: #faf8f3; --on: #fdf9ec; --hl: #f6e3a1; --trk: #ebe6dc; --ink: #22201c; --muted: #77716a; --rule: #e4dfd6; --pane: #f7f5f0; --red: #a3211b; --hi: #fbf0c9;
   --sans: "Segoe UI", system-ui, sans-serif; --serif: "EB Garamond", "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif; }
 * { box-sizing: border-box; }
@@ -36,6 +39,11 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .forms { columns: 3 15rem; column-gap: 26px; font-size: 16px; }
 .forms p { margin: 0 0 2px; break-inside: avoid; text-align: left; }
 [lang=he] { unicode-bidi: isolate; }
+[lang=la] { font-feature-settings: "locl" 0; }
+.tbl .tw { overflow-x: auto; }
+table.infl { border-collapse: collapse; font-size: 16px; margin: 4px 0 8px; }
+table.infl th, table.infl td { border: 1px solid var(--rule); padding: 3px 9px; text-align: left; vertical-align: top; }
+table.infl th { font: 12.5px var(--sans); color: var(--muted); font-weight: 400; white-space: nowrap; }
 .forms .n { font: 12px var(--sans); color: var(--muted); margin-left: 4px; }
 .forms .pp { font: 12.5px var(--sans); color: var(--muted); display: block; margin: -2px 0 4px 12px; }
 .occ h3 { font: 600 15px var(--serif); margin: 18px 0 4px; }
@@ -46,7 +54,7 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .occ .more { font: 13px var(--sans); background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; padding: 4px 10px; margin: 6px 0 0 22px; cursor: pointer; color: var(--ink); }
 .empty { color: var(--muted); font-style: italic; }
 @media (max-width: 760px) { .panes { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .list { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--rule); } .read { padding: 18px; } }
-</style><link rel="stylesheet" href="/new/new.css?v=ebbd43e7"></head>
+</style><link rel="stylesheet" href="/new/new.css?v=ff08cd80"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a class="on" href="/new/lexica/">Lexica</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
 <div class="panes"><aside class="list"><input class="q" id="q" placeholder="logos, λόγος, virtus, dhamma" autocomplete="off" spellcheck="false" aria-label="Search"><div id="res"></div></aside><main class="read" id="read"></main></div>
@@ -167,6 +175,7 @@ async function show(lg, h) {
   DICTS.forEach(([k, name]) => { const i = ents.findIndex(e => e && e[k]); if (i < 0 || done[k]) return; done[k] = 1;
     x += `<details class="ls" open><summary>${name}</summary><div class="hx">${ents[i][k].replace(/href="#/g, `href="/new/hexapla/${refs[i][0]}/#`)}</div></details>`; });
   refs.forEach(([col, id], i) => { if (col === "bible" && ents[i]) x += `<details class="ls" open><summary>Strong’s ${id}</summary><div class="hx">${ents[i].st}</div></details>`; });
+  x += `<div id="tables"></div>`;
   if (lg === "grc" || lg === "la") x += `<p class="deriv"><a href="https://logeion.uchicago.edu/${encodeURIComponent(lg === "la" ? (first.k || h).normalize("NFD").replace(/[\u0300-\u036f]/g, "") : h)}" target="_blank" rel="noopener">${lg === "la" ? "Lewis and Short, and more, at Logeion" : "Liddell and Scott, and more, at Logeion"}</a></p>`;
   /* its forms, the commonest first */
   const fs = await Promise.all(refs.map(([col, id]) => J(L + "f/" + col + "/" + (col === "bible" ? SB(id) : Math.floor(id / BUCKET)) + ".json").then(d => (d && d[id]) || [])));
@@ -177,6 +186,7 @@ async function show(lg, h) {
   if (forms.length) x += `<h2>${forms.length.toLocaleString("en")} ${forms.length === 1 ? "form" : "forms"}</h2><div class="forms">${forms.map(o => `<p><span lang="${lg}">${esc(o.f)}</span><span class="n">${o.n.toLocaleString("en")}</span>${[...o.t].sort((a, z) => z[1] - a[1]).map(([t]) => parseLong(t)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).map(p => `<span class="pp">${esc(p)}</span>`).join("")}</p>`).join("")}</div>`;
   x += `<h2>${total.toLocaleString("en")} ${total === 1 ? "use" : "uses"}</h2><div class="occ" id="occ"></div></div>`;
   read.innerHTML = x; read.scrollTop = 0;
+  if (lg === "grc" || lg === "la") tablesInto($("tables"), lg, h);
   /* every place, by collection, a few at a time */
   const occ = $("occ");
   for (const [col, id] of refs) {
@@ -203,6 +213,42 @@ async function show(lg, h) {
     };
     btn.onclick = more; more();
   }
+}
+
+/* the word's declension or conjugation, every form, from Wiktionary's tables (make_tables.py); kept in the
+   hexapla-talmud data repo, as the site has no room for them */
+const T = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? "/new/lexica/data/t/" : "https://ante-luvian.github.io/hexapla-talmud/lexica/t/";
+const NUM = ["singular", "dual", "plural"], PER = ["first-person", "second-person", "third-person"], GEN = ["masculine", "feminine", "neuter"];
+const SHORT = { "first-person": "1st", "second-person": "2nd", "third-person": "3rd" };
+const ROW = ["nominative", "genitive", "dative", "accusative", "ablative", "vocative", "locative", "present", "imperfect", "future", "aorist", "perfect", "pluperfect", "future-perfect", "active", "middle", "passive", "indicative", "subjunctive", "optative", "imperative", "infinitive", "participle", "gerund", "gerundive", "supine"];
+async function tablesInto(box, lg, h) {
+  const [m, tags] = await Promise.all([J(T + lg + "/" + bucket(key(h)) + ".json"), J(T + "tags.json")]);
+  const ts = m && m[h]; if (!ts || !tags || !box.isConnected) return;
+  const verb = ts.some(t => t[0] === "verb");
+  box.innerHTML = `<h2>${verb ? "Conjugation" : "Declension"}</h2>` + ts.map((t, i) => {
+    const forms = t[2].map(([f, n]) => [f, tags[n]]);
+    const all = new Set(forms.flatMap(x => x[1]));
+    const sub = PER.some(p => all.has(p)) ? PER : forms.some(x => x[1].some(g => GEN.includes(g))) && forms.some(x => x[1].some(g => ROW.slice(0, 7).includes(g))) ? GEN : [];
+    const nums = NUM.filter(n => all.has(n));
+    const cols = [];
+    (nums.length ? nums : [""]).forEach(n => (sub.filter(s => all.has(s)).length ? sub.filter(s => all.has(s)) : [""]).forEach(s => cols.push([n, s])));
+    const rows = new Map();
+    forms.forEach(([f, tg]) => {
+      const n = tg.find(g => NUM.includes(g)) || "", s = sub.length ? tg.find(g => sub.includes(g)) || "" : "";
+      const rest = tg.filter(g => !NUM.includes(g) && !(sub.includes(g))).sort((a, z) => (ROW.indexOf(a) + 1 || 99) - (ROW.indexOf(z) + 1 || 99));
+      const rk = rest.join(" ").replace(/-/g, " ");
+      if (!rows.has(rk)) rows.set(rk, new Map());
+      const ck = cols.findIndex(c => c[0] === n && c[1] === s), cell = rows.get(rk);
+      const k = ck < 0 ? -1 : ck; if (!cell.has(k)) cell.set(k, []); if (!cell.get(k).includes(f)) cell.get(k).push(f);
+    });
+    const two = cols.some(c => c[1]);
+    let head = two ? `<tr><th></th>${nums.map(n => `<th colspan="${cols.filter(c => c[0] === n).length}">${n}</th>`).join("")}</tr><tr><th></th>${cols.map(c => `<th>${SHORT[c[1]] || c[1]}</th>`).join("")}</tr>`
+      : cols.length > 1 || cols[0][0] ? `<tr><th></th>${cols.map(c => `<th>${c[0]}</th>`).join("")}</tr>` : "";
+    const body = [...rows].map(([rk, cell]) => cell.has(-1)      // (an infinitive, a supine: one form for the row)
+      ? `<tr><th>${esc(rk)}</th><td colspan="${cols.length}" lang="${lg}">${esc([...cell.values()].flat().join(", "))}</td></tr>`
+      : `<tr><th>${esc(rk)}</th>${cols.map((c, j) => `<td lang="${lg}">${esc((cell.get(j) || []).join(", "))}</td>`).join("")}</tr>`).join("");
+    return `<details class="ls tbl"${i === 0 ? " open" : ""}><summary>${esc(t[1] || (t[0] === "verb" ? "Conjugation" : "Declension"))}</summary><div class="tw"><table class="infl">${head}${body}</table></div></details>`;
+  }).join("");
 }
 
 /* every verse of the Bible with the word, from the Hexapla's concordance, the verse in its own language */

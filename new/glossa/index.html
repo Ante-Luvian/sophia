@@ -102,6 +102,7 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .gtip.pin { border-color: var(--red); }
 .gt.pinlit > b:first-of-type, .gt.pinlit > .vn { background: var(--hl); }:root[data-work="x"] {}.turn { display: flex; justify-content: space-between; max-width: 1400px; margin: 40px auto 0; border-top: 1px solid var(--rule); padding-top: 14px; font: 14px var(--sans); }
 .turn a { color: var(--ink); text-decoration: none; }
+.turn.top { margin: 0 auto 12px; border-top: 0; padding-top: 0; }
 </style><link rel="stylesheet" href="/new/new.css?v=ebbd43e7"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a class="on" href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a></nav><span class="sp"></span><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
@@ -274,6 +275,7 @@ async function go(b, c, pg = 0, atV = 0) {
       <div class="tools"><a class="other" href="${hexHref("", `${name} ${c}:${v1}`)}">Open in the Hexapla ›</a><button class="ib ${inter ? "on" : ""}">Interlinear glosses</button><button class="lb">Layers ▾</button>
       <div class="layers" hidden>${layers.map(l => `<label><input type="checkbox" data-l="${esc(l)}"${off[l] ? "" : " checked"}> ${esc(l)}<small>${notes.filter(n => n[0] === l).length}</small></label>`).join("")}</div></div></div>
     <nav class="pages">${pages.map((p, i) => `<a href="#" data-p="${i}" class="${i === pg ? "on" : ""}">${ref(p)}</a>`).join("")}</nav>
+    <div class="turn top">${prev}${next}</div>
     <div class="vilna" id="vil"><aside class="gcol v-left">${col("l")}</aside>
       <section class="gtext${inter ? "" : " plain"}" id="tx"><div class="sp sp-l"></div><div class="sp sp-r"></div>${text}</section>
       <aside class="gcol v-right">${col("r")}</aside></div>
@@ -322,6 +324,7 @@ function page({ workLine, title, sub, notes, text, below, prev, next }) {
   read.innerHTML = `<div class="head"><div><p class="work">${workLine}</p><h1>${title}${sub ? `<span style="color:var(--muted);font-size:.6em"> ${sub}</span>` : ""}</h1></div>
       <div class="tools"><a class="other" href="${hexHref(document.body.dataset.work, decodeURIComponent(location.hash.slice(1)))}">Open in the Hexapla ›</a><button class="lb">Layers ▾</button>
       <div class="layers" hidden>${layers.map(l => `<label><input type="checkbox" data-l="${esc(l)}"${off[l] ? "" : " checked"}> ${esc(l)}<small>${notes.filter(n => n[0] === l).length}</small></label>`).join("")}</div></div></div>
+    <div class="turn top">${turn(prev, true)}${turn(next)}</div>
     <div class="vilna" id="vil"><aside class="gcol v-left">${col("l")}</aside>
       <section class="gtext" id="tx"><div class="sp sp-l"></div><div class="sp sp-r"></div>${text}</section>
       <aside class="gcol v-right">${col("r")}</aside></div>

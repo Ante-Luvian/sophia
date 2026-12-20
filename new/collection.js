@@ -703,12 +703,13 @@ box.addEventListener("input", e => e.target.setCustomValidity(""));
 const OPT = Object.assign({ accents: true, txt: 1, notes: 1, vn: 1 }, JSON.parse(localStorage.mockOpts || "{}"));
 const saveOpt = () => localStorage.mockOpts = JSON.stringify(OPT);
 const opanel = $("opanel");
-function sizes() { for (const k of ["txt", "notes", "vn"]) ROOT.style.setProperty("--" + k, OPT[k]); }
+function sizes() { document.documentElement.classList.toggle("vbv", !!OPT.vbv); for (const k of ["txt", "notes", "vn"]) ROOT.style.setProperty("--" + k, OPT[k]); }
 function stripAccents(root) { if (OPT.accents) return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/[\u0591-\u05AF]/.test(n.data)) n.data = n.data.replace(/[\u0591-\u05AF]/g, ""); }
 new MutationObserver(ms => { if (!OPT.accents) ms.forEach(m => m.addedNodes.forEach(x => x.nodeType === 1 ? stripAccents(x) : x.nodeType === 3 && x.parentNode && stripAccents(x.parentNode))); }).observe(document.body, { childList: true, subtree: true });
 function fillOpts() {
   opanel.querySelector('[data-o="side"]').checked = view === "cols";
   opanel.querySelector('[data-o="accents"]').checked = OPT.accents;
+  opanel.querySelector('[data-o="vbv"]').checked = !!OPT.vbv;
   opanel.querySelector(".o-acc").hidden = !A.hasAccents();
   opanel.querySelectorAll('[name="o-tab"]').forEach(r => r.checked = r.value === (tab || "notes"));
   opanel.querySelectorAll("[data-sz]").forEach(r => { r.value = OPT[r.dataset.sz]; r.nextElementSibling.textContent = (+OPT[r.dataset.sz]).toFixed(2).replace(/\.?0+$/, "") + "×"; });
@@ -717,12 +718,13 @@ opanel.addEventListener("input", e => { const r = e.target.closest("[data-sz]");
 opanel.addEventListener("change", e => {
   const x = e.target;
   if (x.dataset.o === "side") { view = x.checked ? "cols" : "read"; localStorage.newView = view; go(cur.u, cur.c, A.placeOf(cur.data, cur.data.rows.find(r => r.v === cur.v))); }
+  else if (x.dataset.o === "vbv") { OPT.vbv = x.checked; saveOpt(); sizes(); if (x.checked && view === "cols") { view = "read"; localStorage.newView = view; document.querySelector('.views button[data-view="read"]')?.click(); } }
   else if (x.dataset.o === "accents") { OPT.accents = x.checked; saveOpt(); go(cur.u, cur.c, null); }
   else if (x.name === "o-tab") { tab = x.value; localStorage.newTab = tab; pick(cur.v); }
   fillOpts();
 });
 opanel.querySelector(".oreset").onclick = () => {
-  Object.assign(OPT, { accents: true, txt: 1, notes: 1, vn: 1 }); saveOpt(); sizes();
+  Object.assign(OPT, { accents: true, txt: 1, notes: 1, vn: 1, vbv: false }); saveOpt(); sizes();
   view = "cols"; localStorage.newView = view; cols = ["en", "o"]; localStorage["newCols_" + COL] = JSON.stringify(cols); tab = "notes"; localStorage.newTab = tab;
   go(cur.u, cur.c, null); fillOpts();
 };

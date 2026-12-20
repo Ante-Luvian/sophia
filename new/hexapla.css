@@ -152,3 +152,6 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .v sup, .row .vn { font-size: calc(11px * var(--vn, 1)) !important; }
 .other { font: 13px var(--sans); color: var(--red); text-decoration: none; white-space: nowrap; } .other:hover { text-decoration: underline; }
 .toc .work { position: sticky; top: -14px; z-index: 2; display: block; width: calc(100% - 28px); margin: 0 14px 10px; font: 14px var(--sans); padding: 5px 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; box-shadow: 0 -14px 0 0 var(--pane); }
+
+/* verse by verse (a reading option): in Reading, each verse on its own line */
+.vbv .read .inner:not(.cols) .v { display: block; margin-bottom: .45em; }

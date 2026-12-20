@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hexapla | Soφia</title>
-<link rel="stylesheet" href="/new/hexapla.css?v=2883851e"><link rel="stylesheet" href="/new/new.css?v=ebbd43e7"></head>
+<link rel="stylesheet" href="/new/hexapla.css?v=dc0fa2cd"><link rel="stylesheet" href="/new/new.css?v=ebbd43e7"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a class="on" href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a></nav><span class="sp"></span><input placeholder="Search, or go to a passage (e.g. John 1:1)"><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
 <div class="opanel" id="opanel" hidden>
   <fieldset><legend>The text</legend>
     <label><input type="checkbox" data-o="side"> The ancient texts beside the King James</label>
+    <label><input type="checkbox" data-o="vbv"> Verse by verse (each verse on its own line, in Reading)</label>
     <label><input type="checkbox" data-o="accents"> Hebrew accents (cantillation marks)</label></fieldset>
   <fieldset><legend>Ancient texts</legend>
     <label><input type="checkbox" data-col="o"> Hebrew, or Greek in the New Testament</label>
@@ -422,7 +423,7 @@ init();
 const OPT = Object.assign({ accents: true, txt: 1, notes: 1, vn: 1 }, JSON.parse(localStorage.mockOpts || "{}"));
 const saveOpt = () => localStorage.mockOpts = JSON.stringify(OPT);
 const opanel = document.getElementById("opanel");
-function sizes() { for (const k of ["txt", "notes", "vn"]) document.documentElement.style.setProperty("--" + k, OPT[k]); }
+function sizes() { document.documentElement.classList.toggle("vbv", !!OPT.vbv); for (const k of ["txt", "notes", "vn"]) document.documentElement.style.setProperty("--" + k, OPT[k]); }
 function stripAccents(root) {      // (the cantillation marks, U+0591 to U+05AF, taken out of the Hebrew; the vowels kept)
   if (OPT.accents) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -433,6 +434,7 @@ new MutationObserver(ms => { if (!OPT.accents) ms.forEach(m => m.addedNodes.forE
 function fillOpts() {
   opanel.querySelector('[data-o="side"]').checked = view === "cols";
   opanel.querySelector('[data-o="accents"]').checked = OPT.accents;
+  opanel.querySelector('[data-o="vbv"]').checked = !!OPT.vbv;
   opanel.querySelectorAll("[data-col]").forEach(c => c.checked = cols.includes(c.dataset.col));
   opanel.querySelectorAll('[name="o-tab"]').forEach(r => r.checked = r.value === (tab || "notes"));
   opanel.querySelectorAll("[data-sz]").forEach(r => { r.value = OPT[r.dataset.sz]; r.nextElementSibling.textContent = (+OPT[r.dataset.sz]).toFixed(2).replace(/\.?0+$/, "") + "×"; });
@@ -444,6 +446,7 @@ opanel.addEventListener("input", e => {
 opanel.addEventListener("change", e => {
   const x = e.target;
   if (x.dataset.o === "side") { view = x.checked ? "cols" : "read"; localStorage.newView = view; go(book, ch, verse); }
+  else if (x.dataset.o === "vbv") { OPT.vbv = x.checked; saveOpt(); sizes(); if (x.checked && view === "cols") { view = "read"; localStorage.newView = view; document.querySelector('.views button[data-view="read"]')?.click(); } }
   else if (x.dataset.o === "accents") { OPT.accents = x.checked; saveOpt(); MEMO.clear && 0; go(book, ch, verse); }
   else if (x.dataset.col) {
     cols = x.checked ? [...cols, x.dataset.col] : cols.filter(k => k !== x.dataset.col);
@@ -456,7 +459,7 @@ opanel.addEventListener("change", e => {
   fillOpts();
 });
 opanel.querySelector(".oreset").onclick = () => {
-  Object.assign(OPT, { accents: true, txt: 1, notes: 1, vn: 1 }); saveOpt(); sizes();
+  Object.assign(OPT, { accents: true, txt: 1, notes: 1, vn: 1, vbv: false }); saveOpt(); sizes();
   view = "cols"; localStorage.newView = view; cols = ["kjv", "o", "g", "l"]; localStorage.mockCols = JSON.stringify(cols); tab = "notes"; localStorage.newTab = tab;
   go(book, ch, verse); fillOpts();
 };

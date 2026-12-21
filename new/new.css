@@ -64,3 +64,17 @@ html { zoom: .8; }
 .pos .bars .track a:hover { background: var(--trk); }
 .pos .bars .track a.on { background: var(--red); }
 .pos .bars .track a.done { background: var(--red); opacity: .45; } .pos .bars .track a.done:hover { opacity: .7; }
+
+/* printing: the page's text, and the study panel when it is open, in black on white, without the bars and lists */
+@media print {
+  :root, :root[data-theme="dark"] { --bg: #fff; --ink: #000; --muted: #555; --rule: #ccc; --pane: #fff; --chip: #fff; --hi: transparent; --hl: transparent; --on: transparent; --hover: transparent; color-scheme: light; }
+  html { zoom: 1; }
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; color: #000 !important; }
+  body { display: block !important; }
+  .mbar, .pos, .toc, .list, .opanel, .tabbar, .turn, .views, .more, .xmore, .addcol, .gh .rm, footer, .doors .box form, nav.pages, .head .tools { display: none !important; }
+  .panes { display: block !important; height: auto !important; }
+  .panes > *, .tabbody, .read, .side { overflow: visible !important; height: auto !important; max-height: none !important; border: 0 !important; background: #fff !important; }
+  .side { display: block !important; }
+  .panel, .row, details { break-inside: avoid; }
+  a { color: inherit !important; }
+}

@@ -120,3 +120,5 @@ window.textLen = function (h) { return String(h || '').replace(/<[^>]*>/g, '').l
     });
   }, true);
 })();
+/* offline reading (sw.js): what has been opened stays readable without a connection */
+if ('serviceWorker' in navigator && /^\/new\//.test(location.pathname)) navigator.serviceWorker.register('/new/sw.js', { scope: '/new/' }).catch(function () {});

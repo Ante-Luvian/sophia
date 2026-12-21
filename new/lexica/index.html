@@ -53,6 +53,10 @@ table.infl th { font: 12.5px var(--sans); color: var(--muted); font-weight: 400;
 .occ .pv { color: var(--ink); } .occ .pv b { color: var(--red); font-weight: 600; }
 .occ .more { font: 13px var(--sans); background: var(--bg); border: 1px solid var(--rule); border-radius: 4px; padding: 4px 10px; margin: 6px 0 0 22px; cursor: pointer; color: var(--ink); }
 .empty { color: var(--muted); font-style: italic; }
+.byw { margin: 0 0 8px; text-align: left; line-height: 1.7; }
+.byw button { font: 14px var(--serif); background: none; border: 0; padding: 0 10px 0 0; color: var(--ink); cursor: pointer; }
+.byw button small { font: 11px var(--sans); color: var(--muted); }
+.byw button:hover, .byw button.on { color: var(--red); }
 .an { border-top: 1px solid var(--rule); padding: 12px 0 6px; }
 .an h3 { font: 400 1.3rem var(--serif); margin: 0 0 4px; }
 .an h3 a { color: var(--ink); text-decoration: none; } .an h3 a:hover { color: var(--red); }
@@ -223,10 +227,11 @@ async function show(lg, h) {
     if (PROSE(col)) { const seen = {}, u = []; for (let j = 0; j < r.length; j += 3) { const k3 = r[j] + " " + r[j + 1] + " " + r[j + 2]; if (!seen[k3]) { seen[k3] = 1; u.push(r[j], r[j + 1], r[j + 2]); } } r = u; }
     const n = r.length / 3; if (!n || !works) continue;
     const sec = document.createElement("div");
-    sec.innerHTML = `<h3>${esc(COLN[col])}<small>${n.toLocaleString("en")}</small></h3><ol></ol><button type="button" class="more" hidden></button>`;
+    sec.innerHTML = `<h3>${esc(COLN[col])}<small>${n.toLocaleString("en")}</small></h3>${byWork(r, i => works[i] && works[i].name)}<ol></ol><button type="button" class="more" hidden></button>`;
     occ.appendChild(sec);
-    const ol = sec.querySelector("ol"), btn = sec.querySelector(".more"); let shown = 0;
+    const ol = sec.querySelector("ol"), btn = sec.querySelector(".more"); let shown = 0; const all = r;
     const more = () => {
+      const n = r.length / 3;
       for (let i = shown; i < Math.min(shown + 20, n); i++) {
         const w = works[r[i * 3]], b = r[i * 3 + 1], l = r[i * 3 + 2]; if (!w) continue;
         const ref = refText(col, w, b, l), li = document.createElement("li");
@@ -239,6 +244,7 @@ async function show(lg, h) {
       shown = Math.min(shown + 20, n); btn.hidden = shown >= n; btn.textContent = `Show more (${(n - shown).toLocaleString("en")})`;
     };
     btn.onclick = more; more();
+    pickWork(sec, all, x => { r = x; ol.innerHTML = ""; shown = 0; more(); });
   }
 }
 
@@ -283,16 +289,31 @@ async function tablesInto(box, lg, h, koine) {
   }).join("");
 }
 
+/* the uses counted by work or book, the commonest first; a name clicked shows only its uses, clicked again all */
+function byWork(r, name) {
+  const c = new Map(); for (let i = 0; i < r.length; i += 3) c.set(r[i], (c.get(r[i]) || 0) + 1);
+  if (c.size < 2) return "";
+  return `<p class="byw">${[...c].sort((a, z) => z[1] - a[1]).map(([w, k]) => `<button type="button" data-w="${w}">${esc(name(w) || "")} <small>${k.toLocaleString("en")}</small></button>`).join("")}</p>`;
+}
+function pickWork(sec, all, set) {
+  sec.querySelectorAll(".byw button").forEach(b => b.onclick = () => {
+    const on = !b.classList.contains("on"); sec.querySelectorAll(".byw button").forEach(x => x.classList.remove("on")); b.classList.toggle("on", on);
+    const w = +b.dataset.w, x = []; if (on) { for (let i = 0; i < all.length; i += 3) if (all[i] === w) x.push(all[i], all[i + 1], all[i + 2]); }
+    set(on ? x : all);
+  });
+}
+
 /* every verse of the Bible with the word, from the Hexapla's concordance, the verse in its own language */
 async function bibleUses(occ, id, lg, many, col) {
   const lxx = col === "lxx";
   const [books, conc] = await Promise.all([J("/hexapla/data/books.json"), J(lxx ? T.replace(/t\/$/, "lxx/") + SB(id) + ".json" : `/hexapla/data/conc/${SB(id)}.json`)]);
-  const r = (conc && conc[id]) || [], n = r.length / 3; if (!n || !books) return;
+  let r = (conc && conc[id]) || []; const n = r.length / 3; if (!n || !books) return; const all = r;
   const sec = document.createElement("div");
-  sec.innerHTML = `<h3>${lxx ? "Septuagint" : lg === "he" ? "Old Testament" : "New Testament"}${many ? ", " + id : ""}<small>${n.toLocaleString("en")}</small></h3><ol></ol><button type="button" class="more" hidden></button>`;
+  sec.innerHTML = `<h3>${lxx ? "Septuagint" : lg === "he" ? "Old Testament" : "New Testament"}${many ? ", " + id : ""}<small>${n.toLocaleString("en")}</small></h3>${byWork(r, i => books[i] && (books[i][1] === "psalms" ? "Psalms" : books[i][0]))}<ol></ol><button type="button" class="more" hidden></button>`;
   occ.appendChild(sec);
   const ol = sec.querySelector("ol"), btn = sec.querySelector(".more"); let shown = 0;
   const more = () => {
+    const n = r.length / 3;
     for (let i = shown; i < Math.min(shown + 20, n); i++) {
       const bb = books[r[i * 3]], c = r[i * 3 + 1], v = r[i * 3 + 2]; if (!bb) continue;
       const li = document.createElement("li");
@@ -304,6 +325,7 @@ async function bibleUses(occ, id, lg, many, col) {
     shown = Math.min(shown + 20, n); btn.hidden = shown >= n; btn.textContent = `Show more (${(n - shown).toLocaleString("en")})`;
   };
   btn.onclick = more; more();
+  pickWork(sec, all, x => { r = x; ol.innerHTML = ""; shown = 0; more(); });
 }
 
 /* every word a form could be, and every parsing of it, as Perseus's word tool shows them: from the forms of the

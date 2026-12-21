@@ -91,15 +91,19 @@ function view() {
   svg.style.setProperty("--k", vb.w / Math.max(r.width, 1));
   $("dots").style.display = vb.w < 14 ? "" : "none";
   $("dots").classList.toggle("named", vb.w < 7);
-  document.querySelectorAll("#dots .pln").forEach(t => t.style.display = vb.w < 7 ? "" : "none");
-  declutter();
+  clearTimeout(view.t); view.t = setTimeout(declutter, drag ? 120 : 0);
 }
 /* the stops' names that would run into one another: the first kept, the later left out (the chosen stop's always shown) */
 function declutter() {
-  const kept = [], ts = [...document.querySelectorAll("#route .stn")];
+  const kept = [], ts = [...document.querySelectorAll("#route .stn")], hit = b => kept.some(k => b.x < k.x + k.width && k.x < b.x + b.width && b.y < k.y + k.height && k.y < b.y + b.height);
   ts.forEach(t => t.style.display = "");
-  ts.sort((a, z) => z.classList.contains("on") - a.classList.contains("on")).forEach(t => {
-    const b = t.getBBox(); if (kept.some(k => b.x < k.x + k.width && k.x < b.x + b.width && b.y < k.y + k.height && k.y < b.y + b.height)) t.style.display = "none"; else kept.push(b); });
+  ts.sort((a, z) => z.classList.contains("on") - a.classList.contains("on")).forEach(t => { const b = t.getBBox(); if (hit(b)) t.style.display = "none"; else kept.push(b); });
+  /* the places' names, the most often named first, those in view only */
+  const show = vb.w < 7;
+  document.querySelectorAll("#dots .pln").forEach(t => {
+    const x = +t.getAttribute("x"), y = +t.getAttribute("y");
+    if (!show || x < vb.x - 1 || x > vb.x + vb.w || y < vb.y || y > vb.y + vb.h + 1) { t.style.display = "none"; return; }
+    t.style.display = ""; const b = t.getBBox(); if (hit(b)) t.style.display = "none"; else kept.push(b); });
 }
 function fit(pts, pad) {
   if (!pts.length) return;
@@ -134,7 +138,7 @@ addEventListener("resize", view);
 const line = ln => "M" + ln.map(([x, y]) => `${X(x).toFixed(3)} ${Y(y).toFixed(3)}`).join("L");
 function drawBase() {
   $("base").innerHTML = `<path class="land" d="${base.land.map(l => line(l) + "Z").join("")}"/><path class="lake" d="${base.lakes.map(l => line(l) + "Z").join("")}"/><path class="river" d="${base.rivers.map(line).join("")}"/>`;
-  $("dots").innerHTML = Object.entries(places).map(([s, p]) => `<circle class="pl" cx="${X(p[2]).toFixed(3)}" cy="${Y(p[1]).toFixed(3)}" data-p="${s}"><title>${esc(p[0])}</title></circle>`
+  $("dots").innerHTML = Object.entries(places).sort((a, z) => z[1][5].length - a[1][5].length).map(([s, p]) => `<circle class="pl" cx="${X(p[2]).toFixed(3)}" cy="${Y(p[1]).toFixed(3)}" data-p="${s}"><title>${esc(p[0])}</title></circle>`
     + `<text class="pln" x="${(X(p[2]) + .06).toFixed(3)}" y="${(Y(p[1]) - .05).toFixed(3)}">${esc(p[0])}</text>`).join("");
 }
 

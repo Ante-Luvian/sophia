@@ -223,9 +223,9 @@ function drawBase() {
 /* the list: the journeys by kind, or what the search finds (journeys, then places) */
 /* the journeys by kind: [name, keys in order] (a journey not named here goes under its own group) */
 const KINDS = [["Bible", null], ["Myth", ["argonauts", "troy", "odyssey", "aeneid"]],
-  ["Travels", ["hanno", "pytheas", "apollonius", "varangians", "vinland", "canterbury", "marcopolo"]],
+  ["Travels", ["hanno", "pytheas", "apollonius", "varangians", "vinland", "canterbury", "marcopolo", "ibnbattuta"]],
   ["Greece and Rome at war", ["xerxes", "sicily", "anabasis", "alexander", "hannibal", "sulla", "spartacus", "caesar-gaul", "crassus", "caesar-civil", "triumvirs", "britain", "year69", "trajan", "constantine", "julian"]],
-  ["Migrations", null], ["Medieval wars", ["belisarius", "heathen-army", "hardrada", "1066", "crusade"]], ["Battles", null]];
+  ["Migrations", null], ["Medieval wars", ["belisarius", "heathen-army", "hardrada", "1066", "crusade"]]];
 const KINGDOMS = ["israel-1000", "israel-900", "israel-800", "phoenician", "persia", "alexander", "hasmonean", "rome-60bc", "herod", "rome-117", "provinces-200", "provinces-300"];
 /* each kind folds; which are open is remembered */
 let opened; try { opened = JSON.parse(localStorage.newCartaOpen || "[]"); } catch (e) { opened = []; }
@@ -244,7 +244,10 @@ function list() {
     const kingdoms = KINGDOMS.map(k => overlays.find(o => o[0] === k)).filter(Boolean)
       .concat(overlays.filter(o => !o[2] && o[0] !== "roads" && !KINGDOMS.includes(o[0])));
     box.innerHTML = `<h2 class="part">Journeys</h2>`
-      + KINDS.map(([g, ks]) => { const js = ks ? ks.map(k => byK[k]).filter(Boolean) : journeys.filter(j => j.group === g && !named.has(j.k)); return js.length ? sec(g, jl(js)) : ""; }).join("")
+      + KINDS.map(([g, ks]) => { const js = ks ? ks.map(k => byK[k]).filter(Boolean) : journeys.filter(j => j.group === g && !named.has(j.k) && j.y == null); return js.length ? sec(g, jl(js)) : ""; }).join("")
+      + `<h2 class="part">Battles</h2>`
+      + [...new Set(journeys.filter(j => j.y != null).map(j => j.group))].map(g => sec(g, journeys.filter(j => j.group === g && j.y != null)
+          .map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}<small>${yl(j.y)}</small></a>`).join(""))).join("")
       + `<h2 class="part">Maps</h2>`
       + sec("Eras", YEARS.map(y => `<a href="#e/${y}">${yl(y)}</a>`).join(""))
       + sec("Diadochi", [-323, -318, -315, -307, -301, -291, -281].map(y => `<a href="#e/${y}">${yl(y)}</a>`).join(""))
@@ -279,10 +282,10 @@ function showJourney(k) {
   cur = j; at = -1;
   document.title = `${j.title} | Carta | Soφia`;
   const on = j.stops.map((s, i) => [s, i]).filter(([s]) => s.lat != null), pts = on.map(([s]) => [s.lat, s.lon]);
-  $("route").innerHTML = `<path class="path" d="${"M" + on.flatMap(([s]) => [...(s.v || []), [s.lat, s.lon]]).map(p => `${X(p[1]).toFixed(3)} ${Y(p[0]).toFixed(3)}`).join("L")}"/>`
+  $("route").innerHTML = `<path class="path" d="${on.map(([s], n) => (!n || s.j ? "M" : "L") + [...(s.j ? [] : s.v || []), [s.lat, s.lon]].map(p => `${X(p[1]).toFixed(3)} ${Y(p[0]).toFixed(3)}`).join("L")).join("")}"/>`
     + on.map(([s, i]) => `<circle class="st${s.a ? " a" : ""}" cx="${X(s.lon).toFixed(3)}" cy="${Y(s.lat).toFixed(3)}" data-i="${i}"><title>${esc(s.n)}</title></circle>`).join("")
     + on.map(([s, i]) => j.stops.findIndex(t => t.n === s.n) === i ? `<text class="stn" data-n="${i}" x="${X(s.lon).toFixed(3)}" y="${Y(s.lat).toFixed(3)}" dx="0.12" dy="-0.12">${esc(s.n)}</text>` : "").join("");
-  $("info").innerHTML = `<h1>${esc(j.title)}</h1><p>${esc(j.about)}</p><ol>` + j.stops.map((s, i) => { const u = refHref(s.ref, s);
+  $("info").innerHTML = `<h1>${esc(j.title)}</h1>` + (j.y != null ? `<p class="kind">${yl(j.y)}</p>` : "") + `<p>${esc(j.about)}</p><ol>` + j.stops.map((s, i) => { const u = refHref(s.ref, s);
     return `<li data-i="${i}"><b>${esc(s.n)}</b>${esc(s.t)}${u ? ` <a href="${u}">${esc(s.ref)}</a>` : ""}</li>`; }).join("") + `</ol>`;
   if (j.stops.length === 1) $("info").querySelector("ol").outerHTML = (j.stops[0].u ? `<p class="vs"><a href="${j.stops[0].u}">${esc(j.stops[0].ref)}</a></p>` : "");
   fit(pts.length > 1 ? pts : [pts[0], [pts[0][0] + 3, pts[0][1] + 3], [pts[0][0] - 3, pts[0][1] - 3]].filter(Boolean));

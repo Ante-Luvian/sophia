@@ -184,7 +184,7 @@ async function search(q, plain, kk) {
 }
 async function refsOf(lg, h) { const m = await J(L + "w/" + lg + "/" + bucket(key(h)) + ".json"); return (m && m[h]) || []; }
 const SB = sn => sn[0] + Math.floor(+sn.slice(1) / 100);
-const snl = s => esc(s).replace(/\b([GH])(\d+)\b/g, '<a href="#$1$2">$1$2</a>');
+const snl = s => esc(s).replace(/\b([GH])0*(\d+)\b/g, '<a href="#$1$2">$1$2</a>');
 async function lexOf(col, id) {
   if (col === "lxx") return null;
   if (col === "bible") {      // (Strong's, as the Hexapla has it)
@@ -398,7 +398,7 @@ $("q").addEventListener("keydown", e => {
   else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = Math.max(0, Math.min(rs.length - 1, at + (e.key === "ArrowDown" ? 1 : -1))); rs.forEach((a, i) => a.classList.toggle("on", i === at)); rs[at].scrollIntoView({ block: "nearest" }); }
 });
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)).normalize("NFC"), m = /^(grc|he|la|pi|sa)\/(.+)$/.exec(h);
+  const h = decodeURIComponent(location.hash.slice(1)).normalize("NFC").replace(/^([GH])0+(\d)/, "$1$2"), m = /^(grc|he|la|pi|sa)\/(.+)$/.exec(h);
   if (/^[GH]\d+$/.test(h)) { J(`/hexapla/data/strongs/${SB(h)}.json`).then(d => { const e = d && d[h];
     if (e) location.replace("#" + encodeURIComponent((h[0] === "G" ? "grc/" : "he/") + e[0].normalize("NFC"))); }); return; }
   if (m) { show(m[1], m[2]); if (!$("q").value) { $("q").value = m[1] === "grc" ? translit(m[2]) : m[2]; search($("q").value); } else mark(); }

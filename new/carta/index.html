@@ -21,6 +21,7 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .list a { display: block; padding: 4px 18px; text-decoration: none; color: var(--ink); line-height: 1.3; }
 .list a:hover { background: var(--trk); } .list a.on { background: var(--red); color: #fff; }
 .list a small { font: 11px var(--sans); color: var(--muted); margin-left: 6px; } .list a.on small { color: #fff; }
+.list .cr { margin: 22px 18px 0; font: 11px/1.45 var(--sans); color: var(--muted); text-align: justify; }
 .list .none { padding: 5px 18px; color: var(--muted); font-style: italic; }
 .map { position: relative; overflow: hidden !important; background: var(--sea); cursor: grab; touch-action: none; }
 .map.drag { cursor: grabbing; }
@@ -30,6 +31,8 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .map .river { fill: none; stroke: var(--river); stroke-width: .9; vector-effect: non-scaling-stroke; }
 .map .pl { fill: var(--muted); opacity: .55; r: calc(2.2px * var(--k, 1)); cursor: pointer; }
 .map .pl.c { fill: var(--cl); }
+.map .pl { stroke: transparent; stroke-width: 8px; vector-effect: non-scaling-stroke; }
+.map .pl.op { fill: var(--red); opacity: .75; r: calc(3.2px * var(--k, 1)); } .map .pl.op.on { opacity: 1; r: calc(6px * var(--k, 1)); }
 .map .st8 { stroke: var(--ink); stroke-opacity: .35; stroke-width: .7; vector-effect: non-scaling-stroke; fill-opacity: .3; cursor: pointer; }
 .map .st8:hover, .map .st8.on { fill-opacity: .55; stroke-opacity: .8; }
 .map .st8n { font: italic calc(12px * var(--k, 1)) var(--serif); fill: var(--ink); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--land); stroke-width: calc(2.5px * var(--k, 1)); opacity: .85; }
@@ -116,7 +119,7 @@ function declutter() {
   ts.sort((a, z) => z.classList.contains("on") - a.classList.contains("on")).forEach(t => { const b = t.getBBox(); if (hit(b)) t.style.display = "none"; else kept.push(b); });
   /* the places' names, the most often named first, those in view only */
   const show = vb.w < 7;
-  document.querySelectorAll("#dots .pln").forEach(t => {
+  document.querySelectorAll("#dots .pln, #era .pln").forEach(t => {
     const x = +t.getAttribute("x"), y = +t.getAttribute("y");
     if (!show || x < vb.x - 1 || x > vb.x + vb.w || y < vb.y || y > vb.y + vb.h + 1) { t.style.display = "none"; return; }
     t.style.display = ""; if (!t.getClientRects().length) return; const b = t.getBBox(); if (hit(b)) t.style.display = "none"; else kept.push(b); });
@@ -148,7 +151,8 @@ map.addEventListener("pointermove", e => { if (!drag) return; const r = map.getB
 map.addEventListener("pointerup", e => { const moved = drag && drag[4]; drag = null; map.classList.remove("drag");
   if (moved) return; const t = document.elementFromPoint(e.clientX, e.clientY);
   if (t && t.dataset.h) location.hash = t.dataset.h;
-  else if (t && t.dataset.s != null) pickState(+t.dataset.s); else if (t && t.dataset.i != null) pickStop(+t.dataset.i, true); });
+  else if (t && t.dataset.s != null) pickState(+t.dataset.s);
+  else if (t && t.dataset.o != null) pickPoint(+t.dataset.o, false); else if (t && t.dataset.i != null) pickStop(+t.dataset.i, true); });
 addEventListener("resize", view);
 
 /* the base map and the Bible's places */
@@ -168,7 +172,8 @@ function list() {
   if (!q) {
     box.innerHTML = GROUPS.map(g => { const js = journeys.filter(j => j.group === g); return js.length ? `<h3>${g}</h3>` + js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}</a>`).join("") : ""; }).join("")
       + `<h3>Eras</h3>` + YEARS.map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
-      + (overlays.length ? `<h3>Overlays</h3>` + overlays.map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") : "");
+      + (overlays.length ? `<h3>Overlays</h3>` + overlays.map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") : "")
+      + `<p class="cr">Maps: Natural Earth, Pleiades, Cliopatria (CC BY), Ancient World Mapping Center (ODbL), Manzano-Agugliaro et al. (CC BY). Bible places: Theographic, Easton, OpenBible.info.</p>`;
   } else {
     const js = journeys.filter(j => j.title.toLowerCase().includes(q) || j.stops.some(s => s.n.toLowerCase().startsWith(q)));
     const ps = Object.entries(places).filter(([, p]) => p[0].toLowerCase().startsWith(q)).map(([s, p]) => ["p/" + s, p[0], p[4], p[5].length])
@@ -256,16 +261,26 @@ function pickState(k) {
   $("info").querySelectorAll(".sl a").forEach(a => a.classList.toggle("on", +a.dataset.s === k));
   fit(s[6].flat().map(([x, y]) => [y, x]), .1);
 }
+/* a settlement of an overlay: marked on the map and in the list */
+function pickPoint(i, go) {
+  if (!era || !era.pts) return; const p = era.pts[i];
+  document.querySelectorAll("#era .op").forEach(c => c.classList.toggle("on", c.tagName === "circle" && +c.dataset.o === i));
+  const as = $("info").querySelectorAll(".sl a"); as.forEach((a, k) => a.classList.toggle("on", k === i));
+  if (as[i]) as[i].scrollIntoView({ block: "nearest", behavior: "smooth" });
+  $("route").innerHTML = `<text class="stn on" x="${X(p[3]).toFixed(3)}" y="${Y(p[4]).toFixed(3)}" dx="0.12" dy="-0.12">${esc(p[0])}</text>`;
+  if (go) { if (vb.w > 6) fit([[p[4], p[3]]], 1.5); else { vb.x = X(p[3]) - vb.w / 2; vb.y = Y(p[4]) - vb.h / 2; view(); } } else declutter();
+}
 async function showOverlay(k) {
   const o = overlays.find(x => x[0] === k); if (!o) return;
   cur = null; at = -1; era = null; $("route").innerHTML = "";
   const d = await J("overlays/" + k + ".json"); if (!d) return;
   document.title = `${o[1]} | Carta | Soφia`;
   if (d.k === "pts") {
-    $("era").innerHTML = d.p.map(([n, , , x, y], i) => `<circle class="st" cx="${X(x).toFixed(3)}" cy="${Y(y).toFixed(3)}" data-i="${i}"><title>${esc(n)}</title></circle>`).join("")
-      + d.p.map(([n, , , x, y]) => `<text class="stn" x="${X(x).toFixed(3)}" y="${Y(y).toFixed(3)}" dx="0.12" dy="-0.12">${esc(n)}</text>`).join("");
+    era = { pts: d.p };
+    $("era").innerHTML = d.p.map(([n, , , x, y], i) => `<circle class="pl op" cx="${X(x).toFixed(3)}" cy="${Y(y).toFixed(3)}" data-o="${i}"><title>${esc(n)}</title></circle>`).join("")
+      + d.p.map(([n, , , x, y]) => `<text class="pln op" x="${(X(x) + .06).toFixed(3)}" y="${(Y(y) - .05).toFixed(3)}">${esc(n)}</text>`).join("");
     $("info").innerHTML = `<h1>${esc(o[1])}</h1><div class="sl">` + d.p.map(([n, loc, c]) => `<a href="#o/${k}">${esc(n)}<small>${esc([loc, c].filter(Boolean).join(", "))}</small></a>`).join("") + `</div>`;
-    $("info").querySelectorAll(".sl a").forEach((a, i) => a.onclick = e => { e.preventDefault(); const p = d.p[i]; fit([[p[4], p[3]]], 1.5); });
+    $("info").querySelectorAll(".sl a").forEach((a, i) => a.onclick = e => { e.preventDefault(); pickPoint(i, true); });
     fit(d.p.map(p => [p[4], p[3]]), .08);
   } else {
     const st = `style="fill:hsl(${hue(k)},45%,55%)"`;

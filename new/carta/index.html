@@ -225,7 +225,7 @@ function drawBase() {
 const KINDS = [["Bible", null], ["Apostles", ["ap-peter", "ap-andrew", "ap-james", "ap-john", "ap-philip", "ap-bartholomew", "ap-thomas", "ap-matthew", "ap-matthias", "ap-simon", "ap-jude", "ap-mark", "ap-barnabas"]], ["Myth", ["argonauts", "troy", "odyssey", "aeneid"]],
   ["Travels", ["hanno", "pytheas", "apollonius", "varangians", "vinland", "canterbury", "marcopolo", "ibnbattuta"]],
   ["Greece and Rome at war", ["xerxes", "sicily", "anabasis", "alexander", "hannibal", "sulla", "spartacus", "caesar-gaul", "crassus", "caesar-civil", "triumvirs", "britain", "year69", "trajan", "constantine", "julian"]],
-  ["Migrations", null], ["India and China", ["buddha", "confucius", "xuanzang"]], ["Islam", ["muhammad", "khalid", "umar", "persia-conquest", "egypt-conquest", "ali", "husayn"]], ["Medieval wars", ["belisarius", "heathen-army", "hardrada", "1066", "crusade"]], ["The Mongols", ["genghis", "jebe-subutai", "batu", "hulagu"]]];
+  ["Migrations", null], ["India and China", ["buddha", "confucius", "xuanzang"]], ["Islam", ["muhammad", "khalid", "umar", "persia-conquest", "egypt-conquest", "ali", "husayn"]], ["Medieval wars", ["belisarius", "heathen-army", "hardrada", "1066", "crusade"]], ["The Mongols", ["genghis", "jebe-subutai", "batu", "hulagu"]], ["Voyages", ["zhenghe", "dias", "columbus", "cabot", "gama", "lavrador", "cabral", "vespucci", "magellan", "drake", "barentsz", "hudson", "tasman", "bering", "cook1", "cook3"]], ["The Americas", ["balboa", "ponce", "cortes", "pizarro", "cartier", "desoto", "coronado", "orellana", "ingram", "champlain", "lasalle", "lewis-clark"]]];
 const KINGDOMS = ["israel-1000", "israel-900", "israel-800", "phoenician", "persia", "alexander", "hasmonean", "rome-60bc", "herod", "rome-117", "provinces-200", "provinces-300"];
 /* each kind folds; which are open is remembered */
 let opened; try { opened = JSON.parse(localStorage.newCartaOpen || "[]"); } catch (e) { opened = []; }
@@ -276,13 +276,25 @@ function list() {
 }
 function mark() { const h = decodeURIComponent(location.hash.slice(1)); document.querySelectorAll("#res a").forEach(a => { const on = a.getAttribute("href") === "#" + h; a.classList.toggle("on", on); const d = a.closest("details.g"); if (on && d && !d.open) d.open = true; }); }
 
+/* a journey's line: a new stroke where it breaks (another man, years later) or runs off one edge of the map and on from the other */
+function routeD(ss) {
+  let d = "", last = null;
+  ss.forEach((s, n) => {
+    if (!n || s.j) last = null;
+    for (const p of [...(s.j ? [] : s.v || []), [s.lat, s.lon]]) {
+      d += (!last || Math.abs(p[1] - last[1]) > 180 ? "M" : "L") + `${X(p[1]).toFixed(3)} ${Y(p[0]).toFixed(3)}`;
+      last = p;
+    }
+  });
+  return d;
+}
 /* a journey: its line, its stops numbered, and the stops told in the pane */
 function showJourney(k) {
   const j = journeys.find(x => x.k === k); if (!j) return;
   cur = j; at = -1;
   document.title = `${j.title} | Carta | Soφia`;
   const on = j.stops.map((s, i) => [s, i]).filter(([s]) => s.lat != null), pts = on.map(([s]) => [s.lat, s.lon]);
-  $("route").innerHTML = `<path class="path" d="${on.map(([s], n) => (!n || s.j ? "M" : "L") + [...(s.j ? [] : s.v || []), [s.lat, s.lon]].map(p => `${X(p[1]).toFixed(3)} ${Y(p[0]).toFixed(3)}`).join("L")).join("")}"/>`
+  $("route").innerHTML = `<path class="path" d="${routeD(on.map(([s]) => s))}"/>`
     + on.map(([s, i]) => `<circle class="st${s.a ? " a" : ""}" cx="${X(s.lon).toFixed(3)}" cy="${Y(s.lat).toFixed(3)}" data-i="${i}"><title>${esc(s.n)}</title></circle>`).join("")
     + on.map(([s, i]) => j.stops.findIndex(t => t.n === s.n) === i ? `<text class="stn" data-n="${i}" x="${X(s.lon).toFixed(3)}" y="${Y(s.lat).toFixed(3)}" dx="0.12" dy="-0.12">${esc(s.n)}</text>` : "").join("");
   $("info").innerHTML = `<h1>${esc(j.title)}</h1>` + (j.y != null ? `<p class="kind">${yl(j.y)}</p>` : "") + `<p>${esc(j.about)}</p><ol>` + j.stops.map((s, i) => { const u = refHref(s.ref, s);

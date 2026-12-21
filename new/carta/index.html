@@ -52,7 +52,7 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .info .cs p { margin: 0 0 10px; text-align: justify; hyphens: auto; } .info .cs .ln { font: 11px var(--sans); color: var(--muted); text-decoration: none; margin-right: 6px; }
 .info .cs .cp { color: var(--red); cursor: pointer; border-bottom: 1px dotted currentColor; } .info .cs .cp.on, .info .cs .cp:hover { background: color-mix(in srgb, var(--red) 18%, transparent); }
 .map.ships #dots { display: none; } .map.ships #era circle:not(.lit) { fill: var(--muted); opacity: .7; }
-#era .lit { fill: var(--red) !important; } #era circle.lit { r: calc(6px * var(--k)); } #era text.lit { display: inline !important; font-weight: 600; }
+#era .lit { fill: var(--red) !important; } #era text.lit { display: inline !important; font-weight: 600; }
 .info .more { font: 14px var(--sans); } .info .more a { color: var(--red); text-decoration: none; margin-right: 14px; }
 .list .lay label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 .info .ps p { margin: 0 0 4px; font-size: 16px; line-height: 1.5; }
@@ -348,7 +348,7 @@ async function showShips() {
   const light = is => { $("era").querySelectorAll(".lit").forEach(e => e.classList.remove("lit")); is.forEach(i => $("era").querySelectorAll(`[data-o="${i}"]`).forEach(e => e.classList.add("lit"))); };
   const cs = $("info").querySelector(".cs");
   cs.addEventListener("mouseover", e => { const s = e.target.closest(".cp"), p = e.target.closest("p");
-    light(s ? [s.dataset.o] : p ? [...p.querySelectorAll(".cp")].map(x => x.dataset.o) : []); });
+    light(s ? [s.dataset.o] : []); });
   cs.addEventListener("mouseleave", () => light([]));
   cs.addEventListener("click", e => { const s = e.target.closest(".cp"); if (s) pickPoint(+s.dataset.o, true); });
   era.onpick = i => { cs.querySelectorAll(".cp.on").forEach(x => x.classList.remove("on")); const s = cs.querySelector(`.cp[data-o="${i}"]`); if (s) { s.classList.add("on"); s.scrollIntoView({ block: "nearest", behavior: "smooth" }); } };

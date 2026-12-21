@@ -46,6 +46,8 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .info .sl small { font: 11px var(--sans); color: var(--muted); margin-left: 6px; }
 .map.nob .pl.b, .map.nob .pln.b, .map.noc .pl.c, .map.noc .pln.c { display: none !important; }
 .list .lay { display: flex; gap: 16px; margin: -2px 18px 4px; font: 13px var(--sans); color: var(--muted); }
+.list .wk { display: block; width: calc(100% - 36px); margin: 4px 18px 6px; font: 14px var(--serif); padding: 4px 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; }
+.info .wl { display: flex; flex-wrap: wrap; gap: 2px 12px; font: 14px var(--sans); } .info .wl a { color: var(--red); text-decoration: none; }
 .list .lay label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 .info .ps p { margin: 0 0 4px; font-size: 16px; line-height: 1.5; }
 .info .ps a { color: var(--red); text-decoration: none; font: 13px var(--sans); } .info .ps a:hover { text-decoration: underline; }
@@ -81,7 +83,7 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 </style><link rel="stylesheet" href="/new/new.css?v=3f5532b7"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a><a class="on" href="/new/carta/">Carta</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
-<div class="panes"><aside class="list"><input class="q" id="q" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"><div class="lay"><label><input type="checkbox" id="lb" checked>Bible</label><label><input type="checkbox" id="lc" checked>Classical</label></div><div id="res"></div></aside>
+<div class="panes"><aside class="list"><input class="q" id="q" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"><div class="lay"><label><input type="checkbox" id="lb" checked>Bible</label><label><input type="checkbox" id="lc" checked>Classical</label></div><select class="wk" id="wk" aria-label="Work"><option value="">All works</option></select><div id="res"></div></aside>
 <main class="map" id="map"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="base"></g><g id="era"></g><g id="dots"></g><g id="route"></g></svg>
 <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div></main>
 <aside class="info" id="info"></aside></div>
@@ -132,8 +134,9 @@ function declutter() {
 let ALL = [], sel = "", shown = [], boxes = [];
 function drawDots() {
   const lb = $("lb").checked, lc = $("lc").checked, n = vb.w < 20 ? 150 : 100, out = [], GX = 8, GY = 6, cells = [];
-  for (const d of ALL) {
-    if ((d[5] === "b" && !lb) || (d[5] === "c" && !lc)) continue;
+  const F = work && work[2];
+  for (const d of (F ? Object.keys(F).filter(s => classical[s]).map(s => ["c/" + s, classical[s][0], classical[s][1], classical[s][2], F[s].length, "c"]).sort((a, z) => z[4] - a[4]) : ALL)) {
+    if (!F && ((d[5] === "b" && !lb) || (d[5] === "c" && !lc))) continue;
     const x = X(d[3]), y = Y(d[2]);
     if (d[0] === sel) { out.push(d); continue; }
     if (x < vb.x || x > vb.x + vb.w || y < vb.y || y > vb.y + vb.h) continue;
@@ -157,7 +160,7 @@ function fit(pts, pad) {
   view();
 }
 function zoomAt(f, cx, cy) {
-  const nw = Math.min(Math.max(vb.w * f, .15), 120);
+  const nw = Math.min(Math.max(vb.w * f, .15), 300);
   f = nw / vb.w;
   vb = { x: cx - (cx - vb.x) * f, y: cy - (cy - vb.y) * f, w: vb.w * f, h: vb.h * f };
   view();
@@ -354,6 +357,7 @@ function showClassical(s) {
   const js = journeys.filter(j => j.stops.some(x => x.lat === p[1] && x.lon === p[2]));
   $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[4] ? `<p class="kind">${esc(p[4])}</p>` : ""}`
     + (js.length ? `<h2>Journeys</h2><div class="jl">${js.map(j => `<a href="#j/${j.k}">${esc(j.title)}</a>`).join("")}</div>` : "")
+    + (work && work[2][s] ? `<h2>${esc(work[1])}</h2><div class="wl">${work[2][s].map(([r, u]) => `<a href="/new/scriptorium/#read/${u}">${esc(r)}</a>`).join("")}</div>` : "")
     + `<h2>${p[5] === 1 ? "1 passage" : p[5] + " passages"}</h2><div class="ps">${p[6].map(([r, u, x]) => `<div><p>${esc(x)}</p><a href="${u}">${esc(r)}</a></div>`).join("")}</div>`;
   $("info").scrollTop = 0;
   if (vb.w > 12) fit([[p[1], p[2]]], 1.2); else { vb.x = X(p[2]) - vb.w / 2; vb.y = Y(p[1]) - vb.h / 2; view(); }
@@ -384,9 +388,27 @@ const lay = () => { if (ALL.length) { drawDots(); declutter(); }
   try { localStorage.newCartaLayers = (+$("lb").checked) + "" + (+$("lc").checked); } catch (e) {} };
 try { const l = localStorage.newCartaLayers; if (l) { $("lb").checked = l[0] === "1"; $("lc").checked = l[1] === "1"; } } catch (e) {}
 $("lb").onchange = $("lc").onchange = lay;
+/* one work's places only: every place it names, each with its passages */
+let work = null, works = null;
+async function pickWork(k) {
+  if (k && !works) works = (await J("works.json")) || [];
+  work = k ? works.find(w => w[0] === k) || null : null;
+  $("wk").value = work ? k : ""; $("map").classList.toggle("wkon", !!work);
+  try { localStorage.newCartaWork = work ? k : ""; } catch (e) {}
+  lay(); if (sel.startsWith("c/")) showClassical(sel.slice(2));
+}
+$("wk").onchange = async () => { await pickWork($("wk").value);
+  if (work) fit(Object.entries(work[2]).filter(([s]) => classical[s]).sort((a, z) => z[1].length - a[1].length).slice(0, 30).map(([s]) => [classical[s][1], classical[s][2]]), .1); };
 Promise.all([J("base.json"), J("places.json"), J("journeys.json"), J("classical.json"), J("overlays.json")]).then(([b, p, j, c, o]) => {
   base = b; places = p || {}; journeys = j || []; classical = c || {}; overlays = o || [];
+  [["geography", "Strabo, Geography"], ["description-of-greece", "Pausanias, Description of Greece"], ["natural-history", "Pliny, Natural History"], ["histories", "Herodotus, Histories"],
+   ["history-of-the-peloponnesian-war", "Thucydides, History of the Peloponnesian War"], ["anabasis", "Xenophon, Anabasis"], ["hellenica", "Xenophon, Hellenica"], ["cyropaedia", "Xenophon, Cyropaedia"],
+   ["the-histories", "Polybius, Histories"], ["the-history-of-rome", "Livy, History of Rome"], ["gallic-war", "Caesar, Gallic War"], ["commentaries-on-the-civil-war", "Caesar, Civil War"],
+   ["the-annals", "Tacitus, Annals"], ["the-history", "Tacitus, Histories"], ["the-mithridatic-wars", "Appian, Mithridatic Wars"], ["the-punic-wars", "Appian, Punic Wars"],
+   ["the-wars-in-spain", "Appian, Wars in Spain"], ["the-civil-wars", "Appian, Civil Wars"], ["jewish-war", "Josephus, Jewish War"], ["jewish-antiquities", "Josephus, Antiquities"], ["plutarch", "Plutarch"]]
+    .forEach(([k, l]) => $("wk").insertAdjacentHTML("beforeend", `<option value="${k}">${esc(l)}</option>`));
   lay();
+  try { if (localStorage.newCartaWork) pickWork(localStorage.newCartaWork); } catch (e) {}
   if (!base) return;
   drawBase(); list();
   if (!location.hash && localStorage.newCartaPlace) history.replaceState(null, "", "#" + localStorage.newCartaPlace);

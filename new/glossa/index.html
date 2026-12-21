@@ -107,6 +107,7 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .gt.pinlit > b:first-of-type, .gt.pinlit > .vn { background: var(--hl); }:root[data-work="x"] {}.turn { display: flex; justify-content: space-between; max-width: 1400px; margin: 40px auto 0; border-top: 1px solid var(--rule); padding-top: 14px; font: 14px var(--sans); }
 .turn a { color: var(--ink); text-decoration: none; }
 .turn.top { margin: 0 auto 12px; border-top: 0; padding-top: 0; }
+a.plk { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, var(--red, #a3211b) 55%, transparent); text-underline-offset: 3px; } a.plk:hover { color: var(--red, #a3211b); }
 </style><link rel="stylesheet" href="/new/new.css?v=3f5532b7"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a class="on" href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a><a href="/new/carta/">Carta</a></nav><span class="sp"></span><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
@@ -194,6 +195,26 @@ async function init() {
   /* a place typed or followed in the address */
   addEventListener("hashchange", () => { const q = placeOf(decodeURIComponent(location.hash.slice(1))); if (q) open(q); });
 }
+/* the places a verse names, each a link to it in Carta */
+let VP = null;
+async function placeLinks(root, name, c) {
+  if (!root) return;
+  if (!VP) VP = await fetch("/new/carta/vp.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  root.querySelectorAll('.v[data-v], .row[data-v] > .cl[data-c="kjv"]').forEach(el => {
+    for (const [s, n] of VP[`${name} ${c}:${el.closest("[data-v]").dataset.v}`] || []) {
+      const re = new RegExp(`(^|[^A-Za-z-])(${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![A-Za-z-])`);
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let t;
+      while ((t = w.nextNode())) {
+        if (t.parentNode.closest("a, sup")) continue;
+        const m = re.exec(t.data); if (!m) continue;
+        const a = document.createElement("a"); a.className = "plk"; a.href = "/new/carta/#p/" + s; a.title = "Carta";
+        const r = document.createRange(); r.setStart(t, m.index + m[1].length); r.setEnd(t, m.index + m[1].length + m[2].length); r.surroundContents(a);
+        break;
+      }
+    }
+  });
+}
+
 async function go(b, c, pg = 0, atV = 0) {
   book = b; ch = c;
   const meta = books.find(x => x[1] === b), name = meta[0], n = meta[3];
@@ -298,6 +319,7 @@ async function go(b, c, pg = 0, atV = 0) {
   layout();
   if (document.fonts) document.fonts.ready.then(layout);
   read.scrollTop = 0;
+  placeLinks(document.getElementById("tx"), name, c);
 }
 /* the Talmud and Plato: the same printed page, the text in the middle and its commentaries round it */
 /* the same text in the Hexapla (the Bible, the Talmud, Plato) */

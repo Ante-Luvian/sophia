@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hexapla | Soφia</title>
-<link rel="stylesheet" href="/new/hexapla.css?v=118b6261"><link rel="stylesheet" href="/new/new.css?v=3f5532b7"></head>
+<link rel="stylesheet" href="/new/hexapla.css?v=118b6261"><link rel="stylesheet" href="/new/new.css?v=3f5532b7"><style>a.plk { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, var(--red, #a3211b) 55%, transparent); text-underline-offset: 3px; } a.plk:hover { color: var(--red, #a3211b); }
+</style></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a class="on" href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a><a href="/new/carta/">Carta</a></nav><span class="sp"></span><input placeholder="Search" aria-label="Search"><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
 <div class="opanel" id="opanel" hidden>
@@ -67,6 +68,26 @@ async function init() {
     await go(s[0], s[1], s[2]); const o = document.querySelector(".v.on, .row.on"); if (o && s[2] > 1) o.scrollIntoView({block: "center"}); });
 }
 
+/* the places a verse names, each a link to it in Carta */
+let VP = null;
+async function placeLinks(root, name, c) {
+  if (!root) return;
+  if (!VP) VP = await fetch("/new/carta/vp.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  root.querySelectorAll('.v[data-v], .row[data-v] > .cl[data-c="kjv"]').forEach(el => {
+    for (const [s, n] of VP[`${name} ${c}:${el.closest("[data-v]").dataset.v}`] || []) {
+      const re = new RegExp(`(^|[^A-Za-z-])(${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![A-Za-z-])`);
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let t;
+      while ((t = w.nextNode())) {
+        if (t.parentNode.closest("a, sup")) continue;
+        const m = re.exec(t.data); if (!m) continue;
+        const a = document.createElement("a"); a.className = "plk"; a.href = "/new/carta/#p/" + s; a.title = "Carta";
+        const r = document.createRange(); r.setStart(t, m.index + m[1].length); r.setEnd(t, m.index + m[1].length + m[2].length); r.surroundContents(a);
+        break;
+      }
+    }
+  });
+}
+
 async function go(b, c, v) {
   if (b !== book || !text) text = await J("text/" + b + ".json");
   book = b; ch = c; verse = v;
@@ -97,6 +118,7 @@ async function go(b, c, v) {
   document.querySelectorAll(".v").forEach(s => s.onclick = () => pick(+s.dataset.v));
   document.querySelectorAll(".row").forEach(r => r.onclick = e => { if (!e.target.closest(".wd[data-s]")) pick(+r.dataset.v); });
   pick(v);
+  placeLinks(document.getElementById("read"), name, c);
 }
 
 /* ── the Columns view: one row per verse, the versions side by side ── */

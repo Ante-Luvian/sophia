@@ -114,12 +114,36 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .info .trail i { font-style: normal; margin: 0 6px; }
 .info .home h2 { margin-top: 18px; } .info .home a { display: block; padding: 3px 0; color: var(--ink); text-decoration: none; cursor: pointer; } .info .home a:hover { color: var(--red); }
 .list .tabs button, .list details.g > summary, .list h3, .info .trail, .map .filt b, .info h2 { font-size: 15.5px !important; letter-spacing: .04em !important; }
+
+.info table.bt { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 16px; line-height: 1.4; text-align: left; }
+.info table.bt td { vertical-align: top; padding: 0 10px 0 0; } .info table.bt td + td { padding: 0 0 0 10px; border-left: 1px solid var(--rule); }
+.info table.bt span { display: block; }
+.info .play { margin: 0 0 6px; }
+.info .play button, .map .lt { font: 15px var(--serif); padding: 3px 14px; border: 1px solid var(--red); background: var(--bg); color: var(--red); border-radius: 4px; cursor: pointer; }
+.info .play button:hover { background: var(--red); color: #fff; }
+.map .pl8 { fill: none; stroke: var(--red); stroke-linejoin: round; stroke-linecap: round; }
+.map .path.dim { opacity: .2; }
+.map .path.tl { stroke-width: 1.6; opacity: .6; cursor: pointer; } .map .path.tl:hover { opacity: 1; }
+.map .tlb { position: absolute; left: 12px; right: 170px; bottom: 12px; z-index: 3; display: flex; align-items: center; gap: 12px; background: var(--pane); border: 1px solid var(--rule); border-radius: 4px; padding: 4px 12px; font: 15px var(--serif); }
+.map .tlb input { flex: 1; accent-color: var(--red); } .map .tlb span { min-width: 64px; text-align: right; }
+.map .key { position: absolute; right: 12px; bottom: 12px; z-index: 3; background: var(--pane); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 10px; font: 14px/1.5 var(--serif); }
+.map .key b { display: block; font: 600 15.5px var(--serif); letter-spacing: .04em; text-transform: lowercase; font-variant: small-caps; color: var(--muted); }
+.map .key div { display: flex; align-items: center; gap: 8px; } .map .key svg { position: static; width: 22px; height: 12px; }
+.map .lt { display: none; position: absolute; top: 12px; left: 12px; z-index: 4; background: var(--pane); }
+@media (max-width: 760px) {
+  body { overflow-x: hidden; grid-template-columns: minmax(0, 1fr); } .mbar { overflow-x: auto; scrollbar-width: none; } .panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: 60vh auto; overflow-y: auto; }
+  .panes > .map, .panes > .info { overflow: visible; } .panes > .map { overflow: hidden !important; }
+  .list { position: fixed; top: 48px; left: 0; bottom: 0; width: 86vw; max-width: 340px; z-index: 30; border-right: 1px solid var(--rule) !important; transform: translateX(-102%); transition: transform .2s; box-shadow: 0 0 20px rgba(0,0,0,.3); }
+  body.lo .list { transform: none; }
+  .map .lt { display: block; } .map .filt { top: 52px; } .info { border-left: 0; border-top: 1px solid var(--rule); padding: 18px 18px 40px; }
+  .map .key { display: none; } .map .tlb { right: 12px; }
+}
 </style><link rel="stylesheet" href="/new/new.css?v=3f5532b7"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a><a class="on" href="/new/carta/">Carta</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
 <div class="panes"><aside class="list"><input class="q" id="q" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"><nav class="tabs" id="tabs"><button type="button" data-t="Journeys">Journeys</button><button type="button" data-t="Battles">Battles</button><button type="button" data-t="Maps">Maps</button><button type="button" data-t="Peoples">Peoples</button></nav><div id="res"></div></aside>
 <main class="map" id="map"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="base"></g><g id="era"></g><g id="dots"></g><g id="route"></g></svg>
-<div class="filt"><b>Places</b><div class="lay"><label><input type="checkbox" id="lb" checked>Bible</label><label><input type="checkbox" id="lc" checked>Classical</label></div><select class="wk" id="wk" aria-label="Author"><option value="">All authors</option></select></div><div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div></main>
+<div class="filt"><b>Places</b><div class="lay"><label><input type="checkbox" id="lb" checked>Bible</label><label><input type="checkbox" id="lc" checked>Classical</label></div><select class="wk" id="wk" aria-label="Author"><option value="">All authors</option></select></div><button type="button" class="lt" id="lt">List</button><div class="tlb"><input type="range" id="tly" min="-2000" max="1900" step="10" value="-500" aria-label="Year"><span id="tlv">500 BC</span></div><div class="key"><b>Key</b><div><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="3" style="fill:var(--muted);opacity:.7"/></svg>Bible places</div><div><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="3" style="fill:var(--cl)"/></svg>Classical places</div><div><svg viewBox="0 0 22 12"><path d="M1 6H21" style="stroke:var(--red);stroke-width:2.2"/></svg>Route</div><div><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4.5" style="fill:var(--red);stroke:var(--bg);stroke-width:1.5"/></svg>Stop</div><div><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4" style="fill:var(--bg);stroke:var(--red);stroke-width:2"/></svg>Doubtful</div></div><div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div></main>
 <aside class="info" id="info"></aside></div>
 <script>
 /* Carta: the journeys of the Bible and the classics, stop by stop, and the Bible's places, on a map drawn from Natural
@@ -379,7 +403,34 @@ function showJourney(k) {
   if (j.stops.length === 1) $("info").querySelector("ol").outerHTML = (j.stops[0].u ? `<p class="vs"><a href="${j.stops[0].u}">${esc(j.stops[0].ref)}</a></p>` : "");
   fit(pts.length > 1 ? pts : [pts[0], [pts[0][0] + 3, pts[0][1] + 3], [pts[0][0] - 3, pts[0][1] - 3]].filter(Boolean));
   $("info").querySelectorAll("li").forEach(li => li.onclick = e => { if (!e.target.closest("a")) pickStop(+li.dataset.i, false); });
-  $("info").scrollTop = 0;
+  $("info").scrollTop = 0; stopPlay(); if (jy(j) != null) { $("tly").value = jy(j); $("tlv").textContent = yl(jy(j)); }
+  if (on.length > 1) { $("info").querySelector("h1 + p, h1 + .kind + p").insertAdjacentHTML("afterend", `<p class="play"><button type="button" id="play">Play</button></p>`); $("play").onclick = play; }
+  if (j.y != null) loadBI().then(bi => { const b = bi[j.k] || bi["t:" + j.title]; if (!b || cur !== j) return;
+    const col = xs => `<table class="bt"><tr>${xs.map(x => `<td>${x.map(n => `<span>${esc(n)}</span>`).join("")}</td>`).join("")}</tr></table>`;
+    $("info").querySelector("h1 + .kind + p").insertAdjacentHTML("afterend", (b.s ? `<h2>Sides</h2>` + col(b.s) : "") + (b.c && b.c.some(x => x.length) ? `<h2>Commanders</h2>` + col(b.c) : "")
+      + (b.r ? `<h2>Result</h2><p>${esc(b.r)}</p>` : "") + more(null, encodeURIComponent(b.w.replace(/ /g, "_")))); });
+}
+let bi = null; const loadBI = async () => bi || (bi = (await J("battles_info.json")) || {});
+/* play a journey: the line drawn stop by stop */
+let playing = null;
+function stopPlay() { clearTimeout(playing); playing = null; $("route").querySelector(".pl8")?.remove(); $("route").querySelector(".path")?.classList.remove("dim"); if ($("play")) $("play").textContent = "Play"; }
+function play() {
+  if (playing) { stopPlay(); return; }
+  const j = cur, on = j.stops.map((s, i) => [s, i]).filter(([s]) => s.lat != null);
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("class", "pl8");
+  p.style.strokeWidth = (2.6 * vb.w / map.clientWidth).toFixed(4);
+  $("route").querySelector(".path").classList.add("dim"); $("route").insertBefore(p, $("route").querySelector("circle"));
+  $("play").textContent = "Stop";
+  let i = 0, prev = 0;
+  const step = () => {
+    if (cur !== j || !p.isConnected) return stopPlay();
+    p.setAttribute("d", routeD(on.slice(0, i + 1).map(([s]) => s)));
+    const L = p.getTotalLength(); p.style.transition = "none"; p.style.strokeDasharray = L; p.style.strokeDashoffset = L - prev;
+    p.getBoundingClientRect(); p.style.transition = "stroke-dashoffset 1.1s linear"; p.style.strokeDashoffset = 0; prev = L;
+    pickStop(on[i][1], false); i++;
+    playing = setTimeout(i < on.length ? step : stopPlay, i < on.length ? 1500 : 2500);
+  };
+  playing = 1; step();
 }
 function pickStop(i, fromMap) {
   if (!cur) return; at = i;
@@ -429,7 +480,7 @@ async function loadStates() {
   return states;
 }
 async function showEra(y) {
-  y = Math.max(-3400, Math.min(700, Math.round(+y) || 1));
+  y = Math.max(-3400, Math.min(1900, Math.round(+y) || 1));
   cur = null; at = -1; $("route").innerHTML = "";
   const all = await loadStates();
   const fs = all.map((s, k) => [s, k]).filter(([s]) => s[1] <= y && y <= s[2]).sort((a, b) => b[0][5] - a[0][5]);
@@ -437,10 +488,17 @@ async function showEra(y) {
   document.title = `${yl(y)} | Carta | Soφia`;
   $("era").innerHTML = fs.map(([[n, , , , , , rs], k]) => `<path class="st8" data-s="${k}" style="fill:hsl(${hue(n)},45%,55%)" d="${rs.map(r => line(r) + "Z").join("")}"><title>${esc(n)}</title></path>`).join("")
     + fs.map(([[n, , , x, yy, a]]) => a > 3 ? `<text class="st8n" x="${X(x).toFixed(2)}" y="${Y(yy).toFixed(2)}">${esc(n)}</text>` : "").join("");
-  $("info").innerHTML = `<h1>${esc(yl(y))}</h1><input type="range" class="yr" id="yr" min="-3400" max="700" value="${y}" aria-label="Year"><div class="sl">`
-    + fs.map(([[n, a, b], k]) => `<a href="#e/${y}" data-s="${k}">${esc(n)}<small>${esc(yl(a))} – ${esc(yl(b))}</small></a>`).join("") + `</div>`;
-  $("info").querySelectorAll(".sl a").forEach(a => a.onclick = e => { e.preventDefault(); pickState(+a.dataset.s); });
-  const r = $("yr"); r.oninput = () => { $("info").querySelector("h1").textContent = yl(+r.value); }; r.onchange = () => { location.hash = "e/" + r.value; };
+  const W = y < -1000 ? 100 : y < 0 ? 40 : 25, near = v => v != null && Math.abs(v - y) <= W;
+  const bs = journeys.filter(j => j.y != null && near(j.y)).sort((a, z) => a.y - z.y), ts = journeys.filter(j => j.y == null && near(JY[j.k])).sort(byYear);
+  $("route").innerHTML = ts.map(j => `<path class="path tl" data-k="${j.k}" d="${routeD(j.stops.filter(s => s.lat != null))}"><title>${esc(j.title)}</title></path>`).join("")
+    + bs.map(j => { const s = j.stops[0]; return `<circle class="st" data-k="${j.k}" cx="${X(s.lon).toFixed(3)}" cy="${Y(s.lat).toFixed(3)}"><title>${esc(j.title)}</title></circle>`
+      + `<text class="stn" x="${X(s.lon).toFixed(3)}" y="${Y(s.lat).toFixed(3)}" dx="0.12" dy="-0.12">${esc(j.title)}</text>`; }).join("");
+  const jl = (js, f) => js.map(j => `<a href="#j/${j.k}">${esc(j.title)}<small>${yl(f(j))}</small></a>`).join("");
+  $("info").innerHTML = `<h1>${esc(yl(y))}</h1>`
+    + (bs.length ? `<h2>Battles</h2><div class="sl">${jl(bs, j => j.y)}</div>` : "") + (ts.length ? `<h2>Journeys</h2><div class="sl">${jl(ts, j => JY[j.k])}</div>` : "")
+    + (fs.length ? `<h2>States</h2><div class="sl">` + fs.map(([[n, a, b], k]) => `<a href="#e/${y}" data-s="${k}">${esc(n)}<small>${esc(yl(a))} – ${esc(yl(b))}</small></a>`).join("") + `</div>` : "");
+  $("info").querySelectorAll(".sl a[data-s]").forEach(a => a.onclick = e => { e.preventDefault(); pickState(+a.dataset.s); });
+  $("tly").value = y; $("tlv").textContent = yl(y);
   if (!showEra.done) { fit([[46, -6], [28, 50]], 0); showEra.done = true; }
 }
 function pickState(k) {
@@ -628,7 +686,8 @@ function route() {
 document.addEventListener("keydown", e => {
   if (e.target.closest("input, textarea") || e.altKey || e.ctrlKey || e.metaKey) return;
   if (era && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault();
-    const n = e.key === "ArrowRight" ? changes.find(y => y > era.y) : [...changes].reverse().find(y => y < era.y); if (n != null) location.hash = "e/" + n; return; }
+    const ys = [...new Set([...changes, ...journeys.map(jy).filter(v => v != null)])].sort((a, b) => a - b);
+    const n = e.key === "ArrowRight" ? ys.find(y => y > era.y) : [...ys].reverse().find(y => y < era.y); if (n != null) location.hash = "e/" + n; return; }
   if (!cur) return;
   if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); pickStop(Math.min(at + 1, cur.stops.length - 1), false); }
   if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); pickStop(Math.max(at - 1, 0), false); }
@@ -636,6 +695,12 @@ document.addEventListener("keydown", e => {
 $("q").addEventListener("input", list);
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") { const a = $("res").querySelector("a"); if (a) a.click(); } });
 addEventListener("hashchange", route);
+$("tly").oninput = () => { $("tlv").textContent = yl(+$("tly").value || 1); };
+$("tly").onchange = () => { location.hash = "e/" + (+$("tly").value || 1); };
+$("route").addEventListener("click", e => { const t = e.target.closest("[data-k]"); if (t) location.hash = "j/" + t.dataset.k; });
+/* phones: the list slides over the map, and away once something is picked */
+$("lt").onclick = () => document.body.classList.toggle("lo");
+addEventListener("hashchange", () => document.body.classList.remove("lo"));
 /* the layers shown */
 const lay = () => { if (ALL.length) { drawDots(); declutter(); }
   try { localStorage.newCartaLayers = (+$("lb").checked) + "" + (+$("lc").checked); } catch (e) {} };

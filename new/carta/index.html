@@ -48,6 +48,7 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .list .lay { display: flex; gap: 16px; margin: -2px 18px 4px; font: 13px var(--sans); color: var(--muted); }
 .list .wk { display: block; width: calc(100% - 36px); margin: 4px 18px 6px; font: 14px var(--serif); padding: 4px 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; }
 .info .ba h3 { font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
+.info .pm { font: 15px var(--serif); gap: 2px 14px; } .info .pm a { color: var(--ink); }
 .info .wl { display: flex; flex-wrap: wrap; gap: 2px 12px; font: 14px var(--sans); } .info .wl a { color: var(--red); text-decoration: none; }
 .info .cs p { margin: 0 0 10px; text-align: justify; hyphens: auto; } .info .cs .ln { font: 11px var(--sans); color: var(--muted); text-decoration: none; margin-right: 6px; }
 .info .cs .cp { color: var(--red); cursor: pointer; border-bottom: 1px dotted currentColor; } .info .cs .cp.on, .info .cs .cp:hover { background: color-mix(in srgb, var(--red) 18%, transparent); }
@@ -214,7 +215,7 @@ function list() {
   const q = $("q").value.trim().toLowerCase(), box = $("res");
   if (!q) {
     box.innerHTML = GROUPS.map(g => { const js = journeys.filter(j => j.group === g); return js.length ? `<h3>${g}</h3>` + js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}</a>`).join("") : ""; }).join("")
-      + `<h3>Peoples</h3><a href="#h/">Herodotus' peoples</a><a href="#s/">The Catalogue of Ships</a>`
+      + `<h3>Peoples</h3><a href="#h/">Herodotus' peoples</a><a href="#s/">The Catalogue of Ships</a><a href="#m/">Personae Magnae</a>`
       + `<h3>Eras</h3>` + YEARS.map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
       + `<h3>Diadochi</h3>` + [-323, -318, -315, -307, -301, -291, -281].map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
       + `<h3>Overlays</h3>` + overlays.map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") + `<a href="#k/">Coin hoards</a>`
@@ -226,6 +227,11 @@ function list() {
       .sort((a, z) => a[1].length - z[1].length || z[3] - a[3]).slice(0, 50);
     box.innerHTML = (js.length ? `<h3>Journeys</h3>` + js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}</a>`).join("") : "")
       + (ps.length ? `<h3>Places</h3>` + ps.map(([h, n, k]) => `<a href="#${h}">${esc(n)}<small>${esc(k)}</small></a>`).join("") : "")
+      + (() => { if (!people) { loadPeople().then(() => { if ($("q").value.trim()) list(); }); return ""; }
+          const ms = Object.entries(people.c).filter(([, p]) => p[0].toLowerCase().startsWith(q) || p[0].toLowerCase().includes(" " + q)).map(([k, p]) => ["m/" + k, p[0], p[4]])
+            .concat(Object.entries(people.b).filter(([, p]) => p[0].toLowerCase().startsWith(q)).map(([k, p]) => ["m/b/" + k, p[0], p[2]]))
+            .sort((a, z) => z[2] - a[2]).slice(0, 40);
+          return ms.length ? `<h3>People</h3>` + ms.map(([h, n]) => `<a href="#${h}">${esc(n)}</a>`).join("") : ""; })()
       || `<p class="none">Not found</p>`;
   }
   mark();
@@ -419,12 +425,51 @@ async function showClassical(s) {
   if (vb.w > 12) fit([[p[1], p[2]]], 1.2); else { vb.x = X(p[2]) - vb.w / 2; vb.y = Y(p[1]) - vb.h / 2; view(); }
   const h = await byAuthor(s); if (sel === "c/" + s) $("info").querySelector(".ba").innerHTML = h;
 }
+/* Personae Magnae: the people the historians name (Pauly-Wissowa's, through Wikidata) and the Bible's; each with the
+   passages that name them, in the order the authors wrote, and their places on the map */
+let people = null, prefs = null;
+const loadPeople = async () => people || (people = (await J("people.json")) || { c: {}, b: {} });
+async function showPerson(id) {
+  await loadPeople(); cur = null; at = -1; sel = ""; $("route").innerHTML = "";
+  if (!id) {
+    document.title = `Personae Magnae | Carta | Soφia`;
+    const top = Object.entries(people.c).sort((a, z) => z[1][4] - a[1][4]).slice(0, 300).sort((a, z) => a[1][0].localeCompare(z[1][0]));
+    const bt = Object.entries(people.b).sort((a, z) => z[1][2] - a[1][2]).slice(0, 200).sort((a, z) => a[1][0].localeCompare(z[1][0]));
+    $("info").innerHTML = `<h1>Personae Magnae</h1><h2>Classical</h2><div class="wl pm">${top.map(([q, p]) => `<a href="#m/${q}">${esc(p[0])}</a>`).join("")}</div>`
+      + `<h2>Bible</h2><div class="wl pm">${bt.map(([q, p]) => `<a href="#m/b/${q}">${esc(p[0])}</a>`).join("")}</div>`;
+    era = null; $("era").innerHTML = ""; $("info").scrollTop = 0; return;
+  }
+  const bib = id.startsWith("b/"), p = bib ? people.b[id.slice(2)] : people.c[id]; if (!p) return;
+  const pl = (bib ? p[4].filter(s => places[s]).map(s => ["p/" + s, places[s][0], places[s][1], places[s][2]])
+    : p[7].filter(s => classical[s]).map(s => ["c/" + s, classical[s][0], classical[s][1], classical[s][2]]));
+  era = { pts: pl.map(([h, n, lat, lon]) => [n, "", "", lon, lat]), onpick: i => { location.hash = pl[i][0]; } };
+  $("era").innerHTML = era.pts.map(([n, , , x, y], i) => `<circle class="pl op" cx="${X(x).toFixed(3)}" cy="${Y(y).toFixed(3)}" data-o="${i}"><title>${esc(n)}</title></circle>`).join("")
+    + era.pts.map(([n, , , x, y], i) => `<text class="pln op" data-o="${i}" x="${(X(x) + .06).toFixed(3)}" y="${(Y(y) - .05).toFixed(3)}">${esc(n)}</text>`).join("");
+  document.title = `${p[0]} | Carta | Soφia`;
+  const placesHtml = pl.length ? `<h2>Places</h2><div class="jl">${pl.map(([h, n]) => `<a href="#${h}">${esc(n)}</a>`).join("")}</div>` : "";
+  if (bib) {
+    $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[1] ? `<p>${esc(p[1])}</p>` : ""}`
+      + `<h2>${p[2] === 1 ? "1 verse" : p[2] + " verses"}</h2><div class="wl">${p[3].map(v => `<a href="/new/hexapla/#${encodeURIComponent(v)}">${esc(v)}</a>`).join("")}</div>` + placesHtml;
+  } else {
+    $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[1] ? `<p class="kind">${esc(p[1])}</p>` : ""}` + more(null, p[6])
+      + `<h2>${p[4] === 1 ? "1 passage" : p[4] + " passages"}</h2><div class="ps">${byTime(p[5]).map(([r, u, x]) => `<div><p>${esc(x)}</p><a href="/new/scriptorium/#read/${u}">${esc(r)}</a></div>`).join("")}</div><div class="ba"></div>` + placesHtml;
+  }
+  $("info").scrollTop = 0;
+  if (pl.length) fit(pl.map(([, , lat, lon]) => [lat, lon]), .1);
+  if (!bib) {
+    if (!prefs) prefs = (await J("people_refs.json")) || {};
+    const rs = prefs[id] || [];
+    const html = AUTH.map(([k, n]) => [n, rs.filter(([, u]) => authorOf("#read/" + u) === AUTH.findIndex(a => a[0] === k))]).filter(([, r]) => r.length)
+      .map(([n, r]) => `<h3>${esc(n)}</h3><div class="wl">${r.map(([l, u]) => `<a href="/new/scriptorium/#read/${u}">${esc(l)}</a>`).join("")}</div>`).join("");
+    if (location.hash.slice(1) === "m/" + id) $("info").querySelector(".ba").innerHTML = html;
+  }
+}
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p|c|e|o|h|s|k)\/(.*)$/.exec(h);
+  const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p|c|e|o|h|s|k|m)\/(.*)$/.exec(h);
   if (!m || m[1] !== "s") $("map").classList.remove("ships");
   if (!m || m[1] !== "k") { alt = null; $("map").classList.remove("hoards"); }
-  if (!m || !/[eohs]/.test(m[1])) { era = null; $("era").innerHTML = ""; showEra.done = false; }
-  if (m && m[1] === "k") showHoard(m[2]); else if (m && m[1] === "s") showShips(); else if (m && m[1] === "h") showHerodotus(); else if (m && m[1] === "o") showOverlay(m[2]); else if (m && m[1] === "e") showEra(m[2]); else if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);
+  if (!m || !/[eohsm]/.test(m[1])) { era = null; $("era").innerHTML = ""; showEra.done = false; }
+  if (m && m[1] === "m") showPerson(m[2]); else if (m && m[1] === "k") showHoard(m[2]); else if (m && m[1] === "s") showShips(); else if (m && m[1] === "h") showHerodotus(); else if (m && m[1] === "o") showOverlay(m[2]); else if (m && m[1] === "e") showEra(m[2]); else if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);
   else { cur = null; $("route").innerHTML = ""; $("info").innerHTML = ""; fit([[46, -6], [28, 50]], 0); }
   mark();
   try { if (m) localStorage.newCartaPlace = h; } catch (e) {}

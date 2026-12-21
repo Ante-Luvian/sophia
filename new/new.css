@@ -78,3 +78,14 @@ html { zoom: .8; }
   .panel, .row, details { break-inside: avoid; }
   a { color: inherit !important; }
 }
+
+/* the search in the bar */
+.mbar .gq { position: relative; display: flex; align-items: center; }
+.gres { position: absolute; top: calc(100% + 8px); right: 0; width: 380px; max-height: 70vh; overflow-y: auto; z-index: 60; background: var(--bg, #fff); color: var(--ink, #22201c);
+  border: 1px solid var(--rule, #e4dfd6); box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 4px 0 8px; font: 14px/1.35 "Segoe UI", system-ui, sans-serif; text-align: left; }
+.gres[hidden] { display: none; }
+.gres h6 { font: 600 11.5px "Segoe UI", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--red, #a3211b); margin: 10px 14px 4px; }
+.gres a { display: block; padding: 5px 14px; color: var(--ink, #22201c); text-decoration: none; font: 16px "EB Garamond", Georgia, serif; }
+.gres a small { font: 12px "Segoe UI", system-ui, sans-serif; color: var(--muted, #77716a); margin-left: 6px; }
+.gres a:hover, .gres a.on { background: var(--hover, #faf8f3); color: var(--red, #a3211b); }
+.gres p { margin: 8px 14px; color: var(--muted, #77716a); font-style: italic; }

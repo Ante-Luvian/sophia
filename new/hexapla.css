@@ -164,3 +164,8 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 
 /* a psalm's title beside its number, as the printed Bibles have it */
 .titlerow h1 .ptitle { display: inline-block; max-width: 34em; font-size: .45em; line-height: 1.4; font-style: italic; color: var(--red); margin-left: 12px; vertical-align: middle; }
+/* the reader's notes and highlights */
+.panel .mynote { width: 100%; display: block; font: inherit; font-size: .95em; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 3px; background: var(--bg); color: var(--ink); resize: vertical; text-align: left; }
+.panel .myhl { display: flex; gap: 6px; align-items: center; font: 13px var(--sans); color: var(--muted); margin-top: 6px; cursor: pointer; }
+.v.mhl, .row.mhl { background: var(--hi); }
+.v.mnote > sup::after, .row.mnote > .vn::after { content: "•"; color: var(--red); margin-left: 2px; }

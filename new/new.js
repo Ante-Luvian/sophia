@@ -122,3 +122,72 @@ window.textLen = function (h) { return String(h || '').replace(/<[^>]*>/g, '').l
 })();
 /* offline reading (sw.js): what has been opened stays readable without a connection */
 if ('serviceWorker' in navigator && /^\/new\//.test(location.pathname)) navigator.serviceWorker.register('/new/sw.js', { scope: '/new/' }).catch(function () {});
+
+/* the search in the bar, on every page: passages and texts in the Hexapla, words in Lexica, books in the Scriptorium */
+(function () {
+  var bar = document.querySelector('.mbar'); if (!bar || !/^\/new\//.test(location.pathname) && !/\/mock\//.test(location.pathname)) return;
+  var inp = bar.querySelector('input'), own = !!inp;
+  if (!inp) { inp = document.createElement('input'); inp.placeholder = 'Search'; inp.setAttribute('aria-label', 'Search'); var sp = bar.querySelector('.sp'); bar.insertBefore(inp, sp ? sp.nextSibling : null); }
+  inp.autocomplete = 'off'; inp.spellcheck = false;
+  var gq = document.createElement('span'); gq.className = 'gq'; inp.parentNode.insertBefore(gq, inp); gq.appendChild(inp);
+  var box = document.createElement('div'); box.className = 'gres'; box.hidden = true; gq.appendChild(box);
+  var memo = {};
+  function J(u) { return memo[u] || (memo[u] = fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })); }
+  function e(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  var GR = { 'α': 'a', 'β': 'b', 'γ': 'g', 'δ': 'd', 'ε': 'e', 'ζ': 'z', 'η': 'e', 'θ': 'q', 'ι': 'i', 'κ': 'k', 'λ': 'l', 'μ': 'm', 'ν': 'n', 'ξ': 'ks', 'ο': 'o', 'π': 'p', 'ρ': 'r', 'σ': 's', 'ς': 's', 'τ': 't', 'υ': 'u', 'φ': 'f', 'χ': 'x', 'ψ': 'ps', 'ω': 'o' };
+  var HE = { 'א': '', 'ב': 'b', 'ג': 'g', 'ד': 'd', 'ה': '', 'ו': 'u', 'ז': 'z', 'ח': 'x', 'ט': 't', 'י': 'i', 'כ': 'k', 'ך': 'k', 'ל': 'l', 'מ': 'm', 'ם': 'm', 'נ': 'n', 'ן': 'n', 'ס': 's', 'ע': '', 'פ': 'p', 'ף': 'p', 'צ': 'ts', 'ץ': 'ts', 'ק': 'k', 'ר': 'r', 'ש': 's', 'ת': 't' };
+  function key(s) {      // (as Lexica spells its keys)
+    s = String(s || '').normalize('NFD').toLowerCase().replace(/[\u0300-\u036f\u0591-\u05c7]/g, '');
+    s = s.replace(/x/g, 'ks').replace(/[kc]h/g, 'x').replace(/ph/g, 'f').replace(/th/g, 'q').replace(/h/g, '').replace(/c/g, 'k').replace(/y/g, 'u').replace(/j/g, 'i').replace(/v/g, 'u');
+    var o = ''; for (var i = 0; i < s.length; i++) { var ch = s[i]; o += ch === 'γ' && 'γκξχ'.indexOf(s[i + 1] || '#') >= 0 ? 'n' : (GR[ch] != null ? GR[ch] : HE[ch] != null ? HE[ch] : ch); }
+    return o.replace(/[^a-z]/g, '');
+  }
+  var LANG = { grc: 'Greek', he: 'Hebrew', la: 'Latin', pi: 'Pali', sa: 'Sanskrit' };
+  var COLS = [['Homer', 'homer'], ['Hesiod', 'hesiod'], ['Aeschylus', 'aeschylus'], ['Sophocles', 'sophocles'], ['Euripides', 'euripides'], ['Plato', 'plato'], ['Aristotle', 'aristotle'], ['Virgil', 'virgil'], ['Ovid', 'ovid'],
+    ['Quran', 'quran'], ['Mishnah', 'mishnah'], ['Tosefta', 'tosefta'], ['Babylonian Talmud', 'talmud'], ['Jerusalem Talmud', 'yerushalmi'], ['Zohar', 'zohar'], ['Hadith', 'hadith'], ['Pali Canon', 'pali'], ['Sanskrit', 'sanskrit']];
+  var items = [], at = -1, seq = 0;
+  async function run() {
+    var q = inp.value.trim(), my = ++seq;
+    if (q.length < 2) { close(); return; }
+    var hex = [], lex = [], scr = [], low = q.toLowerCase();
+    var sn = /^([GH])\s*0*(\d+)$/i.exec(q);
+    if (sn) lex.push(['/new/lexica/#' + sn[1].toUpperCase() + sn[2], 'Strong’s ' + sn[1].toUpperCase() + sn[2], '']);
+    var m = /^((?:[1-4]\s*)?[a-z][a-z .]*?)\.?\s*(\d+)(?:\s*[:.]\s*(\d+))?$/i.exec(q), books = await J('/hexapla/data/books.json');
+    if (m && books) {
+      var t = m[1].toLowerCase().replace(/[\s.]/g, ''), b = books.find(function (x) { return x[0].toLowerCase().replace(/\s/g, '') === t; }) || books.find(function (x) { return x[0].toLowerCase().replace(/\s/g, '').indexOf(t) === 0; });
+      if (b) { var nm = b[1] === 'psalms' ? 'Psalm' : b[0], r = nm + ' ' + m[2] + (m[3] ? ':' + m[3] : ''); hex.push(['/new/hexapla/#' + encodeURIComponent(b[0] + ' ' + m[2] + ':' + (m[3] || 1)), r, '']); }
+    }
+    if (!m && books) books.filter(function (x) { return x[0].toLowerCase().indexOf(low) === 0; }).slice(0, 3).forEach(function (x) { hex.push(['/new/hexapla/#' + encodeURIComponent(x[0] + ' 1:1'), x[0], '']); });
+    COLS.forEach(function (c) { if (c[0].toLowerCase().indexOf(low) === 0) hex.push(['/new/hexapla/' + c[1] + '/', c[0], '']); });
+    var k = key(q);
+    var lx = k ? await J('/new/lexica/data/k/' + (k.length >= 2 ? k.slice(0, 2) : (k + '_').slice(0, 2)) + '.json') : null;
+    if (lx) {
+      var seen = {}, add = function (l) { (l || []).forEach(function (x) { var id = x[0] + '/' + x[1]; if (!seen[id] && lex.length < 6) { seen[id] = 1; lex.push(['/new/lexica/#' + encodeURIComponent(id), x[1], LANG[x[0]] || '', x[0]]); } }); };
+      add(lx[k]); Object.keys(lx).filter(function (x) { return x !== k && x.indexOf(k) === 0; }).sort(function (a, z) { return a.length - z.length; }).slice(0, 20).forEach(function (x) { add(lx[x]); });
+    }
+    var cat = await J('/scriptorium/catalogue.json');
+    if (cat) {
+      var hits = [];
+      cat.works.forEach(function (w) { var ti = String(w[1]).toLowerCase(), au = String(w[2] || '').toLowerCase(); var s = ti.indexOf(low) === 0 ? 0 : ti.indexOf(low) >= 0 ? 1 : au.indexOf(low) >= 0 ? 2 : -1; if (s >= 0) hits.push([s, w]); });
+      hits.sort(function (a, z) { return a[0] - z[0]; }).slice(0, 6).forEach(function (h) { scr.push(['/new/scriptorium/#read/' + encodeURIComponent(h[1][0]), h[1][1], h[1][2] || '']); });
+    }
+    if (my !== seq) return;
+    items = []; var html = '';
+    [['Hexapla', hex], ['Lexica', lex], ['Scriptorium', scr]].forEach(function (g) {
+      if (!g[1].length) return;
+      html += '<h6>' + g[0] + '</h6>' + g[1].map(function (x) { items.push(x[0]); return '<a href="' + e(x[0]) + '" data-i="' + (items.length - 1) + '"><span' + (x[3] ? ' lang="' + x[3] + '"' : '') + '>' + e(x[1]) + '</span>' + (x[2] ? ' <small>' + e(x[2]) + '</small>' : '') + '</a>'; }).join('');
+    });
+    box.innerHTML = html || '<p>Not found</p>'; box.hidden = false; at = -1;
+  }
+  function close() { box.hidden = true; items = []; at = -1; }
+  function mark() { box.querySelectorAll('a').forEach(function (a, i) { a.classList.toggle('on', i === at); }); }
+  window.siteSearchGo = function () { var u = items[at >= 0 ? at : 0]; if (!u) return false; close(); inp.value = ''; location.href = u; return true; };
+  var st; inp.addEventListener('input', function () { clearTimeout(st); st = setTimeout(run, 150); });
+  inp.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') { close(); return; }
+    if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && items.length) { ev.preventDefault(); at = Math.max(0, Math.min(items.length - 1, at + (ev.key === 'ArrowDown' ? 1 : -1))); mark(); return; }
+    if (ev.key === 'Enter' && !own) { ev.preventDefault(); window.siteSearchGo(); }
+  });
+  box.addEventListener('click', function () { setTimeout(function () { close(); inp.value = ''; }, 0); });
+  document.addEventListener('click', function (ev) { if (!gq.contains(ev.target)) close(); });
+})();

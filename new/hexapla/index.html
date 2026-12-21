@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hexapla | Soφia</title>
-<link rel="stylesheet" href="/new/hexapla.css?v=eb842fb0"><link rel="stylesheet" href="/new/new.css?v=7ad71205"></head>
+<link rel="stylesheet" href="/new/hexapla.css?v=118b6261"><link rel="stylesheet" href="/new/new.css?v=3f5532b7"></head>
 <body>
-<header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a class="on" href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a></nav><span class="sp"></span><input placeholder="Search, or go to a passage (e.g. John 1:1)"><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
+<header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a class="on" href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a></nav><span class="sp"></span><input placeholder="Search" aria-label="Search"><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
 <div class="opanel" id="opanel" hidden>
   <fieldset><legend>The text</legend>
     <label><input type="checkbox" data-o="side"> The ancient texts beside the King James</label>
@@ -56,12 +56,15 @@ async function init() {
   toc.onclick = e => { const a = e.target.closest("a"); if (a) { e.preventDefault(); go(a.dataset.b, +a.dataset.c, 1); } };
   /* the place in the address ("Genesis 2:4", as the classic Hexapla writes it), else the last place read */
   const at = s => { const q = (s || "").match(/^(.+?)\s+(\d+)(?::(\d+))?/), k = q && q[1].toLowerCase().replace(/[^a-z0-9]/g, "");
-    const bb = k && books.find(x => x[0].toLowerCase().replace(/[^a-z0-9]/g, "") === k || x[1].replace(/-/g, "") === k);
+    const bb = k && books.find(x => x[0].toLowerCase().replace(/[^a-z0-9]/g, "") === k || x[1].replace(/-/g, "") === k || (k === "psalm" && x[1] === "psalms"));
     return bb ? [bb[1], Math.min(+q[2], bb[3]), +(q[3] || 1)] : null; };
   const st = at(decodeURIComponent(location.hash.slice(1))) || at(localStorage.newHexPlace) || [book, ch, 1];
   if (st[0] !== book) { document.querySelectorAll(".toc details").forEach(d => d.open = d.dataset.b === st[0]); }
   await go(st[0], st[1], st[2]);
   const on = document.querySelector(".v.on, .row.on"); if (on && st[2] > 1) on.scrollIntoView({block: "center"});
+  /* a place put in the address while the page is open (the bar's search, a link) */
+  addEventListener("hashchange", async () => { const s = at(decodeURIComponent(location.hash.slice(1))); if (!s) return;
+    await go(s[0], s[1], s[2]); const o = document.querySelector(".v.on, .row.on"); if (o && s[2] > 1) o.scrollIntoView({block: "center"}); });
 }
 
 async function go(b, c, v) {
@@ -128,7 +131,7 @@ function cell(k, v) {
   if (!w) return "";
   const L = k === "o" ? null : (lk && lk[String(v)] && lk[String(v)][k]) || [];
   return w.map(([t, s, p], j) => { const piv = k === "o" ? j : L[j] ?? -1;
-    return `<span class="wd"${s ? ` data-s="${s}"` : ""}${piv >= 0 ? ` data-p="${piv}"` : ""}>${k === "g" || (k === "o" && nt()) ? esc(t).split(/(\s+)/).map(hyphGreek).join("") : esc(t)}</span>${p ? "" : " "}`; }).join("");
+    return `<span class="wd"${s ? ` data-s="${s}"` : ""}${piv >= 0 ? ` data-p="${piv}"` : ""}>${k === "g" || (k === "o" && nt()) ? esc(t).split(/(\s+)/).map(hyphGreek).join("") : k === "l" ? esc(t).split(/(\s+)/).map(hyphLatin).join("") : esc(t)}</span>${p ? "" : " "}`; }).join("");
 }
 /* the texts this book has (the Septuagint is not in the New Testament; the original there is the Greek) */
 const nt = () => { const m = books && books.find(x => x[1] === book); return m && m[2] === "nt"; };
@@ -145,6 +148,34 @@ function columns(vs) {
       + cols.map(k => `<div class="cl" dir="${k === "o" && nt() ? "ltr" : COLS[k][1]}" lang="${k === "o" && nt() ? "el" : {kjv: "en", net: "en", o: "he", g: "el", l: "it", s: "syr"}[k]}" data-c="${k}">${cell(k, v)}</div>`).join("") + "</div>").join("")
     + `</div>` + (unused.length ? `<div class="addcol"><select><option value="">+ Add a column</option>${unused.map(k => `<option value="${k}">${colName(k)}</option>`).join("")}</select></div>` : "");
   }
+}
+/* Latin hyphenation, as the Greek below (the browser has none for Latin, and justified Vulgate opened wide gaps): one
+   consonant between vowels goes with the next; a stop with l or r, and ch, ph, th, qu, go together with the next; of other
+   runs the last goes with the next; ae, oe, au are not divided; i before a vowel at the start or between vowels is a consonant */
+function hyphLatin(word) {
+  const m = /^([^A-Za-zÀ-ɏ]*)([A-Za-zÀ-ɏ]+)([\s\S]*)$/.exec(word.normalize("NFC")); if (!m || m[2].length < 5) return word;
+  const w = m[2], b = [...w].map(c => c.normalize("NFD")[0].toLowerCase().replace("æ", "e").replace("œ", "e").replace("j", "i").replace("v", "u"));
+  const vow = c => "aeiouy".includes(c), isV = b.map(vow);
+  for (let i = 0; i < b.length; i++) {
+    if (b[i] === "u" && i > 0 && (b[i - 1] === "q" || (b[i - 1] === "g" && b[i - 2] === "n")) && vow(b[i + 1] || "")) isV[i] = false;
+    if (b[i] === "i" && vow(b[i + 1] || "") && (i === 0 || isV[i - 1])) isV[i] = false;
+    if (w[i] === "v" || w[i] === "V") isV[i] = false;
+  }
+  const nuc = [];
+  for (let i = 0; i < b.length; i++) { if (!isV[i]) continue;
+    if (nuc.length && nuc[nuc.length - 1][1] === i - 1 && /^(ae|oe|au)$/.test(b[i - 1] + b[i]) && w[i] !== "ë") { nuc[nuc.length - 1][1] = i; continue; }
+    nuc.push([i, i]); }
+  const cuts = [];
+  for (let n = 1; n < nuc.length; n++) {
+    const a = nuc[n - 1][1] + 1, z = nuc[n][0], len = z - a; let c;
+    if (len <= 1) c = a === z ? z : a;
+    else { const x = b[z - 2], y = b[z - 1];
+      c = (/[bcdgptf]/.test(x) && /[lr]/.test(y)) || (/[cpt]/.test(x) && y === "h") || ((x === "q" || x === "g") && y === "u" && !isV[z - 1]) ? z - 2 : z - 1; }
+    if (c >= 2 && w.length - c >= 3) cuts.push(c);
+  }
+  if (!cuts.length) return word;
+  const ch = [...w]; let out = ""; ch.forEach((x, i) => { out += (cuts.includes(i) ? "\u00ad" : "") + x; });
+  return m[1] + out + m[3];
 }
 /* Greek hyphenation, which the browser lacks (so justified Greek opened wide gaps): soft hyphens at the syllables, by the
    grammarians' rule: one consonant between vowels goes with the next; two or more go with the next if a Greek word can begin
@@ -289,6 +320,10 @@ const SRC = {
   G: () => "Strong’s Exhaustive Concordance (1890), from the Open Scriptures edition. The IPA is the Erasmian pronunciation, from the Greek.",
   H: () => "Strong’s Exhaustive Concordance (1890), from the Open Scriptures edition. The IPA is the Tiberian vowels the transliteration spells, stressed where Strong’s pronunciation puts it.",
 };
+/* the reader's own notes and highlights, kept in the browser (localStorage sophiaNotes: {n: {"john 1:1": text}, h: {...: 1}}) */
+const myNotes = () => { try { return Object.assign({ n: {}, h: {} }, JSON.parse(localStorage.sophiaNotes || "{}")); } catch (e) { return { n: {}, h: {} }; } };
+const saveNotes = M => { try { localStorage.sophiaNotes = JSON.stringify(M); } catch (e) {} };
+function markMine() { const M = myNotes(); document.querySelectorAll(".v, .row").forEach(el => { const k = `${book} ${ch}:${el.dataset.v}`; el.classList.toggle("mhl", !!M.h[k]); el.classList.toggle("mnote", !!M.n[k]); }); }
 /* the clicked form's parsings, from Lexica's tables (Koine: no dialects, no dual) */
 const LT = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? "/new/lexica/data/t/" : "https://ante-luvian.github.io/hexapla-talmud/lexica/t/";
 const JA = u => { if (!MEMO.has(u)) MEMO.set(u, fetch(u).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
@@ -412,7 +447,7 @@ function fillPv(root) {
   for (let [k, label, dir] of ORIG) {
     if (k === "o" && nt()) { label = "Greek"; dir = "ltr"; }
     const w = par && par[k] && par[k][String(v)];
-    if (w) panels.push([k, label, "", `<div class="orig" dir="${dir}">${w.map(([t, s, p]) => `<span${s ? ` data-s="${s}"` : ""}>${esc(t.normalize("NFC"))}</span>${p ? "" : " "}`).join("")}</div><div class="dictbox"></div>`]);
+    if (w) panels.push([k, label, "", `<div class="orig" dir="${dir}">${w.map(([t, s, p]) => `<span${s ? ` data-s="${s}"` : ""}>${k === "l" ? hyphLatin(esc(t.normalize("NFC"))) : esc(t.normalize("NFC"))}</span>${p ? "" : " "}`).join("")}</div><div class="dictbox"></div>`]);
   }
   const nv = net && net.v && net.v[String(v)];
   if (nv && nv.n.length) {
@@ -431,7 +466,9 @@ function fillPv(root) {
     const body = items.map(t => t.split("\n").map(l => `<p>${md(l)}</p>`).join("")).join("");
     panels.push(["c" + i + "|" + title, title, desc, body]);
   });
-  const group = k => k === "net" || k === "xref" || k === "quoted" ? "notes" : k[0] === "c" && k !== "c" ? "comm" : "lang";
+  const mk = `${book} ${ch}:${v}`, MN = myNotes();
+  panels.unshift(["mine", "My notes", "", `<textarea class="mynote" rows="4" aria-label="My notes">${esc(MN.n[mk] || "")}</textarea><label class="myhl"><input type="checkbox"${MN.h[mk] ? " checked" : ""}> Highlight</label>`]);
+  const group = k => k === "mine" || k === "net" || k === "xref" || k === "quoted" ? "notes" : k[0] === "c" && k !== "c" ? "comm" : "lang";
   const TABS = [["lang", "Languages"], ["notes", "Notes"], ["comm", "Commentary"]];
   const count = g => panels.filter(p => group(p[0]) === g).length;
   if (tab && !count(tab)) tab = TABS.map(x => x[0]).find(count) || tab;
@@ -453,6 +490,10 @@ function fillPv(root) {
   });
   side.querySelector(".tabbar .x").onclick = () => { tab = null; localStorage.newTab = ""; pick(verse); };
   side.querySelectorAll(".panel > header").forEach(h => h.onclick = () => { const p = h.parentNode; p.classList.toggle("shut"); open[p.dataset.k] = !p.classList.contains("shut"); localStorage.mockOpen = JSON.stringify(open); });
+  const ta = side.querySelector(".mynote"), hb = side.querySelector(".myhl input");
+  if (ta) ta.oninput = () => { const M = myNotes(); if (ta.value.trim()) M.n[mk] = ta.value; else delete M.n[mk]; saveNotes(M); markMine(); };
+  if (hb) hb.onchange = () => { const M = myNotes(); if (hb.checked) M.h[mk] = 1; else delete M.h[mk]; saveNotes(M); markMine(); };
+  markMine();
   side.querySelectorAll(".panel [data-s]").forEach(b => b.onclick = async () => {
     const pn = b.closest(".panel");
     side.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("on", x === b));
@@ -461,7 +502,7 @@ function fillPv(root) {
   });
 }
 document.addEventListener("keydown", e => {
-  if (e.target.tagName === "INPUT") return;
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
   const n = (text[String(ch)] || []).length;
   if (e.key === "ArrowDown" && verse < n) { e.preventDefault(); pick(verse + 1); }
   if (e.key === "ArrowUp" && verse > 1) { e.preventDefault(); pick(verse - 1); }
@@ -547,6 +588,7 @@ document.querySelector(".mbar input").addEventListener("keydown", async e => {
     return;
   }
   const r = parseRef(q);
+  if (!r && window.siteSearchGo && window.siteSearchGo()) return;
   if (!r) { e.target.setCustomValidity("Try a passage such as John 3:16, or a Strong’s number such as G26."); e.target.reportValidity(); return; }
   e.target.value = "";
   const meta = books.find(x => x[1] === r[0]);
@@ -554,5 +596,5 @@ document.querySelector(".mbar input").addEventListener("keydown", async e => {
   const on = document.querySelector(".v.on, .row.on"); if (on && r[2] > 1) on.scrollIntoView({block: "center"});
 });
 document.querySelector(".mbar input").addEventListener("input", e => e.target.setCustomValidity(""));</script>
-<script src="/new/new.js?v=4053ecb7"></script>
+<script src="/new/new.js?v=67f5b64d"></script>
 </body></html>

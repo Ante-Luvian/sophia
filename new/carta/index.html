@@ -77,7 +77,8 @@ const svg = $("svg"), map = $("map");
 /* where a stop's line is read: the Bible in the Hexapla, the Odyssey in Homer's */
 function refHref(ref) {
   const m = /^Odyssey (\d+):(\d+)$/.exec(ref); if (m) return `/new/hexapla/homer/#${encodeURIComponent(`Odyssey ${m[1]}.${m[2]}`)}`;
-  if (/^(Aeneid|The Canterbury Tales) /.test(ref)) return null;
+  const a = /^Aeneid (\d+):(\d+)$/.exec(ref); if (a) return `/new/hexapla/virgil/#${encodeURIComponent(`Aeneid ${a[1]}.${a[2]}`)}`;
+  if (/^The Canterbury Tales /.test(ref)) return null;
   return `/new/hexapla/#${encodeURIComponent(ref)}`;
 }
 

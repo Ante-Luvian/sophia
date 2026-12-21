@@ -48,6 +48,10 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .list .lay { display: flex; gap: 16px; margin: -2px 18px 4px; font: 13px var(--sans); color: var(--muted); }
 .list .wk { display: block; width: calc(100% - 36px); margin: 4px 18px 6px; font: 14px var(--serif); padding: 4px 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; }
 .info .wl { display: flex; flex-wrap: wrap; gap: 2px 12px; font: 14px var(--sans); } .info .wl a { color: var(--red); text-decoration: none; }
+.info .cs p { margin: 0 0 10px; text-align: justify; hyphens: auto; } .info .cs .ln { font: 11px var(--sans); color: var(--muted); text-decoration: none; margin-right: 6px; }
+.info .cs .cp { color: var(--red); cursor: pointer; border-bottom: 1px dotted currentColor; } .info .cs .cp.on, .info .cs .cp:hover { background: color-mix(in srgb, var(--red) 18%, transparent); }
+.map.ships #dots { display: none; } .map.ships #era circle:not(.lit) { fill: var(--muted); opacity: .7; }
+#era .lit { fill: var(--red) !important; } #era circle.lit { r: calc(6px * var(--k)); } #era text.lit { display: inline !important; font-weight: 600; }
 .list .lay label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 .info .ps p { margin: 0 0 4px; font-size: 16px; line-height: 1.5; }
 .info .ps a { color: var(--red); text-decoration: none; font: 13px var(--sans); } .info .ps a:hover { text-decoration: underline; }
@@ -208,7 +212,7 @@ function list() {
   const q = $("q").value.trim().toLowerCase(), box = $("res");
   if (!q) {
     box.innerHTML = GROUPS.map(g => { const js = journeys.filter(j => j.group === g); return js.length ? `<h3>${g}</h3>` + js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}</a>`).join("") : ""; }).join("")
-      + `<h3>Peoples</h3><a href="#h/">Herodotus' peoples</a>`
+      + `<h3>Peoples</h3><a href="#h/">Herodotus' peoples</a><a href="#s/">The Catalogue of Ships</a>`
       + `<h3>Eras</h3>` + YEARS.map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
       + `<h3>Diadochi</h3>` + [-323, -318, -315, -307, -301, -291, -281].map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
       + (overlays.length ? `<h3>Overlays</h3>` + overlays.map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") : "")
@@ -328,6 +332,27 @@ async function showHerodotus() {
   $("info").scrollTop = 0;
   fit(era.pts.map(p => [p[4], p[3]]), .05);
 }
+/* the Catalogue of Ships: the names in the text light their places on the map */
+async function showShips() {
+  cur = null; at = -1; sel = ""; $("route").innerHTML = "";
+  const d = await J("ships.json"); if (!d) return;
+  era = { pts: d.p.map(([w, , , lat, lon]) => [w, "", "", lon, lat]) };
+  document.title = `The Catalogue of Ships | Carta | Soφia`; $("map").classList.add("ships");
+  $("era").innerHTML = era.pts.map(([n, , , x, y], i) => `<circle class="pl op" cx="${X(x).toFixed(3)}" cy="${Y(y).toFixed(3)}" data-o="${i}"><title>${esc(n)}</title></circle>`).join("")
+    + era.pts.map(([n, , , x, y], i) => `<text class="pln op" data-o="${i}" x="${(X(x) + .06).toFixed(3)}" y="${(Y(y) - .05).toFixed(3)}">${esc(n)}</text>`).join("");
+  const rx = new RegExp("\\b(" + [...new Set(d.p.map(p => p[0]))].join("|") + ")\\b", "g");
+  $("info").innerHTML = `<h1>The Catalogue of Ships</h1><div class="cs">` + d.s.map(([sec, tx]) => `<p data-sec="${sec}"><a class="ln" href="/new/scriptorium/#read/iliad/${d.n}/${sec}">2.${sec}</a>`
+    + esc(tx).replace(rx, w => { const i = d.p.findIndex(p => p[0] === w && (!p[1] || p[1] === sec)); return i < 0 ? w : `<span class="cp" data-o="${i}">${w}</span>`; }) + `</p>`).join("") + `</div>`;
+  const light = is => { $("era").querySelectorAll(".lit").forEach(e => e.classList.remove("lit")); is.forEach(i => $("era").querySelectorAll(`[data-o="${i}"]`).forEach(e => e.classList.add("lit"))); };
+  const cs = $("info").querySelector(".cs");
+  cs.addEventListener("mouseover", e => { const s = e.target.closest(".cp"), p = e.target.closest("p");
+    light(s ? [s.dataset.o] : p ? [...p.querySelectorAll(".cp")].map(x => x.dataset.o) : []); });
+  cs.addEventListener("mouseleave", () => light([]));
+  cs.addEventListener("click", e => { const s = e.target.closest(".cp"); if (s) pickPoint(+s.dataset.o, true); });
+  era.onpick = i => { cs.querySelectorAll(".cp.on").forEach(x => x.classList.remove("on")); const s = cs.querySelector(`.cp[data-o="${i}"]`); if (s) { s.classList.add("on"); s.scrollIntoView({ block: "nearest", behavior: "smooth" }); } };
+  $("info").scrollTop = 0;
+  fit(era.pts.map(p => [p[4], p[3]]), .05);
+}
 async function showOverlay(k) {
   const o = overlays.find(x => x[0] === k); if (!o) return;
   cur = null; at = -1; era = null; $("route").innerHTML = "";
@@ -364,9 +389,10 @@ function showClassical(s) {
 }
 
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p|c|e|o|h)\/(.*)$/.exec(h);
-  if (!m || !/[eoh]/.test(m[1])) { era = null; $("era").innerHTML = ""; showEra.done = false; }
-  if (m && m[1] === "h") showHerodotus(); else if (m && m[1] === "o") showOverlay(m[2]); else if (m && m[1] === "e") showEra(m[2]); else if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);
+  const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p|c|e|o|h|s)\/(.*)$/.exec(h);
+  if (!m || m[1] !== "s") $("map").classList.remove("ships");
+  if (!m || !/[eohs]/.test(m[1])) { era = null; $("era").innerHTML = ""; showEra.done = false; }
+  if (m && m[1] === "s") showShips(); else if (m && m[1] === "h") showHerodotus(); else if (m && m[1] === "o") showOverlay(m[2]); else if (m && m[1] === "e") showEra(m[2]); else if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);
   else { cur = null; $("route").innerHTML = ""; $("info").innerHTML = ""; fit([[46, -6], [28, 50]], 0); }
   mark();
   try { if (m) localStorage.newCartaPlace = h; } catch (e) {}

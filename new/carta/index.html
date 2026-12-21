@@ -17,7 +17,13 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .panes > * { overflow-y: auto; min-height: 0; }
 .list { background: var(--pane); border-right: 1px solid var(--rule); padding: 14px 0 30px; }
 .list .q { position: sticky; top: 0; z-index: 2; display: block; width: calc(100% - 28px); margin: 0 14px 10px; font: 16px var(--serif); padding: 7px 10px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; box-shadow: 0 -14px 0 14px var(--pane); }
-.info figure.pot { margin: 6px 0 14px; } .info figure.pot img { display: block; max-width: 100%; max-height: 260px; margin: 0 auto; border-radius: 3px; }
+.info .coins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 16px; }
+.info .coins a { display: flex; gap: 2px; background: #fff1; border-radius: 4px; padding: 4px; }
+.info .coins img { width: 50%; height: 70px; object-fit: contain; }
+.info figure.pot { margin: 6px 0 14px; } .info .coins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 16px; }
+.info .coins a { display: flex; gap: 2px; background: #fff1; border-radius: 4px; padding: 4px; }
+.info .coins img { width: 50%; height: 70px; object-fit: contain; }
+.info figure.pot img { display: block; max-width: 100%; max-height: 260px; margin: 0 auto; border-radius: 3px; }
 .list details.g > summary { list-style: none; cursor: pointer; font: 600 11.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--red); margin: 16px 18px 4px; }
 .list details.g > summary::-webkit-details-marker { display: none; }
 .list details.g > summary::after { content: " +"; } .list details.g[open] > summary::after { content: " −"; }
@@ -387,6 +393,10 @@ async function showHoard(i) {
   sel = "k/" + i; document.title = `${h[0]} | Carta | Soφia`;
   $("info").innerHTML = `<h1>${esc(h[4].split(/[,(;]/)[0].trim() || h[0])}</h1><p class="kind">${esc(h[0])}</p>`
     + `<p>${esc(h[4])}</p>` + (h[3] != null ? `<p>Closed ${yl(h[3])}</p>` : "") + `<p class="more"><a href="${h[5]}" target="_blank" rel="noopener">Contents</a></p>`;
+  if (!showHoard.coins) showHoard.coins = (await J("hoard_coins.json")) || {};
+  const cs = showHoard.coins[i];
+  if (cs && sel === "k/" + i) $("info").insertAdjacentHTML("beforeend", `<h2>Coins like these</h2><div class="coins">`
+    + cs.map(([o, r, u, l]) => `<a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(l)}"><img src="${esc(o)}" loading="lazy" alt="" onerror="this.parentNode.remove()">${r ? `<img src="${esc(r)}" loading="lazy" alt="">` : ""}</a>`).join("") + `</div>`);
   $("info").scrollTop = 0;
   if (vb.w > 12) fit([[h[1], h[2]]], 1.2); else { vb.x = X(h[2]) - vb.w / 2; vb.y = Y(h[1]) - vb.h / 2; view(); }
 }

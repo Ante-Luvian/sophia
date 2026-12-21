@@ -231,8 +231,9 @@ function list() {
       + sec("Eras", YEARS.map(y => `<a href="#e/${y}">${yl(y)}</a>`).join(""))
       + sec("Diadochi", [-323, -318, -315, -307, -301, -291, -281].map(y => `<a href="#e/${y}">${yl(y)}</a>`).join(""))
       + sec("Cultures", overlays.filter(o => o[2] === "c").map(([k, l, , d]) => `<a href="#o/${k}">${esc(l)}<small>${esc(d || "")}</small></a>`).join(""))
-      + sec("Overlays", overlays.filter(o => o[2] !== "c").map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") + `<a href="#k/">Coin hoards</a>`)
-      + `<p class="cr">Maps: Natural Earth, Pleiades, Cliopatria (CC BY), Ancient World Mapping Center (ODbL), Manzano-Agugliaro et al. (CC BY), Nomisma, Rado.NB, IntCal20, Wikimedia Commons. Bible places: Theographic, Easton, OpenBible.info.</p>`;
+      + sec("Ancient DNA", overlays.filter(o => o[2] === "d").map(([k, l, , d]) => `<a href="#o/${k}">${esc(l)}<small>${esc(d || "")}</small></a>`).join(""))
+      + sec("Overlays", overlays.filter(o => o[2] !== "c" && o[2] !== "d").map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") + `<a href="#k/">Coin hoards</a>`)
+      + `<p class="cr">Maps: Natural Earth, Pleiades, Cliopatria (CC BY), Ancient World Mapping Center (ODbL), Manzano-Agugliaro et al. (CC BY), Nomisma, Rado.NB, IntCal20, AADR, Wikimedia Commons. Bible places: Theographic, Easton, OpenBible.info.</p>`;
   } else {
     const js = journeys.filter(j => j.title.toLowerCase().includes(q) || j.stops.some(s => s.n.toLowerCase().startsWith(q)));
     const ps = Object.entries(places).filter(([, p]) => p[0].toLowerCase().startsWith(q)).map(([s, p]) => ["p/" + s, p[0], p[4], p[5].length])
@@ -408,7 +409,7 @@ async function showOverlay(k) {
     if (d.s) era = { pts: d.s.map(([n, x, y]) => [n, "", "", x, y]) };
     $("info").innerHTML = `<h1>${esc(o[1])}</h1>` + (o[3] ? `<p class="kind">${esc(o[3])}</p>` : "")
       + (d.img ? `<figure class="pot"><img src="pots/${d.img.f}" alt="${esc(o[1])} pottery" title="${esc(d.img.by)}"></figure>` : "")
-      + (d.s ? `<h2>${d.s.length} dated sites</h2><div class="sl">` + d.s.map(([n]) => `<a href="#o/${k}">${esc(n)}</a>`).join("") + `</div>` : "");
+      + (d.s ? `<h2>${d.s.length} ${k.startsWith("dna-") ? "places" : "dated sites"}</h2><div class="sl">` + d.s.map(([n]) => `<a href="#o/${k}">${esc(n)}</a>`).join("") + `</div>` : "");
     $("info").querySelectorAll(".sl a").forEach((a, i) => a.onclick = e => { e.preventDefault(); pickPoint(i, true); });
     fit(d.r.flat().map(([x, y]) => [y, x]), .05);
   }

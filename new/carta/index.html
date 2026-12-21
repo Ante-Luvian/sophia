@@ -41,6 +41,8 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .info .sl a { display: block; color: var(--ink); text-decoration: none; padding: 1px 0; } .info .sl a:hover, .info .sl a.on { color: var(--red); }
 .info .yr { width: 100%; margin: 4px 0 14px; accent-color: var(--red); }
 .map .path.ol { stroke-width: 1.2; opacity: .7; }
+.info .hp details { border-top: 1px solid var(--rule); } .info .hp summary { cursor: pointer; padding: 4px 0; }
+.info .hp summary small { font: 11px var(--sans); color: var(--muted); margin-left: 6px; } .info .hp details[open] summary { color: var(--red); }
 .info .sl small { font: 11px var(--sans); color: var(--muted); margin-left: 6px; }
 .map.nob .pl.b, .map.nob .pln.b, .map.noc .pl.c, .map.noc .pln.c { display: none !important; }
 .list .lay { display: flex; gap: 16px; margin: -2px 18px 4px; font: 13px var(--sans); color: var(--muted); }
@@ -203,6 +205,7 @@ function list() {
   const q = $("q").value.trim().toLowerCase(), box = $("res");
   if (!q) {
     box.innerHTML = GROUPS.map(g => { const js = journeys.filter(j => j.group === g); return js.length ? `<h3>${g}</h3>` + js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}</a>`).join("") : ""; }).join("")
+      + `<h3>Peoples</h3><a href="#h/">Herodotus' peoples</a>`
       + `<h3>Eras</h3>` + YEARS.map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
       + `<h3>Diadochi</h3>` + [-323, -318, -315, -307, -301, -291, -281].map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
       + (overlays.length ? `<h3>Overlays</h3>` + overlays.map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") : "")
@@ -298,11 +301,29 @@ function pickState(k) {
 /* a settlement of an overlay: marked on the map and in the list */
 function pickPoint(i, go) {
   if (!era || !era.pts) return; const p = era.pts[i];
+  if (era.onpick) era.onpick(i);
   document.querySelectorAll("#era .op").forEach(c => c.classList.toggle("on", c.tagName === "circle" && +c.dataset.o === i));
   const as = $("info").querySelectorAll(".sl a"); as.forEach((a, k) => a.classList.toggle("on", k === i));
   if (as[i]) as[i].scrollIntoView({ block: "nearest", behavior: "smooth" });
   document.querySelectorAll("#era .pln").forEach(x => x.classList.toggle("on", +x.dataset.o === i));
   if (go) { if (vb.w > 6) fit([[p[4], p[3]]], 1.5); else { vb.x = X(p[3]) - vb.w / 2; vb.y = Y(p[4]) - vb.h / 2; view(); } } else declutter();
+}
+/* Herodotus' peoples: every one he names, those Pleiades can place marked on the map, each with its passages */
+async function showHerodotus() {
+  cur = null; at = -1; sel = ""; $("route").innerHTML = "";
+  const hs = (await J("herodotus.json")) || [];
+  const placed = hs.map((h, i) => [h, i]).filter(([h]) => h[3] != null);
+  era = { pts: placed.map(([h]) => [h[0], "", "", h[4], h[3]]) };
+  document.title = `Herodotus' peoples | Carta | Soφia`;
+  $("era").innerHTML = era.pts.map(([n, , , x, y], i) => `<circle class="pl op" cx="${X(x).toFixed(3)}" cy="${Y(y).toFixed(3)}" data-o="${i}"><title>${esc(n)}</title></circle>`).join("")
+    + era.pts.map(([n, , , x, y], i) => `<text class="pln op" data-o="${i}" x="${(X(x) + .06).toFixed(3)}" y="${(Y(y) - .05).toFixed(3)}">${esc(n)}</text>`).join("");
+  $("info").innerHTML = `<h1>Herodotus' peoples</h1><div class="hp">` + hs.map((h, i) => `<details data-i="${i}"><summary>${esc(h[0])}<small>${h[1]}${h[3] == null ? "" : " •"}</small></summary><div class="ps">`
+    + h[5].map(([r, u, x]) => `<div><p>${esc(x)}</p><a href="${u}">${esc(r)}</a></div>`).join("") + (h[2] ? `<p><a href="#c/${h[2]}">${esc(h[0])}</a></p>` : "") + `</div></details>`).join("") + `</div>`;
+  const ds = [...$("info").querySelectorAll(".hp details")];
+  era.onpick = j => { const d = ds[placed[j][1]]; if (!d.open) { ds.forEach(x => x.open = x === d); } d.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
+  ds.forEach(d => d.addEventListener("toggle", () => { if (!d.open) return; const j = placed.findIndex(([, i]) => i === +d.dataset.i); if (j >= 0 && !pickPoint.busy) { pickPoint.busy = true; pickPoint(j, true); pickPoint.busy = false; } }));
+  $("info").scrollTop = 0;
+  fit(era.pts.map(p => [p[4], p[3]]), .05);
 }
 async function showOverlay(k) {
   const o = overlays.find(x => x[0] === k); if (!o) return;
@@ -339,9 +360,9 @@ function showClassical(s) {
 }
 
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p|c|e|o)\/(.+)$/.exec(h);
-  if (!m || !/[eo]/.test(m[1])) { era = null; $("era").innerHTML = ""; showEra.done = false; }
-  if (m && m[1] === "o") showOverlay(m[2]); else if (m && m[1] === "e") showEra(m[2]); else if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);
+  const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p|c|e|o|h)\/(.*)$/.exec(h);
+  if (!m || !/[eoh]/.test(m[1])) { era = null; $("era").innerHTML = ""; showEra.done = false; }
+  if (m && m[1] === "h") showHerodotus(); else if (m && m[1] === "o") showOverlay(m[2]); else if (m && m[1] === "e") showEra(m[2]); else if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);
   else { cur = null; $("route").innerHTML = ""; $("info").innerHTML = ""; fit([[46, -6], [28, 50]], 0); }
   mark();
   try { if (m) localStorage.newCartaPlace = h; } catch (e) {}

@@ -213,7 +213,7 @@ function drawBase() {
 }
 
 /* the list: the journeys by kind, or what the search finds (journeys, then places) */
-const GROUPS = ["Bible", "Classical", "Battles", "Medieval"];
+const GROUPS = ["Bible", "Classical", "Migrations", "Battles", "Medieval"];
 /* each kind folds; which are open is remembered */
 let opened; try { opened = JSON.parse(localStorage.newCartaOpen || "[]"); } catch (e) { opened = []; }
 const sec = (g, html) => `<details class="g" data-g="${g}"${opened.includes(g) ? " open" : ""}><summary>${g}</summary>${html}</details>`;
@@ -296,7 +296,7 @@ function showPlace(s) {
 /* the eras: every state and people of a year, each coloured, named at its middle (Cliopatria); the overlays (the
    Ancient World Mapping Center's Roman and Persian maps and roads; the Phoenician settlements) */
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-const YEARS = [-3000, -2500, -2000, -1750, -1500, -1250, -1000, -900, -800, -700, -600, -500, -400, -330, -300, -250, -200, -150, -100, -50, 1, 100, 200, 300, 400, 500, 600, 700];
+const YEARS = [-3000, -2500, -2000, -1750, -1500, -1250, -1000, -900, -800, -700, -600, -500, -400, -330, -300, -250, -200, -150, -100, -50, 1, 100, 200, 300, 375, 400, 450, 476, 500, 526, 600, 700];
 const yl = y => y < 0 ? `${-y} BC` : `AD ${y}`;
 let states = null, changes = [];
 async function loadStates() {

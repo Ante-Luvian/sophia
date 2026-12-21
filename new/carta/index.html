@@ -30,6 +30,11 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .map .river { fill: none; stroke: var(--river); stroke-width: .9; vector-effect: non-scaling-stroke; }
 .map .pl { fill: var(--muted); opacity: .55; r: calc(2.2px * var(--k, 1)); cursor: pointer; }
 .map .pl.c { fill: var(--cl); }
+.map .st8 { stroke: var(--ink); stroke-opacity: .35; stroke-width: .7; vector-effect: non-scaling-stroke; fill-opacity: .3; cursor: pointer; }
+.map .st8:hover, .map .st8.on { fill-opacity: .55; stroke-opacity: .8; }
+.map .st8n { font: italic calc(12px * var(--k, 1)) var(--serif); fill: var(--ink); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--land); stroke-width: calc(2.5px * var(--k, 1)); opacity: .85; }
+.info .sl a { display: block; color: var(--ink); text-decoration: none; padding: 1px 0; } .info .sl a:hover, .info .sl a.on { color: var(--red); }
+.info .sl small { font: 11px var(--sans); color: var(--muted); margin-left: 6px; }
 .map.nob .pl.b, .map.nob .pln.b, .map.noc .pl.c, .map.noc .pln.c { display: none !important; }
 .list .lay { display: flex; gap: 16px; margin: -2px 18px 4px; font: 13px var(--sans); color: var(--muted); }
 .list .lay label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
@@ -67,7 +72,7 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a><a class="on" href="/new/carta/">Carta</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
 <div class="panes"><aside class="list"><input class="q" id="q" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"><div class="lay"><label><input type="checkbox" id="lb" checked>Bible</label><label><input type="checkbox" id="lc" checked>Classical</label></div><div id="res"></div></aside>
-<main class="map" id="map"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="base"></g><g id="dots"></g><g id="route"></g></svg>
+<main class="map" id="map"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="base"></g><g id="era"></g><g id="dots"></g><g id="route"></g></svg>
 <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div></main>
 <aside class="info" id="info"></aside></div>
 <script>
@@ -78,7 +83,7 @@ const J = u => fetch(DATA + u).then(r => r.ok ? r.json() : null).catch(() => nul
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const $ = id => document.getElementById(id);
 const K = Math.cos(36 * Math.PI / 180), X = lon => lon * K, Y = lat => -lat;
-let base, places, classical = {}, journeys, cur = null, at = -1, vb = { x: X(-8), y: Y(50), w: X(58) - X(-8), h: 30 };
+let base, places, classical = {}, journeys, eras = [], era = null, cur = null, at = -1, vb = { x: X(-8), y: Y(50), w: X(58) - X(-8), h: 30 };
 const svg = $("svg"), map = $("map");
 
 /* where a stop's line is read: the Bible in the Hexapla, the Odyssey in Homer's */
@@ -140,7 +145,8 @@ map.addEventListener("pointermove", e => { if (!drag) return; const r = map.getB
   vb.x = drag[2] - dx / r.width * vb.w; vb.y = drag[3] - dy / r.height * vb.h; view(); });
 map.addEventListener("pointerup", e => { const moved = drag && drag[4]; drag = null; map.classList.remove("drag");
   if (moved) return; const t = document.elementFromPoint(e.clientX, e.clientY);
-  if (t && t.dataset.h) location.hash = t.dataset.h; else if (t && t.dataset.i != null) pickStop(+t.dataset.i, true); });
+  if (t && t.dataset.h) location.hash = t.dataset.h;
+  else if (t && t.dataset.s != null) pickState(+t.dataset.s); else if (t && t.dataset.i != null) pickStop(+t.dataset.i, true); });
 addEventListener("resize", view);
 
 /* the base map and the Bible's places */
@@ -158,7 +164,8 @@ const GROUPS = ["Bible", "Classical", "Battles", "Medieval"];
 function list() {
   const q = $("q").value.trim().toLowerCase(), box = $("res");
   if (!q) {
-    box.innerHTML = GROUPS.map(g => { const js = journeys.filter(j => j.group === g); return js.length ? `<h3>${g}</h3>` + js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}</a>`).join("") : ""; }).join("");
+    box.innerHTML = GROUPS.map(g => { const js = journeys.filter(j => j.group === g); return js.length ? `<h3>${g}</h3>` + js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}</a>`).join("") : ""; }).join("")
+      + (eras.length ? `<h3>Eras</h3>` + eras.map(([f, l]) => `<a href="#e/${f}">${esc(l)}</a>`).join("") : "");
   } else {
     const js = journeys.filter(j => j.title.toLowerCase().includes(q) || j.stops.some(s => s.n.toLowerCase().startsWith(q)));
     const ps = Object.entries(places).filter(([, p]) => p[0].toLowerCase().startsWith(q)).map(([s, p]) => ["p/" + s, p[0], p[4], p[5].length])
@@ -215,6 +222,28 @@ function showPlace(s) {
   if (vb.w > 12) fit([[p[1], p[2]]], 1.2); else { vb.x = X(p[2]) - vb.w / 2; vb.y = Y(p[1]) - vb.h / 2; view(); }
 }
 
+/* an era: the states and peoples of the time, each coloured, named at its middle */
+const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+async function showEra(f) {
+  const i = eras.findIndex(e => e[0] === f); if (i < 0) return;
+  cur = null; at = -1; $("route").innerHTML = "";
+  const fs = await J("eras/" + f + ".json"); if (!fs) return;
+  era = { f, i, fs };
+  document.title = `${eras[i][1]} | Carta | Soφia`;
+  $("era").innerHTML = fs.map(([n, , , , , rs], k) => `<path class="st8" data-s="${k}" style="fill:hsl(${hue(n)},45%,55%)" d="${rs.map(r => line(r) + "Z").join("")}"><title>${esc(n)}</title></path>`).join("")
+    + fs.map(([n, , x, y, a]) => a > 4 ? `<text class="st8n" x="${X(x).toFixed(2)}" y="${Y(y).toFixed(2)}">${esc(n)}</text>` : "").join("");
+  $("info").innerHTML = `<h1>${esc(eras[i][1])}</h1><div class="sl">` + fs.map(([n, sub], k) => `<a href="#e/${f}" data-s="${k}">${esc(n)}${sub && sub !== n ? `<small>${esc(sub)}</small>` : ""}</a>`).join("") + `</div>`;
+  $("info").querySelectorAll(".sl a").forEach(a => a.onclick = e => { e.preventDefault(); pickState(+a.dataset.s); });
+  $("info").scrollTop = 0;
+  if (!showEra.done) { fit([[46, -6], [28, 50]], 0); showEra.done = true; }
+}
+function pickState(k) {
+  if (!era) return; const s = era.fs[k];
+  document.querySelectorAll("#era .st8").forEach(p => p.classList.toggle("on", +p.dataset.s === k));
+  $("info").querySelectorAll(".sl a").forEach(a => a.classList.toggle("on", +a.dataset.s === k));
+  const pts = s[5].flat().map(([x, y]) => [y, x]); fit(pts, .1);
+}
+
 /* a classical place: the passages of the historians and geographers that name it */
 function showClassical(s) {
   const p = classical[s]; if (!p) return;
@@ -231,15 +260,18 @@ function showClassical(s) {
 }
 
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p|c)\/(.+)$/.exec(h);
-  if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);
+  const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p|c|e)\/(.+)$/.exec(h);
+  if (!m || m[1] !== "e") { era = null; $("era").innerHTML = ""; showEra.done = false; }
+  if (m && m[1] === "e") showEra(m[2]); else if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);
   else { cur = null; $("route").innerHTML = ""; $("info").innerHTML = ""; fit([[46, -6], [28, 50]], 0); }
   mark();
   try { if (m) localStorage.newCartaPlace = h; } catch (e) {}
 }
 /* the arrow keys walk the journey, stop by stop */
 document.addEventListener("keydown", e => {
-  if (!cur || e.target.closest("input, textarea") || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target.closest("input, textarea") || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (era && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { const n = eras[era.i + (e.key === "ArrowRight" ? 1 : -1)]; if (n) { e.preventDefault(); location.hash = "e/" + n[0]; } return; }
+  if (!cur) return;
   if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); pickStop(Math.min(at + 1, cur.stops.length - 1), false); }
   if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); pickStop(Math.max(at - 1, 0), false); }
 });
@@ -251,8 +283,8 @@ const lay = () => { map.classList.toggle("nob", !$("lb").checked); map.classList
   try { localStorage.newCartaLayers = (+$("lb").checked) + "" + (+$("lc").checked); } catch (e) {} };
 try { const l = localStorage.newCartaLayers; if (l) { $("lb").checked = l[0] === "1"; $("lc").checked = l[1] === "1"; } } catch (e) {}
 $("lb").onchange = $("lc").onchange = lay;
-Promise.all([J("base.json"), J("places.json"), J("journeys.json"), J("classical.json")]).then(([b, p, j, c]) => {
-  base = b; places = p || {}; journeys = j || []; classical = c || {};
+Promise.all([J("base.json"), J("places.json"), J("journeys.json"), J("classical.json"), J("eras.json")]).then(([b, p, j, c, e]) => {
+  base = b; places = p || {}; journeys = j || []; classical = c || {}; eras = e || [];
   lay();
   if (!base) return;
   drawBase(); list();

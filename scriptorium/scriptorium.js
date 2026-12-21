@@ -391,11 +391,12 @@
       return { head: head, html: p.split('\n').map(inline).join('<br>'), poem: p.indexOf('\n') >= 0 };
     }).filter(function (p) { return p.html; });
   }
-  function renderChapter(rows) {
+  function renderChapter(rows, ch) {
     var html = '', run = '';
     function flush() { if (run) { html += '<p>' + run + '</p>'; run = ''; } }
     rows.forEach(function (r) {
-      var n = '<sup class="vn">' + esc(r[0]) + '</sup>';
+      // (each verse or section a place of its own: #read/<slug>/<chapter>/<verse>, its number the link)
+      var n = '<sup class="vn" id="v' + ch + '-' + esc(r[0]) + '"><a href="#read/' + book.slug + '/' + ch + '/' + encodeURIComponent(r[0]) + '">' + esc(r[0]) + '</a></sup>';
       var ps = paras(r[1]);
       ps.forEach(function (p, i) {
         var lead = i === 0 ? n : '';
@@ -414,7 +415,8 @@
   /* the entire book on one page: its chunks appended in order as the reader nears the end (a long book is never
      fetched all at once), each chapter under its heading; the chapter in view is shown in the picker and remembered */
   var wholeOf = null, wholeNext = 0, wholeBusy = null;
-  function showWhole(b, n) {
+  function toVerse(n, v) { var e = v && $('v' + n + '-' + v); if (!e) return false; (e.closest('p') || e).scrollIntoView(); return true; }
+  function showWhole(b, n, v) {
     var chunkCount = b.ch[b.ch.length - 1][1] + 1;
     document.title = b.t + ' | Scriptorium | Soφia';
     $('r-chname').hidden = true;
@@ -431,7 +433,7 @@
         if (wholeOf !== b.slug) return;
         $('r-text').insertAdjacentHTML('beforeend', rows.map(function (r, j) {
           return '<section class="wch" data-n="' + (first + j + 1) + '"><h2 class="chhead" id="ch-' + (first + j + 1) + '">' +
-            esc(b.ch[first + j][0]) + '</h2>' + renderChapter(r[1]) + '</section>';
+            esc(b.ch[first + j][0]) + '</h2>' + renderChapter(r[1], first + j + 1) + '</section>';
         }).join(''));
         wholeNext = k + 1;
         wholeBusy = null;
@@ -443,6 +445,7 @@
     var want = b.ch[n - 1][1];
     function upTo() { return wholeNext > want ? Promise.resolve() : more().then(upTo); }
     return upTo().then(function () {
+      if (toVerse(n, v)) return;
       if (n === 1) window.scrollTo(0, 0);
       else { var h = $('ch-' + n); if (h) h.scrollIntoView(); }
     });
@@ -509,7 +512,7 @@
     window.scrollTo(0, 0);
   }
   function rerender() { wholeOf = null; if (book) showBook(book.slug, +$('r-ch').value); }
-  function showBook(slug, n) {
+  function showBook(slug, n, v) {
     $('cat').hidden = true; $('coll').hidden = true; $('index').hidden = true; $('reader').hidden = false;
     var w = workBy[slug];
     var p = book && book.slug === slug ? Promise.resolve(book) : get(BASE + slug + '.json').then(function (b) {
@@ -537,7 +540,7 @@
       store('scr-place-' + slug, n);
       $('r-whole').hidden = count < 2;
       $('r-whole').textContent = opt.whole ? 'Chapter by chapter' : 'Entire book';
-      if (opt.whole && count > 1) return showWhole(b, n);
+      if (opt.whole && count > 1) return showWhole(b, n, v);
       wholeOf = null;
       $('r-more').hidden = true;
       var c = b.ch[n - 1], k = c[1];
@@ -550,8 +553,8 @@
         if (book !== b || +$('r-ch').value !== n) return;
         // (a chunk holds a run of chapters in order: this one's place in it)
         var mine = rows[n - 1 - b.ch.findIndex(function (x) { return x[1] === k; })];
-        $('r-text').innerHTML = mine ? renderChapter(mine[1]) : '<p class="wait">This chapter is missing.</p>';
-        window.scrollTo(0, 0);
+        $('r-text').innerHTML = mine ? renderChapter(mine[1], n) : '<p class="wait">This chapter is missing.</p>';
+        if (!toVerse(n, v)) window.scrollTo(0, 0);
       });
     }).catch(function () {
       $('r-text').innerHTML = '<p class="wait">This book couldn&#8217;t be loaded. <a href="#">Back to the catalogue</a>.</p>';
@@ -614,8 +617,8 @@
   // ── routes and controls ───────────────────────────────────────────────────
   function route() {
     var h = decodeURIComponent(location.hash.slice(1));
-    var m = /^read\/([^/]+)(?:\/(\d+))?$/.exec(h);
-    if (m) { showBook(m[1], m[2] ? +m[2] : null); return; }
+    var m = /^read\/([^/]+)(?:\/(\d+)(?:\/([^/]+))?)?$/.exec(h);
+    if (m) { showBook(m[1], m[2] ? +m[2] : null, m[3]); return; }
     var k = /^col\/([^/]+)$/.exec(h);
     if (k) { $('index').hidden = true; showColl(k[1]); return; }
     if (h === 'index') { showIndex(); return; }

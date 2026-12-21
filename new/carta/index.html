@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carta | Soφia</title>
+<style>
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-400-italic.woff2) format("woff2"); font-style: italic; }
+@font-face { font-family: "EB Garamond"; src: url(/fonts/eb-garamond-600-normal.woff2) format("woff2"); font-weight: 600; }
+:root { --bg: #fff; --hover: #faf8f3; --on: #fdf9ec; --trk: #ebe6dc; --ink: #22201c; --muted: #77716a; --rule: #e4dfd6; --pane: #f7f5f0; --red: #a3211b;
+  --sea: #e9eef0; --land: #f8f4ea; --coast: #c9bfae; --river: #9fb4c0;
+  --sans: "Segoe UI", system-ui, sans-serif; --serif: "EB Garamond", "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif; }
+:root[data-theme="dark"] { --sea: #0f1418; --land: #29231b; --coast: #4e4639; --river: #3d5563; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); background: var(--bg); font: 18px/1.6 var(--serif); }
+.panes { display: grid; grid-template-columns: 270px minmax(0, 1fr) 400px; min-height: 0; }
+.panes > * { overflow-y: auto; min-height: 0; }
+.list { background: var(--pane); border-right: 1px solid var(--rule); padding: 14px 0 30px; }
+.list .q { position: sticky; top: 0; z-index: 2; display: block; width: calc(100% - 28px); margin: 0 14px 10px; font: 16px var(--serif); padding: 7px 10px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; box-shadow: 0 -14px 0 14px var(--pane); }
+.list h3 { font: 600 11.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--red); margin: 16px 18px 4px; }
+.list a { display: block; padding: 4px 18px; text-decoration: none; color: var(--ink); line-height: 1.3; }
+.list a:hover { background: var(--trk); } .list a.on { background: var(--red); color: #fff; }
+.list a small { font: 11px var(--sans); color: var(--muted); margin-left: 6px; } .list a.on small { color: #fff; }
+.list .none { padding: 5px 18px; color: var(--muted); font-style: italic; }
+.map { position: relative; overflow: hidden !important; background: var(--sea); cursor: grab; touch-action: none; }
+.map.drag { cursor: grabbing; }
+.map svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.map .land { fill: var(--land); stroke: var(--coast); stroke-width: .8; vector-effect: non-scaling-stroke; }
+.map .lake { fill: var(--sea); stroke: var(--coast); stroke-width: .6; vector-effect: non-scaling-stroke; }
+.map .river { fill: none; stroke: var(--river); stroke-width: .9; vector-effect: non-scaling-stroke; }
+.map .pl { fill: var(--muted); opacity: .55; r: calc(2.2px * var(--k, 1)); cursor: pointer; }
+.map .pl:hover, .map .pl.on { fill: var(--red); opacity: 1; r: calc(4px * var(--k, 1)); }
+.map .pln { font: calc(11px * var(--k, 1)) var(--sans); fill: var(--muted); pointer-events: none; }
+.map .path { fill: none; stroke: var(--red); stroke-width: 2.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: .85; }
+.map .st { fill: var(--red); stroke: var(--bg); stroke-width: 1.5; vector-effect: non-scaling-stroke; r: calc(5px * var(--k, 1)); cursor: pointer; }
+.map .st.a { fill: var(--bg); stroke: var(--red); stroke-width: 2; }
+.map .st.on { r: calc(8px * var(--k, 1)); }
+.map .stn { font: calc(14px * var(--k, 1)) var(--serif); fill: var(--ink); paint-order: stroke; stroke: var(--land); stroke-width: calc(3px * var(--k, 1)); pointer-events: none; }
+.map .stn.on { fill: var(--red); font-weight: 600; }
+.zoom { position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 4px; z-index: 3; }
+.zoom button { width: 32px; height: 32px; font: 18px/1 var(--sans); background: var(--bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; cursor: pointer; }
+.info { border-left: 1px solid var(--rule); padding: 24px 28px 60px; text-align: justify; hyphens: auto; }
+.info h1 { font: 400 2rem/1.2 var(--serif); margin: 0 0 8px; text-align: left; }
+.info .kind { font: 12px var(--sans); color: var(--muted); margin: 0 0 12px; }
+.info p { margin: 0 0 12px; }
+.info ol { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: s; }
+.info ol li { counter-increment: s; position: relative; padding: 8px 6px 8px 34px; border-top: 1px solid var(--rule); cursor: pointer; font-size: 16px; line-height: 1.45; }
+.info ol li::before { content: counter(s); position: absolute; left: 6px; top: 9px; font: 600 12px var(--sans); color: var(--red); }
+.info ol li:hover { background: var(--hover); } .info ol li.on { background: var(--on); }
+.info ol li b { display: block; font-weight: 600; }
+.info ol li a, .info .vs a { color: var(--red); text-decoration: none; font: 13px var(--sans); }
+.info ol li a:hover, .info .vs a:hover { text-decoration: underline; }
+.info h2 { font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--red); margin: 22px 0 6px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.info .vs { text-align: left; line-height: 1.7; }
+.info .vs a { margin-right: 10px; white-space: nowrap; }
+.info .jl a { display: block; color: var(--ink); text-decoration: none; } .info .jl a:hover { color: var(--red); }
+@media (max-width: 1100px) { .panes { grid-template-columns: 230px minmax(0, 1fr) 320px; } }
+@media (max-width: 760px) { .panes { grid-template-columns: 1fr; grid-template-rows: 30vh 50vh auto; } .list { border-right: 0; } }
+</style><link rel="stylesheet" href="/new/new.css?v=3f5532b7"></head>
+<body>
+<header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a><a class="on" href="/new/carta/">Carta</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
+<div class="panes"><aside class="list"><input class="q" id="q" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"><div id="res"></div></aside>
+<main class="map" id="map"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="base"></g><g id="dots"></g><g id="route"></g></svg>
+<div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div></main>
+<aside class="info" id="info"></aside></div>
+<script>
+/* Carta: the journeys of the Bible and the classics, stop by stop, and the Bible's places, on a map drawn from Natural
+   Earth's coastlines (make_carta.py, from ScriptureBot's data) */
+const DATA = "/new/carta/";
+const J = u => fetch(DATA + u).then(r => r.ok ? r.json() : null).catch(() => null);
+const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const $ = id => document.getElementById(id);
+const K = Math.cos(36 * Math.PI / 180), X = lon => lon * K, Y = lat => -lat;
+let base, places, journeys, cur = null, at = -1, vb = { x: X(-8), y: Y(50), w: X(58) - X(-8), h: 30 };
+const svg = $("svg"), map = $("map");
+
+/* where a stop's line is read: the Bible in the Hexapla, the Odyssey in Homer's */
+function refHref(ref) {
+  const m = /^Odyssey (\d+):(\d+)$/.exec(ref); if (m) return `/new/hexapla/homer/#${encodeURIComponent(`Odyssey ${m[1]}.${m[2]}`)}`;
+  if (/^(Aeneid|The Canterbury Tales) /.test(ref)) return null;
+  return `/new/hexapla/#${encodeURIComponent(ref)}`;
+}
+
+/* the view: kept to the map's shape; the marks and the names drawn the same size whatever the zoom */
+function view() {
+  const r = map.getBoundingClientRect(), aspect = r.width / Math.max(r.height, 1);
+  const cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2;
+  if (vb.w / vb.h > aspect) vb.h = vb.w / aspect; else vb.w = vb.h * aspect;
+  vb.x = cx - vb.w / 2; vb.y = cy - vb.h / 2;
+  svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  svg.style.setProperty("--k", vb.w / Math.max(r.width, 1));
+  $("dots").style.display = vb.w < 14 ? "" : "none";
+  $("dots").classList.toggle("named", vb.w < 7);
+  document.querySelectorAll("#dots .pln").forEach(t => t.style.display = vb.w < 7 ? "" : "none");
+  declutter();
+}
+/* the stops' names that would run into one another: the first kept, the later left out (the chosen stop's always shown) */
+function declutter() {
+  const kept = [], ts = [...document.querySelectorAll("#route .stn")];
+  ts.forEach(t => t.style.display = "");
+  ts.sort((a, z) => z.classList.contains("on") - a.classList.contains("on")).forEach(t => {
+    const b = t.getBBox(); if (kept.some(k => b.x < k.x + k.width && k.x < b.x + b.width && b.y < k.y + k.height && k.y < b.y + b.height)) t.style.display = "none"; else kept.push(b); });
+}
+function fit(pts, pad) {
+  if (!pts.length) return;
+  const xs = pts.map(p => X(p[1])), ys = pts.map(p => Y(p[0]));
+  let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const w = Math.max(x1 - x0, 2.5), h = Math.max(y1 - y0, 2.5), p = pad == null ? .18 : pad;
+  vb = { x: (x0 + x1) / 2 - w * (1 + p * 2) / 2, y: (y0 + y1) / 2 - h * (1 + p * 2) / 2, w: w * (1 + p * 2), h: h * (1 + p * 2) };
+  view();
+}
+function zoomAt(f, cx, cy) {
+  const nw = Math.min(Math.max(vb.w * f, .15), 120);
+  f = nw / vb.w;
+  vb = { x: cx - (cx - vb.x) * f, y: cy - (cy - vb.y) * f, w: vb.w * f, h: vb.h * f };
+  view();
+}
+const toMap = e => { const r = map.getBoundingClientRect(); return [vb.x + (e.clientX - r.left) / r.width * vb.w, vb.y + (e.clientY - r.top) / r.height * vb.h]; };
+map.addEventListener("wheel", e => { e.preventDefault(); const [cx, cy] = toMap(e); zoomAt(e.deltaY > 0 ? 1.25 : 0.8, cx, cy); }, { passive: false });
+map.addEventListener("dblclick", e => { const [cx, cy] = toMap(e); zoomAt(0.5, cx, cy); });
+$("zin").onclick = e => { e.stopPropagation(); zoomAt(0.66, vb.x + vb.w / 2, vb.y + vb.h / 2); };
+$("zout").onclick = e => { e.stopPropagation(); zoomAt(1.5, vb.x + vb.w / 2, vb.y + vb.h / 2); };
+let drag = null;
+map.addEventListener("pointerdown", e => { if (e.target.closest(".zoom")) return; drag = [e.clientX, e.clientY, vb.x, vb.y, false]; map.setPointerCapture(e.pointerId); });
+map.addEventListener("pointermove", e => { if (!drag) return; const r = map.getBoundingClientRect(), dx = e.clientX - drag[0], dy = e.clientY - drag[1];
+  if (Math.abs(dx) + Math.abs(dy) > 3) { drag[4] = true; map.classList.add("drag"); }
+  vb.x = drag[2] - dx / r.width * vb.w; vb.y = drag[3] - dy / r.height * vb.h; view(); });
+map.addEventListener("pointerup", e => { const moved = drag && drag[4]; drag = null; map.classList.remove("drag");
+  if (moved) return; const t = document.elementFromPoint(e.clientX, e.clientY);
+  if (t && t.dataset.p) location.hash = "p/" + t.dataset.p; else if (t && t.dataset.i != null) pickStop(+t.dataset.i, true); });
+addEventListener("resize", view);
+
+/* the base map and the Bible's places */
+const line = ln => "M" + ln.map(([x, y]) => `${X(x).toFixed(3)} ${Y(y).toFixed(3)}`).join("L");
+function drawBase() {
+  $("base").innerHTML = `<path class="land" d="${base.land.map(l => line(l) + "Z").join("")}"/><path class="lake" d="${base.lakes.map(l => line(l) + "Z").join("")}"/><path class="river" d="${base.rivers.map(line).join("")}"/>`;
+  $("dots").innerHTML = Object.entries(places).map(([s, p]) => `<circle class="pl" cx="${X(p[2]).toFixed(3)}" cy="${Y(p[1]).toFixed(3)}" data-p="${s}"><title>${esc(p[0])}</title></circle>`
+    + `<text class="pln" x="${(X(p[2]) + .06).toFixed(3)}" y="${(Y(p[1]) - .05).toFixed(3)}">${esc(p[0])}</text>`).join("");
+}
+
+/* the list: the journeys by kind, or what the search finds (journeys, then places) */
+const GROUPS = ["Bible", "Classical", "Medieval"];
+function list() {
+  const q = $("q").value.trim().toLowerCase(), box = $("res");
+  if (!q) {
+    box.innerHTML = GROUPS.map(g => { const js = journeys.filter(j => j.group === g); return js.length ? `<h3>${g}</h3>` + js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}</a>`).join("") : ""; }).join("");
+  } else {
+    const js = journeys.filter(j => j.title.toLowerCase().includes(q) || j.stops.some(s => s.n.toLowerCase().startsWith(q)));
+    const ps = Object.entries(places).filter(([, p]) => p[0].toLowerCase().startsWith(q)).sort((a, z) => a[1][0].length - z[1][0].length).slice(0, 40);
+    box.innerHTML = (js.length ? `<h3>Journeys</h3>` + js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}</a>`).join("") : "")
+      + (ps.length ? `<h3>Places</h3>` + ps.map(([s, p]) => `<a href="#p/${s}" data-p="${s}">${esc(p[0])}<small>${esc(p[4])}</small></a>`).join("") : "")
+      || `<p class="none">Not found</p>`;
+  }
+  mark();
+}
+function mark() { const h = decodeURIComponent(location.hash.slice(1)); document.querySelectorAll("#res a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + h)); }
+
+/* a journey: its line, its stops numbered, and the stops told in the pane */
+function showJourney(k) {
+  const j = journeys.find(x => x.k === k); if (!j) return;
+  cur = j; at = -1;
+  document.title = `${j.title} | Carta | Soφia`;
+  const pts = j.stops.map(s => [s.lat, s.lon]);
+  $("route").innerHTML = `<path class="path" d="${"M" + pts.map(p => `${X(p[1]).toFixed(3)} ${Y(p[0]).toFixed(3)}`).join("L")}"/>`
+    + j.stops.map((s, i) => `<circle class="st${s.a ? " a" : ""}" cx="${X(s.lon).toFixed(3)}" cy="${Y(s.lat).toFixed(3)}" data-i="${i}"><title>${esc(s.n)}</title></circle>`).join("")
+    + j.stops.map((s, i) => j.stops.findIndex(t => t.n === s.n) === i ? `<text class="stn" data-n="${i}" x="${X(s.lon).toFixed(3)}" y="${Y(s.lat).toFixed(3)}" dx="0.12" dy="-0.12">${esc(s.n)}</text>` : "").join("");
+  $("info").innerHTML = `<h1>${esc(j.title)}</h1><p>${esc(j.about)}</p><ol>` + j.stops.map((s, i) => { const u = refHref(s.ref);
+    return `<li data-i="${i}"><b>${esc(s.n)}</b>${esc(s.t)}${u ? ` <a href="${u}">${esc(s.ref)}</a>` : ""}</li>`; }).join("") + `</ol>`;
+  $("info").querySelectorAll("li").forEach(li => li.onclick = e => { if (!e.target.closest("a")) pickStop(+li.dataset.i, false); });
+  $("info").scrollTop = 0;
+  fit(pts);
+}
+function pickStop(i, fromMap) {
+  if (!cur) return; at = i;
+  document.querySelectorAll("#route .st").forEach(c => c.classList.toggle("on", +c.dataset.i === i));
+  const n = cur.stops[i].n; document.querySelectorAll("#route .stn").forEach(t => t.classList.toggle("on", t.textContent === n));
+  const li = $("info").querySelector(`li[data-i="${i}"]`);
+  $("info").querySelectorAll("li").forEach(x => x.classList.toggle("on", x === li));
+  if (li) li.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  declutter();
+  if (!fromMap) { const s = cur.stops[i], x = X(s.lon), y = Y(s.lat);
+    if (x < vb.x || x > vb.x + vb.w || y < vb.y || y > vb.y + vb.h) { vb.x = x - vb.w / 2; vb.y = y - vb.h / 2; view(); } }
+}
+
+/* a place: what Easton says of it, every verse that names it, and the journeys through it */
+function showPlace(s) {
+  const p = places[s]; if (!p) return;
+  cur = null; at = -1;
+  document.title = `${p[0]} | Carta | Soφia`;
+  document.querySelectorAll("#dots .pl").forEach(c => c.classList.toggle("on", c.dataset.p === s));
+  $("route").innerHTML = `<circle class="st${p[3] ? " a" : ""} on" cx="${X(p[2]).toFixed(3)}" cy="${Y(p[1]).toFixed(3)}"></circle><text class="stn on" x="${X(p[2]).toFixed(3)}" y="${Y(p[1]).toFixed(3)}" dx="0.12" dy="-0.12">${esc(p[0])}</text>`;
+  const js = journeys.filter(j => j.stops.some(x => x.p === s));
+  $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[4] ? `<p class="kind">${esc(p[4])}</p>` : ""}${p[6] ? `<p>${esc(p[6])}</p>` : ""}`
+    + (js.length ? `<h2>Journeys</h2><div class="jl">${js.map(j => `<a href="#j/${j.k}">${esc(j.title)}</a>`).join("")}</div>` : "")
+    + (p[5].length ? `<h2>${p[5].length === 1 ? "1 verse" : p[5].length + " verses"}</h2><div class="vs">${p[5].map(v => `<a href="/new/hexapla/#${encodeURIComponent(v)}">${esc(v)}</a>`).join("")}</div>` : "");
+  $("info").scrollTop = 0;
+  if (vb.w > 12) fit([[p[1], p[2]]], 1.2); else { vb.x = X(p[2]) - vb.w / 2; vb.y = Y(p[1]) - vb.h / 2; view(); }
+}
+
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p)\/(.+)$/.exec(h);
+  if (m && m[1] === "j") showJourney(m[2]); else if (m) showPlace(m[2]);
+  else { cur = null; $("route").innerHTML = ""; $("info").innerHTML = ""; fit([[46, -6], [28, 50]], 0); }
+  mark();
+  try { if (m) localStorage.newCartaPlace = h; } catch (e) {}
+}
+/* the arrow keys walk the journey, stop by stop */
+document.addEventListener("keydown", e => {
+  if (!cur || e.target.closest("input, textarea") || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); pickStop(Math.min(at + 1, cur.stops.length - 1), false); }
+  if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); pickStop(Math.max(at - 1, 0), false); }
+});
+$("q").addEventListener("input", list);
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") { const a = $("res").querySelector("a"); if (a) a.click(); } });
+addEventListener("hashchange", route);
+Promise.all([J("base.json"), J("places.json"), J("journeys.json")]).then(([b, p, j]) => {
+  base = b; places = p || {}; journeys = j || [];
+  if (!base) return;
+  drawBase(); list();
+  if (!location.hash && localStorage.newCartaPlace) history.replaceState(null, "", "#" + localStorage.newCartaPlace);
+  route();
+});
+</script>
+<script src="/new/new.js?v=1a5119f7"></script>
+</body></html>

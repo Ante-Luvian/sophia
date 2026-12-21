@@ -244,6 +244,9 @@ const KINDS = [["Bible", null], ["Apostles", ["ap-peter", "ap-andrew", "ap-james
   ["Migrations", null], ["India and China", ["buddha", "confucius", "xuanzang"]], ["Islam", ["muhammad", "khalid", "umar", "persia-conquest", "egypt-conquest", "ali", "husayn"]], ["Medieval wars", ["belisarius", "heathen-army", "hardrada", "1066", "crusade"]], ["The Mongols", ["genghis", "jebe-subutai", "batu", "hulagu"]], ["Voyages", ["zhenghe", "dias", "columbus", "cabot", "gama", "lavrador", "cabral", "vespucci", "magellan", "drake", "barentsz", "hudson", "tasman", "bering", "cook1", "cook3"]], ["The Americas", ["balboa", "ponce", "cortes", "pizarro", "cartier", "desoto", "coronado", "cardenas", "tovar", "alvarado", "mdiaz", "alarcon", "orellana", "ingram", "champlain", "lasalle", "lewis-clark"]]];
 const JY = {"abraham": -2000, "jacob": -1900, "joseph": -1850, "exodus": -1450, "joshua": -1400, "ark": -1100, "david": -1010, "elijah": -860, "jonah": -780, "exile": -586, "egypt": -4, "ministry": 28, "saul": 34, "philip": 34, "peter": 38, "paul1": 46, "paul2": 49, "paul3": 53, "rome": 59, "buddha": -480, "confucius": -497, "xuanzang": 629, "hanno": -500, "xerxes": -480, "anabasis": -401, "alexander": -334, "pytheas": -325, "hannibal": -218, "apollonius": 40, "huns": 370, "goths": 150, "visigoths": 376, "vandals": 406, "ostrogoths": 488, "anglosaxons": 449, "lombards": 568, "sicily": -415, "sulla": -88, "spartacus": -73, "crassus": -53, "triumvirs": -42, "britain": 43, "year69": 69, "trajan": 101, "constantine": 312, "julian": 363, "belisarius": 533, "varangians": 860, "vinland": 1000, "hardrada": 1030, "crusade": 1096, "muhammad": 570, "khalid": 633, "umar": 637, "ali": 656, "husayn": 680, "genghis": 1206, "batu": 1236, "hulagu": 1256, "zhenghe": 1431, "dias": 1487, "columbus": 1492, "cabot": 1497, "gama": 1497, "lavrador": 1499, "cabral": 1500, "vespucci": 1501, "balboa": 1513, "ponce": 1513, "magellan": 1519, "cortes": 1519, "pizarro": 1531, "cartier": 1534, "desoto": 1539, "coronado": 1540, "cardenas": 1540, "tovar": 1540, "alvarado": 1540, "mdiaz": 1540, "alarcon": 1540, "orellana": 1541, "ingram": 1568, "drake": 1577, "barentsz": 1596, "champlain": 1603, "hudson": 1609, "tasman": 1642, "lasalle": 1682, "bering": 1728, "cook1": 1768, "cook3": 1776, "ibnbattuta": 1325, "marcopolo": 1271, "canterbury": 1387, "return": -538, "caesar-gaul": -58, "caesar-civil": -49, "heathen-army": 865, "1066": 1066, "persia-conquest": 636, "egypt-conquest": 640, "jebe-subutai": 1220, "lewis-clark": 1804, "ap-peter": 40, "ap-andrew": 40, "ap-james": 40, "ap-john": 40, "ap-philip": 40, "ap-bartholomew": 40, "ap-thomas": 40, "ap-matthew": 40, "ap-matthias": 40, "ap-simon": 40, "ap-jude": 40, "ap-mark": 40, "ap-barnabas": 40};
 const MYTH = ["argonauts", "troy", "odyssey", "aeneid"];
+const APOSTLES = KINDS.find(([g]) => g === "Apostles")[1];
+const ownKind = j => j.y == null && (MYTH.includes(j.k) || APOSTLES.includes(j.k) || j.group === "Bible") ? (MYTH.includes(j.k) ? "Myth" : APOSTLES.includes(j.k) ? "Apostles" : "Bible") : null;
+const byYear = (a, z) => (JY[a.k] ?? 0) - (JY[z.k] ?? 0);
 const PERIODS = [["Bronze Age", -1200], ["Iron Age", -500], ["Antiquity", 300], ["Late Antiquity", 650], ["Early Middle Ages", 1000], ["High Middle Ages", 1300], ["Late Middle Ages", 1450], ["Age of Discovery", 1900]];
 const period = y => PERIODS.find(([, e]) => y < e)[0], jy = j => j.y != null ? j.y : JY[j.k];
 const KINGDOMS = ["israel-1000", "israel-900", "israel-800", "phoenician", "persia", "alexander", "hasmonean", "rome-60bc", "herod", "rome-117", "provinces-200", "provinces-300"];
@@ -267,8 +270,8 @@ function list() {
     $("tabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
     $("res").closest(".list").classList.remove("searching");
     box.innerHTML = `<div class="part" data-p="Journeys">`
-      + sec("Myth", jl(MYTH.map(k => byK[k]).filter(Boolean)))
-      + PERIODS.map(([p]) => { const js = journeys.filter(j => j.y == null && !MYTH.includes(j.k) && JY[j.k] != null && period(JY[j.k]) === p).sort((a, z) => JY[a.k] - JY[z.k]);
+      + ["Bible", "Apostles", "Myth"].map(g => sec(g, journeys.filter(j => ownKind(j) === g).sort(byYear).map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}${g === "Myth" ? "" : `<small>${yl(JY[j.k])}</small>`}</a>`).join(""))).join("")
+      + PERIODS.map(([p]) => { const js = journeys.filter(j => j.y == null && !ownKind(j) && JY[j.k] != null && period(JY[j.k]) === p).sort((a, z) => JY[a.k] - JY[z.k]);
           return js.length ? sec(p, js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}<small>${yl(JY[j.k])}</small></a>`).join("")) : ""; }).join("")
       + `</div><div class="part" data-p="Battles">`
       + PERIODS.map(([p]) => { const bs = journeys.filter(j => j.y != null && period(j.y) === p).sort((a, z) => a.y - z.y);
@@ -317,7 +320,7 @@ function whereIs(h) {
   const [k, v] = [h.slice(0, 1), h.slice(2)];
   if (k === "j") { const j = journeys.find(x => x.k === v); if (!j) return null;
     if (j.y != null) return ["Battles", period(j.y)];
-    return ["Journeys", MYTH.includes(v) ? "Myth" : JY[v] != null ? period(JY[v]) : j.group]; }
+    return ["Journeys", ownKind(j) || (JY[v] != null ? period(JY[v]) : j.group)]; }
   if (k === "e") return ["Maps", [-323, -318, -315, -307, -301, -291, -281].includes(+v) ? "Diadochi" : "Eras"];
   if (k === "o") { const o = overlays.find(x => x[0] === v); if (!o) return null;
     if (v === "roads") return ["Maps", "Roads and hoards"];
@@ -336,7 +339,7 @@ function trail() {
 new MutationObserver(() => { if (!$("info").querySelector(".trail") && location.hash.length > 1) trail(); }).observe($("info"), { childList: true });
 function home() {
   const ps = f => PERIODS.map(([p]) => p).filter(p => journeys.some(j => f(j) && period(jy(j)) === p));
-  const parts = [["Journeys", ["Myth", ...ps(j => j.y == null && JY[j.k] != null)]], ["Battles", ps(j => j.y != null)],
+  const parts = [["Journeys", ["Bible", "Apostles", "Myth", ...ps(j => j.y == null && !ownKind(j) && JY[j.k] != null)]], ["Battles", ps(j => j.y != null)],
     ["Maps", ["Eras", "Diadochi", "Kingdoms and empires", "Roads and hoards"]], ["Peoples", ["In the texts", "Cultures", "Ancient DNA"]]];
   $("info").innerHTML = `<div class="home"><h1>Carta</h1>` + parts.map(([p, gs]) => `<h2>${p}</h2>` + gs.map(g => `<a data-tab="${p}" data-g="${esc(g)}">${esc(nm(g))}</a>`).join("")).join("") + `</div>`;
 }

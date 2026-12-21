@@ -17,6 +17,9 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .panes > * { overflow-y: auto; min-height: 0; }
 .list { background: var(--pane); border-right: 1px solid var(--rule); padding: 14px 0 30px; }
 .list .q { position: sticky; top: 0; z-index: 2; display: block; width: calc(100% - 28px); margin: 0 14px 10px; font: 16px var(--serif); padding: 7px 10px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; box-shadow: 0 -14px 0 14px var(--pane); }
+.list details.g > summary { list-style: none; cursor: pointer; font: 600 11.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--red); margin: 16px 18px 4px; }
+.list details.g > summary::-webkit-details-marker { display: none; }
+.list details.g > summary::after { content: " +"; } .list details.g[open] > summary::after { content: " −"; }
 .list h3 { font: 600 11.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--red); margin: 16px 18px 4px; }
 .list a { display: block; padding: 4px 18px; text-decoration: none; color: var(--ink); line-height: 1.3; }
 .list a:hover { background: var(--trk); } .list a.on { background: var(--red); color: #fff; }
@@ -211,14 +214,22 @@ function drawBase() {
 
 /* the list: the journeys by kind, or what the search finds (journeys, then places) */
 const GROUPS = ["Bible", "Classical", "Battles", "Medieval"];
+/* each kind folds; which are open is remembered */
+let opened; try { opened = JSON.parse(localStorage.newCartaOpen || "[]"); } catch (e) { opened = []; }
+const sec = (g, html) => `<details class="g" data-g="${g}"${opened.includes(g) ? " open" : ""}><summary>${g}</summary>${html}</details>`;
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!d.matches || !d.matches("details.g")) return;
+  opened = opened.filter(g => g !== d.dataset.g); if (d.open) opened.push(d.dataset.g);
+  try { localStorage.newCartaOpen = JSON.stringify(opened); } catch (e) {}
+}, true);
 function list() {
   const q = $("q").value.trim().toLowerCase(), box = $("res");
   if (!q) {
-    box.innerHTML = GROUPS.map(g => { const js = journeys.filter(j => j.group === g); return js.length ? `<h3>${g}</h3>` + js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}</a>`).join("") : ""; }).join("")
-      + `<h3>Peoples</h3><a href="#h/">Herodotus' peoples</a><a href="#s/">The Catalogue of Ships</a><a href="#m/">Personae Magnae</a>`
-      + `<h3>Eras</h3>` + YEARS.map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
-      + `<h3>Diadochi</h3>` + [-323, -318, -315, -307, -301, -291, -281].map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
-      + `<h3>Overlays</h3>` + overlays.map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") + `<a href="#k/">Coin hoards</a>`
+    box.innerHTML = GROUPS.map(g => { const js = journeys.filter(j => j.group === g); return js.length ? sec(g, js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}</a>`).join("")) : ""; }).join("")
+      + sec("Peoples", `<a href="#h/">Herodotus' peoples</a><a href="#s/">The Catalogue of Ships</a><a href="#m/">Personae Magnae</a>`)
+      + sec("Eras", YEARS.map(y => `<a href="#e/${y}">${yl(y)}</a>`).join(""))
+      + sec("Diadochi", [-323, -318, -315, -307, -301, -291, -281].map(y => `<a href="#e/${y}">${yl(y)}</a>`).join(""))
+      + sec("Overlays", overlays.map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") + `<a href="#k/">Coin hoards</a>`)
       + `<p class="cr">Maps: Natural Earth, Pleiades, Cliopatria (CC BY), Ancient World Mapping Center (ODbL), Manzano-Agugliaro et al. (CC BY), Nomisma. Bible places: Theographic, Easton, OpenBible.info.</p>`;
   } else {
     const js = journeys.filter(j => j.title.toLowerCase().includes(q) || j.stops.some(s => s.n.toLowerCase().startsWith(q)));
@@ -236,7 +247,7 @@ function list() {
   }
   mark();
 }
-function mark() { const h = decodeURIComponent(location.hash.slice(1)); document.querySelectorAll("#res a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + h)); }
+function mark() { const h = decodeURIComponent(location.hash.slice(1)); document.querySelectorAll("#res a").forEach(a => { const on = a.getAttribute("href") === "#" + h; a.classList.toggle("on", on); const d = a.closest("details.g"); if (on && d && !d.open) d.open = true; }); }
 
 /* a journey: its line, its stops numbered, and the stops told in the pane */
 function showJourney(k) {

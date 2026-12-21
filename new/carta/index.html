@@ -255,7 +255,7 @@ function showJourney(k) {
   cur = j; at = -1;
   document.title = `${j.title} | Carta | Soφia`;
   const on = j.stops.map((s, i) => [s, i]).filter(([s]) => s.lat != null), pts = on.map(([s]) => [s.lat, s.lon]);
-  $("route").innerHTML = `<path class="path" d="${"M" + pts.map(p => `${X(p[1]).toFixed(3)} ${Y(p[0]).toFixed(3)}`).join("L")}"/>`
+  $("route").innerHTML = `<path class="path" d="${"M" + on.flatMap(([s]) => [...(s.v || []), [s.lat, s.lon]]).map(p => `${X(p[1]).toFixed(3)} ${Y(p[0]).toFixed(3)}`).join("L")}"/>`
     + on.map(([s, i]) => `<circle class="st${s.a ? " a" : ""}" cx="${X(s.lon).toFixed(3)}" cy="${Y(s.lat).toFixed(3)}" data-i="${i}"><title>${esc(s.n)}</title></circle>`).join("")
     + on.map(([s, i]) => j.stops.findIndex(t => t.n === s.n) === i ? `<text class="stn" data-n="${i}" x="${X(s.lon).toFixed(3)}" y="${Y(s.lat).toFixed(3)}" dx="0.12" dy="-0.12">${esc(s.n)}</text>` : "").join("");
   $("info").innerHTML = `<h1>${esc(j.title)}</h1><p>${esc(j.about)}</p><ol>` + j.stops.map((s, i) => { const u = refHref(s.ref, s);

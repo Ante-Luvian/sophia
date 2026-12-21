@@ -224,16 +224,16 @@ function zoomAt(f, cx, cy) {
   view();
 }
 const toMap = e => { const r = map.getBoundingClientRect(); return [vb.x + (e.clientX - r.left) / r.width * vb.w, vb.y + (e.clientY - r.top) / r.height * vb.h]; };
-map.addEventListener("wheel", e => { e.preventDefault(); const [cx, cy] = toMap(e); zoomAt(e.deltaY > 0 ? 1.25 : 0.8, cx, cy); }, { passive: false });
-map.addEventListener("dblclick", e => { const [cx, cy] = toMap(e); zoomAt(0.5, cx, cy); });
+map.addEventListener("wheel", e => { if (e.target.closest(".filt, .key")) return; e.preventDefault(); const [cx, cy] = toMap(e); zoomAt(e.deltaY > 0 ? 1.25 : 0.8, cx, cy); }, { passive: false });
+map.addEventListener("dblclick", e => { if (e.target.closest(".zoom, .tlb, .filt, .key, .lt")) return; const [cx, cy] = toMap(e); zoomAt(0.5, cx, cy); });
 $("zin").onclick = e => { e.stopPropagation(); zoomAt(0.66, vb.x + vb.w / 2, vb.y + vb.h / 2); };
 $("zout").onclick = e => { e.stopPropagation(); zoomAt(1.5, vb.x + vb.w / 2, vb.y + vb.h / 2); };
 let drag = null;
-map.addEventListener("pointerdown", e => { if (e.target.closest(".zoom")) return; drag = [e.clientX, e.clientY, vb.x, vb.y, false]; map.setPointerCapture(e.pointerId); });
+map.addEventListener("pointerdown", e => { if (e.target.closest(".zoom, .tlb, .filt, .key, .lt")) return; drag = [e.clientX, e.clientY, vb.x, vb.y, false]; map.setPointerCapture(e.pointerId); });
 map.addEventListener("pointermove", e => { if (!drag) return; const r = map.getBoundingClientRect(), dx = e.clientX - drag[0], dy = e.clientY - drag[1];
   if (Math.abs(dx) + Math.abs(dy) > 3) { drag[4] = true; map.classList.add("drag"); }
   vb.x = drag[2] - dx / r.width * vb.w; vb.y = drag[3] - dy / r.height * vb.h; view(); });
-map.addEventListener("pointerup", e => { const moved = drag && drag[4]; drag = null; map.classList.remove("drag");
+map.addEventListener("pointerup", e => { if (!drag) return; const moved = drag[4]; drag = null; map.classList.remove("drag");
   if (moved) return; const t = document.elementFromPoint(e.clientX, e.clientY), near = nearest(e);
   if (near && near[0]) location.hash = near[0]; else if (near && near[1] != null) pickPoint(+near[1], false);
   else if (t && t.dataset.h) location.hash = t.dataset.h;

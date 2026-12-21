@@ -450,7 +450,7 @@
   function lordSc(h) {
     if (COL !== 'bible') return h;
     return h.replace(/(^|>)([^<]*)/g, function (m, a, t) {
-      return a + t.replace(/\b([A-Z])([A-Z]+)\b/g, function (w, f, r) { return f + '<span class="lsc">' + r.toLowerCase() + '</span>'; });
+      return a + t.replace(/\b([A-Z])([A-Z]+(?:['’]S)?)\b/g, function (w, f, r) { return f + '<span class="lsc">' + r.toLowerCase() + '</span>'; });
     });
   }
   function nav() {

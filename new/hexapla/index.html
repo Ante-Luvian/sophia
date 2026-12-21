@@ -103,7 +103,7 @@ async function go(b, c, v) {
 const COLS = { kjv: ["KJV", "ltr"], o: ["Hebrew", "rtl"], g: ["Septuagint", "ltr"], l: ["Vulgate", "ltr"], s: ["Peshitta", "rtl"], net: ["NET", "ltr"] };
 /* the KJV's words in capitals (LORD, GOD, JEHOVAH, the inscriptions) set as the printed Bibles set them: the first
    letter a capital, the rest small capitals */
-const sc = h => h.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => `${a}<span class="sc">${b.toLowerCase()}</span>`);
+const sc = h => h.replace(/\b([A-Z])([A-Z]+(?:['’]S)?)\b/g, (m, a, b) => `${a}<span class="sc">${b.toLowerCase()}</span>`);
 function cell(k, v) {
   if (k === "kjv") {
     let tg = il && il.k && il.k[String(v)];

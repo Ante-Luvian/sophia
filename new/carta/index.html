@@ -47,11 +47,13 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .map.nob .pl.b, .map.nob .pln.b, .map.noc .pl.c, .map.noc .pln.c { display: none !important; }
 .list .lay { display: flex; gap: 16px; margin: -2px 18px 4px; font: 13px var(--sans); color: var(--muted); }
 .list .wk { display: block; width: calc(100% - 36px); margin: 4px 18px 6px; font: 14px var(--serif); padding: 4px 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; }
+.info .ba h3 { font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
 .info .wl { display: flex; flex-wrap: wrap; gap: 2px 12px; font: 14px var(--sans); } .info .wl a { color: var(--red); text-decoration: none; }
 .info .cs p { margin: 0 0 10px; text-align: justify; hyphens: auto; } .info .cs .ln { font: 11px var(--sans); color: var(--muted); text-decoration: none; margin-right: 6px; }
 .info .cs .cp { color: var(--red); cursor: pointer; border-bottom: 1px dotted currentColor; } .info .cs .cp.on, .info .cs .cp:hover { background: color-mix(in srgb, var(--red) 18%, transparent); }
 .map.ships #dots { display: none; } .map.ships #era circle:not(.lit) { fill: var(--muted); opacity: .7; }
 #era .lit { fill: var(--red) !important; } #era circle.lit { r: calc(6px * var(--k)); } #era text.lit { display: inline !important; font-weight: 600; }
+.info .more { font: 14px var(--sans); } .info .more a { color: var(--red); text-decoration: none; margin-right: 14px; }
 .list .lay label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 .info .ps p { margin: 0 0 4px; font-size: 16px; line-height: 1.5; }
 .info .ps a { color: var(--red); text-decoration: none; font: 13px var(--sans); } .info .ps a:hover { text-decoration: underline; }
@@ -87,7 +89,7 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 </style><link rel="stylesheet" href="/new/new.css?v=3f5532b7"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a><a class="on" href="/new/carta/">Carta</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
-<div class="panes"><aside class="list"><input class="q" id="q" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"><div class="lay"><label><input type="checkbox" id="lb" checked>Bible</label><label><input type="checkbox" id="lc" checked>Classical</label></div><select class="wk" id="wk" aria-label="Work"><option value="">All works</option></select><div id="res"></div></aside>
+<div class="panes"><aside class="list"><input class="q" id="q" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"><div class="lay"><label><input type="checkbox" id="lb" checked>Bible</label><label><input type="checkbox" id="lc" checked>Classical</label></div><select class="wk" id="wk" aria-label="Author"><option value="">All authors</option></select><div id="res"></div></aside>
 <main class="map" id="map"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="base"></g><g id="era"></g><g id="dots"></g><g id="route"></g></svg>
 <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div></main>
 <aside class="info" id="info"></aside></div>
@@ -139,8 +141,8 @@ let ALL = [], sel = "", shown = [], boxes = [];
 function drawDots() {
   const lb = $("lb").checked, lc = $("lc").checked, n = vb.w < 20 ? 150 : 100, out = [], GX = 8, GY = 6, cells = [];
   const F = work && work[2];
-  for (const d of (F ? Object.keys(F).filter(s => classical[s]).map(s => ["c/" + s, classical[s][0], classical[s][1], classical[s][2], F[s].length, "c"]).sort((a, z) => z[4] - a[4]) : ALL)) {
-    if (!F && ((d[5] === "b" && !lb) || (d[5] === "c" && !lc))) continue;
+  for (const d of (alt ? alt : F ? Object.keys(F).filter(s => classical[s]).map(s => ["c/" + s, classical[s][0], classical[s][1], classical[s][2], F[s].length, "c"]).sort((a, z) => z[4] - a[4]) : ALL)) {
+    if (!alt && !F && ((d[5] === "b" && !lb) || (d[5] === "c" && !lc))) continue;
     const x = X(d[3]), y = Y(d[2]);
     if (d[0] === sel) { out.push(d); continue; }
     if (x < vb.x || x > vb.x + vb.w || y < vb.y || y > vb.y + vb.h) continue;
@@ -215,8 +217,8 @@ function list() {
       + `<h3>Peoples</h3><a href="#h/">Herodotus' peoples</a><a href="#s/">The Catalogue of Ships</a>`
       + `<h3>Eras</h3>` + YEARS.map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
       + `<h3>Diadochi</h3>` + [-323, -318, -315, -307, -301, -291, -281].map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
-      + (overlays.length ? `<h3>Overlays</h3>` + overlays.map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") : "")
-      + `<p class="cr">Maps: Natural Earth, Pleiades, Cliopatria (CC BY), Ancient World Mapping Center (ODbL), Manzano-Agugliaro et al. (CC BY). Bible places: Theographic, Easton, OpenBible.info.</p>`;
+      + `<h3>Overlays</h3>` + overlays.map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") + `<a href="#k/">Coin hoards</a>`
+      + `<p class="cr">Maps: Natural Earth, Pleiades, Cliopatria (CC BY), Ancient World Mapping Center (ODbL), Manzano-Agugliaro et al. (CC BY), Nomisma. Bible places: Theographic, Easton, OpenBible.info.</p>`;
   } else {
     const js = journeys.filter(j => j.title.toLowerCase().includes(q) || j.stops.some(s => s.n.toLowerCase().startsWith(q)));
     const ps = Object.entries(places).filter(([, p]) => p[0].toLowerCase().startsWith(q)).map(([s, p]) => ["p/" + s, p[0], p[4], p[5].length])
@@ -265,11 +267,11 @@ function showPlace(s) {
   document.title = `${p[0]} | Carta | Soφia`;
   sel = "p/" + s; drawDots(); $("route").innerHTML = "";
   const js = journeys.filter(j => j.stops.some(x => x.p === s));
-  $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[4] ? `<p class="kind">${esc(p[4])}</p>` : ""}${p[6] ? `<p>${esc(p[6])}</p>` : ""}`
+  $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[4] ? `<p class="kind">${esc(p[4])}</p>` : ""}${p[8] && classical[p[8]] ? more(p[8], classical[p[8]][7]) : ""}${p[6] ? `<p>${esc(p[6])}</p>` : ""}`
     + (js.length ? `<h2>Journeys</h2><div class="jl">${js.map(j => `<a href="#j/${j.k}">${esc(j.title)}</a>`).join("")}</div>` : "")
     + (p[5].length ? `<h2>${p[5].length === 1 ? "1 verse" : p[5].length + " verses"}</h2><div class="ps">${p[5].slice(0, 5).map((v, i) => `<div><p>${esc((p[7] || [])[i] || "")}</p><a href="/new/hexapla/#${encodeURIComponent(v)}">${esc(v)}</a></div>`).join("")}</div>`
       + (p[5].length > 5 ? `<div class="vs">${p[5].slice(5).map(v => `<a href="/new/hexapla/#${encodeURIComponent(v)}">${esc(v)}</a>`).join("")}</div>` : "") : "")
-    + (p[8] && classical[p[8]] ? `<h2>${classical[p[8]][5] === 1 ? "1 passage" : classical[p[8]][5] + " passages"}</h2><div class="ps">${classical[p[8]][6].map(([r, u, x]) => `<div><p>${esc(x)}</p><a href="${u}">${esc(r)}</a></div>`).join("")}</div>` : "");
+    + (p[8] && classical[p[8]] ? `<h2>${classical[p[8]][5] === 1 ? "1 passage" : classical[p[8]][5] + " passages"}</h2><div class="ps">${byTime(classical[p[8]][6]).map(([r, u, x]) => `<div><p>${esc(x)}</p><a href="${u}">${esc(r)}</a></div>`).join("")}</div>` : "");
   $("info").scrollTop = 0;
   if (vb.w > 12) fit([[p[1], p[2]]], 1.2); else { vb.x = X(p[2]) - vb.w / 2; vb.y = Y(p[1]) - vb.h / 2; view(); }
 }
@@ -353,6 +355,21 @@ async function showShips() {
   $("info").scrollTop = 0;
   fit(era.pts.map(p => [p[4], p[3]]), .05);
 }
+/* the coin hoards (Nomisma): spread over the view like the places; each with its findspot and closing year */
+let hoards = null, alt = null;
+async function showHoard(i) {
+  if (!hoards) hoards = (await J("hoards.json")) || [];
+  alt = hoards.map((h, j) => ["k/" + j, h[4].split(/[,(;]/)[0].trim() || h[0], h[1], h[2], 0, "c"]);
+  $("map").classList.add("hoards"); cur = null; at = -1; $("route").innerHTML = "";
+  const h = i === "" ? null : hoards[+i];
+  if (!h) { sel = ""; document.title = `Coin hoards | Carta | Soφia`;
+    $("info").innerHTML = `<h1>Coin hoards</h1><p class="kind">${hoards.length}</p>`; fit([[55, -10], [25, 60]], 0); return; }
+  sel = "k/" + i; document.title = `${h[0]} | Carta | Soφia`;
+  $("info").innerHTML = `<h1>${esc(h[4].split(/[,(;]/)[0].trim() || h[0])}</h1><p class="kind">${esc(h[0])}</p>`
+    + `<p>${esc(h[4])}</p>` + (h[3] != null ? `<p>Closed ${yl(h[3])}</p>` : "") + `<p class="more"><a href="${h[5]}" target="_blank" rel="noopener">Contents</a></p>`;
+  $("info").scrollTop = 0;
+  if (vb.w > 12) fit([[h[1], h[2]]], 1.2); else { vb.x = X(h[2]) - vb.w / 2; vb.y = Y(h[1]) - vb.h / 2; view(); }
+}
 async function showOverlay(k) {
   const o = overlays.find(x => x[0] === k); if (!o) return;
   cur = null; at = -1; era = null; $("route").innerHTML = "";
@@ -373,26 +390,41 @@ async function showOverlay(k) {
   }
   $("info").scrollTop = 0;
 }
-/* a classical place: the passages of the historians and geographers that name it */
-function showClassical(s) {
+/* a classical place: what each author says of it, in the order they wrote; and where to read more */
+const AUTH = [["herodotus", "Herodotus", ["histories"]], ["thucydides", "Thucydides", ["history-of-the-peloponnesian-war"]],
+  ["xenophon", "Xenophon", ["anabasis", "hellenica", "cyropaedia"]], ["polybius", "Polybius", ["the-histories"]],
+  ["caesar", "Caesar", ["gallic-war", "commentaries-on-the-civil-war"]], ["livy", "Livy", ["the-history-of-rome"]], ["strabo", "Strabo", ["geography"]],
+  ["pliny", "Pliny", ["natural-history"]], ["josephus", "Josephus", ["jewish-war", "jewish-antiquities"]], ["plutarch", "Plutarch", ["plutarch"]],
+  ["tacitus", "Tacitus", ["the-annals", "the-history"]], ["appian", "Appian", ["the-mithridatic-wars", "the-punic-wars", "the-wars-in-spain", "the-civil-wars"]],
+  ["pausanias", "Pausanias", ["description-of-greece"]]];
+const authorOf = u => { const s = u.split("#read/").pop().split("/")[0]; const i = AUTH.findIndex(a => a[2].includes(s));
+  return i >= 0 ? i : /timaeus|critias/.test(s) ? -1 : AUTH.findIndex(a => a[0] === "plutarch"); };
+const byTime = ps => [...ps].sort((a, z) => authorOf(a[1]) - authorOf(z[1]));
+const more = (pid, wiki) => (wiki || pid) ? `<p class="more">${wiki ? `<a href="https://en.wikipedia.org/wiki/${wiki}" target="_blank" rel="noopener">Wikipedia</a>` : ""}${/^\d+$/.test(pid || "") ? `<a href="https://pleiades.stoa.org/places/${pid}" target="_blank" rel="noopener">Pleiades</a>` : ""}</p>` : "";
+async function byAuthor(s) {
+  if (!works) works = (await J("works.json")) || [];
+  return AUTH.map(([k, n, ws]) => [n, works.filter(w => ws.includes(w[0]) && w[2][s]).flatMap(w => w[2][s])]).filter(([, rs]) => rs.length)
+    .map(([n, rs]) => `<h3>${esc(n)}</h3><div class="wl">${rs.map(([r, u]) => `<a href="/new/scriptorium/#read/${u}">${esc(r)}</a>`).join("")}</div>`).join("");
+}
+async function showClassical(s) {
   const p = classical[s]; if (!p) return;
   cur = null; at = -1;
   document.title = `${p[0]} | Carta | Soφia`;
   sel = "c/" + s; drawDots(); $("route").innerHTML = "";
   const js = journeys.filter(j => j.stops.some(x => x.lat === p[1] && x.lon === p[2]));
-  $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[4] ? `<p class="kind">${esc(p[4])}</p>` : ""}`
+  $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[4] ? `<p class="kind">${esc(p[4])}</p>` : ""}` + more(s, p[7])
     + (js.length ? `<h2>Journeys</h2><div class="jl">${js.map(j => `<a href="#j/${j.k}">${esc(j.title)}</a>`).join("")}</div>` : "")
-    + (work && work[2][s] ? `<h2>${esc(work[1])}</h2><div class="wl">${work[2][s].map(([r, u]) => `<a href="/new/scriptorium/#read/${u}">${esc(r)}</a>`).join("")}</div>` : "")
-    + `<h2>${p[5] === 1 ? "1 passage" : p[5] + " passages"}</h2><div class="ps">${p[6].map(([r, u, x]) => `<div><p>${esc(x)}</p><a href="${u}">${esc(r)}</a></div>`).join("")}</div>`;
+    + `<h2>${p[5] === 1 ? "1 passage" : p[5] + " passages"}</h2><div class="ps">${byTime(p[6]).map(([r, u, x]) => `<div><p>${esc(x)}</p><a href="${u}">${esc(r)}</a></div>`).join("")}</div><div class="ba"></div>`;
   $("info").scrollTop = 0;
   if (vb.w > 12) fit([[p[1], p[2]]], 1.2); else { vb.x = X(p[2]) - vb.w / 2; vb.y = Y(p[1]) - vb.h / 2; view(); }
+  const h = await byAuthor(s); if (sel === "c/" + s) $("info").querySelector(".ba").innerHTML = h;
 }
-
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p|c|e|o|h|s)\/(.*)$/.exec(h);
+  const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p|c|e|o|h|s|k)\/(.*)$/.exec(h);
   if (!m || m[1] !== "s") $("map").classList.remove("ships");
+  if (!m || m[1] !== "k") { alt = null; $("map").classList.remove("hoards"); }
   if (!m || !/[eohs]/.test(m[1])) { era = null; $("era").innerHTML = ""; showEra.done = false; }
-  if (m && m[1] === "s") showShips(); else if (m && m[1] === "h") showHerodotus(); else if (m && m[1] === "o") showOverlay(m[2]); else if (m && m[1] === "e") showEra(m[2]); else if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);
+  if (m && m[1] === "k") showHoard(m[2]); else if (m && m[1] === "s") showShips(); else if (m && m[1] === "h") showHerodotus(); else if (m && m[1] === "o") showOverlay(m[2]); else if (m && m[1] === "e") showEra(m[2]); else if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);
   else { cur = null; $("route").innerHTML = ""; $("info").innerHTML = ""; fit([[46, -6], [28, 50]], 0); }
   mark();
   try { if (m) localStorage.newCartaPlace = h; } catch (e) {}
@@ -418,7 +450,8 @@ $("lb").onchange = $("lc").onchange = lay;
 let work = null, works = null;
 async function pickWork(k) {
   if (k && !works) works = (await J("works.json")) || [];
-  work = k ? works.find(w => w[0] === k) || null : null;
+  const a = AUTH.find(x => x[0] === k);
+  work = a ? [k, a[1], works.filter(w => a[2].includes(w[0])).reduce((m, w) => { for (const [s, rs] of Object.entries(w[2])) (m[s] = m[s] || []).push(...rs); return m; }, {})] : null;
   $("wk").value = work ? k : ""; $("map").classList.toggle("wkon", !!work);
   try { localStorage.newCartaWork = work ? k : ""; } catch (e) {}
   lay(); if (sel.startsWith("c/")) showClassical(sel.slice(2));
@@ -427,12 +460,7 @@ $("wk").onchange = async () => { await pickWork($("wk").value);
   if (work) fit(Object.entries(work[2]).filter(([s]) => classical[s]).sort((a, z) => z[1].length - a[1].length).slice(0, 30).map(([s]) => [classical[s][1], classical[s][2]]), .1); };
 Promise.all([J("base.json"), J("places.json"), J("journeys.json"), J("classical.json"), J("overlays.json")]).then(([b, p, j, c, o]) => {
   base = b; places = p || {}; journeys = j || []; classical = c || {}; overlays = o || [];
-  [["geography", "Strabo, Geography"], ["description-of-greece", "Pausanias, Description of Greece"], ["natural-history", "Pliny, Natural History"], ["histories", "Herodotus, Histories"],
-   ["history-of-the-peloponnesian-war", "Thucydides, History of the Peloponnesian War"], ["anabasis", "Xenophon, Anabasis"], ["hellenica", "Xenophon, Hellenica"], ["cyropaedia", "Xenophon, Cyropaedia"],
-   ["the-histories", "Polybius, Histories"], ["the-history-of-rome", "Livy, History of Rome"], ["gallic-war", "Caesar, Gallic War"], ["commentaries-on-the-civil-war", "Caesar, Civil War"],
-   ["the-annals", "Tacitus, Annals"], ["the-history", "Tacitus, Histories"], ["the-mithridatic-wars", "Appian, Mithridatic Wars"], ["the-punic-wars", "Appian, Punic Wars"],
-   ["the-wars-in-spain", "Appian, Wars in Spain"], ["the-civil-wars", "Appian, Civil Wars"], ["jewish-war", "Josephus, Jewish War"], ["jewish-antiquities", "Josephus, Antiquities"], ["plutarch", "Plutarch"]]
-    .forEach(([k, l]) => $("wk").insertAdjacentHTML("beforeend", `<option value="${k}">${esc(l)}</option>`));
+  AUTH.forEach(([k, l]) => $("wk").insertAdjacentHTML("beforeend", `<option value="${k}">${esc(l)}</option>`));
   lay();
   try { if (localStorage.newCartaWork) pickWork(localStorage.newCartaWork); } catch (e) {}
   if (!base) return;

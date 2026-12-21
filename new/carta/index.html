@@ -418,7 +418,7 @@ async function showOverlay(k) {
       + (d.s || []).map(([n, x, y], i) => `<circle class="pl op" data-o="${i}" cx="${X(x).toFixed(3)}" cy="${Y(y).toFixed(3)}"><title>${esc(n)}</title></circle>`).join("");
     if (d.s) era = { pts: d.s.map(([n, x, y]) => [n, "", "", x, y]) };
     $("info").innerHTML = `<h1>${esc(o[1])}</h1>` + (o[3] ? `<p class="kind">${esc(o[3])}</p>` : "")
-      + (d.img ? `<figure class="pot"><img src="pots/${d.img.f}" alt="${esc(o[1])} pottery" title="${esc(d.img.by)}"></figure>` : "")
+      + (d.img ? `<figure class="pot"><img src="pots/${d.img.f}" alt="${esc(o[1])}" title="${esc(d.img.by)}"></figure>` : "")
       + (d.s ? `<h2>${d.s.length} ${k.startsWith("dna-") ? "places" : "dated sites"}</h2><div class="sl">` + d.s.map(([n]) => `<a href="#o/${k}">${esc(n)}</a>`).join("") + `</div>` : "");
     $("info").querySelectorAll(".sl a").forEach((a, i) => a.onclick = e => { e.preventDefault(); pickPoint(i, true); });
     fit(d.r.flat().map(([x, y]) => [y, x]), .05);

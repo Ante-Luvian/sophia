@@ -172,6 +172,7 @@ function list() {
   if (!q) {
     box.innerHTML = GROUPS.map(g => { const js = journeys.filter(j => j.group === g); return js.length ? `<h3>${g}</h3>` + js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}</a>`).join("") : ""; }).join("")
       + `<h3>Eras</h3>` + YEARS.map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
+      + `<h3>Diadochi</h3>` + [-323, -318, -315, -307, -301, -291, -281].map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
       + (overlays.length ? `<h3>Overlays</h3>` + overlays.map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") : "")
       + `<p class="cr">Maps: Natural Earth, Pleiades, Cliopatria (CC BY), Ancient World Mapping Center (ODbL), Manzano-Agugliaro et al. (CC BY). Bible places: Theographic, Easton, OpenBible.info.</p>`;
   } else {

@@ -222,10 +222,10 @@ function drawBase() {
 
 /* the list: the journeys by kind, or what the search finds (journeys, then places) */
 /* the journeys by kind: [name, keys in order] (a journey not named here goes under its own group) */
-const KINDS = [["Bible", null], ["Myth", ["argonauts", "troy", "odyssey", "aeneid"]],
+const KINDS = [["Bible", null], ["Apostles", ["ap-peter", "ap-andrew", "ap-james", "ap-john", "ap-philip", "ap-bartholomew", "ap-thomas", "ap-matthew", "ap-matthias", "ap-simon", "ap-jude", "ap-mark", "ap-barnabas"]], ["Myth", ["argonauts", "troy", "odyssey", "aeneid"]],
   ["Travels", ["hanno", "pytheas", "apollonius", "varangians", "vinland", "canterbury", "marcopolo", "ibnbattuta"]],
   ["Greece and Rome at war", ["xerxes", "sicily", "anabasis", "alexander", "hannibal", "sulla", "spartacus", "caesar-gaul", "crassus", "caesar-civil", "triumvirs", "britain", "year69", "trajan", "constantine", "julian"]],
-  ["Migrations", null], ["Medieval wars", ["belisarius", "heathen-army", "hardrada", "1066", "crusade"]]];
+  ["Migrations", null], ["India and China", ["buddha", "confucius", "xuanzang"]], ["Islam", ["muhammad", "khalid", "umar", "persia-conquest", "egypt-conquest", "ali", "husayn"]], ["Medieval wars", ["belisarius", "heathen-army", "hardrada", "1066", "crusade"]]];
 const KINGDOMS = ["israel-1000", "israel-900", "israel-800", "phoenician", "persia", "alexander", "hasmonean", "rome-60bc", "herod", "rome-117", "provinces-200", "provinces-300"];
 /* each kind folds; which are open is remembered */
 let opened; try { opened = JSON.parse(localStorage.newCartaOpen || "[]"); } catch (e) { opened = []; }

@@ -257,7 +257,7 @@ function list() {
       + sec("In the texts", `<a href="#m/">Personae Magnae</a><a href="#h/">Herodotus' peoples</a><a href="#s/">The Catalogue of Ships</a>`)
       + sec("Cultures", ol(overlays.filter(o => o[2] === "c")))
       + sec("Ancient DNA", ol(overlays.filter(o => o[2] === "d")))
-      + `<p class="cr">Maps: Natural Earth, Pleiades, Cliopatria (CC BY), Ancient World Mapping Center (ODbL), Manzano-Agugliaro et al. (CC BY), Nomisma, Rado.NB, IntCal20, AADR, Wikimedia Commons. Bible places: Theographic, Easton, OpenBible.info.</p>`;
+      + `<p class="cr">Maps: Natural Earth, Pleiades, Cliopatria (CC BY), Ancient World Mapping Center (ODbL), al-Thurayya (CC BY), OWTRAD (CC BY-NC), Manzano-Agugliaro et al. (CC BY), Nomisma, Rado.NB, IntCal20, AADR, Wikimedia Commons. Bible places: Theographic, Easton, OpenBible.info.</p>`;
   } else {
     const js = journeys.filter(j => j.title.toLowerCase().includes(q) || j.stops.some(s => s.n.toLowerCase().startsWith(q)));
     const ps = Object.entries(places).filter(([, p]) => p[0].toLowerCase().startsWith(q)).map(([s, p]) => ["p/" + s, p[0], p[4], p[5].length])
@@ -282,7 +282,15 @@ function routeD(ss) {
   ss.forEach((s, n) => {
     if (!n || s.j) last = null;
     for (const p of [...(s.j ? [] : s.v || []), [s.lat, s.lon]]) {
-      d += (!last || Math.abs(p[1] - last[1]) > 180 ? "M" : "L") + `${X(p[1]).toFixed(3)} ${Y(p[0]).toFixed(3)}`;
+      const cut = !last || Math.abs(p[1] - last[1]) > 180;
+      if (!cut) {  /* a long piece bends on this projection: follow it in steps of a degree or so */
+        const n = Math.floor(Math.max(Math.abs(p[0] - last[0]), Math.abs(p[1] - last[1])));
+        for (let k = 1; k < n; k++) {
+          const q = [last[0] + (p[0] - last[0]) * k / n, last[1] + (p[1] - last[1]) * k / n];
+          d += `L${X(q[1]).toFixed(3)} ${Y(q[0]).toFixed(3)}`;
+        }
+      }
+      d += (cut ? "M" : "L") + `${X(p[1]).toFixed(3)} ${Y(p[0]).toFixed(3)}`;
       last = p;
     }
   });

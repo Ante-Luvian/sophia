@@ -17,6 +17,7 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .panes > * { overflow-y: auto; min-height: 0; }
 .list { background: var(--pane); border-right: 1px solid var(--rule); padding: 14px 0 30px; }
 .list .q { position: sticky; top: 0; z-index: 2; display: block; width: calc(100% - 28px); margin: 0 14px 10px; font: 16px var(--serif); padding: 7px 10px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; box-shadow: 0 -14px 0 14px var(--pane); }
+.info figure.pot { margin: 6px 0 14px; } .info figure.pot img { display: block; max-width: 100%; max-height: 260px; margin: 0 auto; border-radius: 3px; }
 .list details.g > summary { list-style: none; cursor: pointer; font: 600 11.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--red); margin: 16px 18px 4px; }
 .list details.g > summary::-webkit-details-marker { display: none; }
 .list details.g > summary::after { content: " +"; } .list details.g[open] > summary::after { content: " −"; }
@@ -229,9 +230,9 @@ function list() {
       + sec("Peoples", `<a href="#h/">Herodotus' peoples</a><a href="#s/">The Catalogue of Ships</a><a href="#m/">Personae Magnae</a>`)
       + sec("Eras", YEARS.map(y => `<a href="#e/${y}">${yl(y)}</a>`).join(""))
       + sec("Diadochi", [-323, -318, -315, -307, -301, -291, -281].map(y => `<a href="#e/${y}">${yl(y)}</a>`).join(""))
-      + sec("Cultures", overlays.filter(o => o[2] === "c").map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join(""))
+      + sec("Cultures", overlays.filter(o => o[2] === "c").map(([k, l, , d]) => `<a href="#o/${k}">${esc(l)}<small>${esc(d || "")}</small></a>`).join(""))
       + sec("Overlays", overlays.filter(o => o[2] !== "c").map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") + `<a href="#k/">Coin hoards</a>`)
-      + `<p class="cr">Maps: Natural Earth, Pleiades, Cliopatria (CC BY), Ancient World Mapping Center (ODbL), Manzano-Agugliaro et al. (CC BY), Nomisma, Rado.NB. Bible places: Theographic, Easton, OpenBible.info.</p>`;
+      + `<p class="cr">Maps: Natural Earth, Pleiades, Cliopatria (CC BY), Ancient World Mapping Center (ODbL), Manzano-Agugliaro et al. (CC BY), Nomisma, Rado.NB, IntCal20, Wikimedia Commons. Bible places: Theographic, Easton, OpenBible.info.</p>`;
   } else {
     const js = journeys.filter(j => j.title.toLowerCase().includes(q) || j.stops.some(s => s.n.toLowerCase().startsWith(q)));
     const ps = Object.entries(places).filter(([, p]) => p[0].toLowerCase().startsWith(q)).map(([s, p]) => ["p/" + s, p[0], p[4], p[5].length])
@@ -403,8 +404,12 @@ async function showOverlay(k) {
   } else {
     const st = `style="fill:hsl(${hue(k)},45%,55%)"`;
     $("era").innerHTML = (d.k === "poly" ? `<path class="st8" ${st} d="${d.r.map(r => line(r) + "Z").join("")}"/>` : `<path class="path ol" d="${d.r.map(line).join("")}"/>`)
-      + (d.s || []).map(([n, x, y]) => `<circle class="pl" cx="${X(x).toFixed(3)}" cy="${Y(y).toFixed(3)}"><title>${esc(n)}</title></circle>`).join("");
-    $("info").innerHTML = `<h1>${esc(o[1])}</h1>` + (d.s ? `<p class="kind">${d.s.length} dated sites</p>` : "");
+      + (d.s || []).map(([n, x, y], i) => `<circle class="pl op" data-o="${i}" cx="${X(x).toFixed(3)}" cy="${Y(y).toFixed(3)}"><title>${esc(n)}</title></circle>`).join("");
+    if (d.s) era = { pts: d.s.map(([n, x, y]) => [n, "", "", x, y]) };
+    $("info").innerHTML = `<h1>${esc(o[1])}</h1>` + (o[3] ? `<p class="kind">${esc(o[3])}</p>` : "")
+      + (d.img ? `<figure class="pot"><img src="pots/${d.img.f}" alt="${esc(o[1])} pottery" title="${esc(d.img.by)}"></figure>` : "")
+      + (d.s ? `<h2>${d.s.length} dated sites</h2><div class="sl">` + d.s.map(([n]) => `<a href="#o/${k}">${esc(n)}</a>`).join("") + `</div>` : "");
+    $("info").querySelectorAll(".sl a").forEach((a, i) => a.onclick = e => { e.preventDefault(); pickPoint(i, true); });
     fit(d.r.flat().map(([x, y]) => [y, x]), .05);
   }
   $("info").scrollTop = 0;

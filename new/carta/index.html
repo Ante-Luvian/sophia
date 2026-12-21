@@ -34,6 +34,8 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .map .st8:hover, .map .st8.on { fill-opacity: .55; stroke-opacity: .8; }
 .map .st8n { font: italic calc(12px * var(--k, 1)) var(--serif); fill: var(--ink); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--land); stroke-width: calc(2.5px * var(--k, 1)); opacity: .85; }
 .info .sl a { display: block; color: var(--ink); text-decoration: none; padding: 1px 0; } .info .sl a:hover, .info .sl a.on { color: var(--red); }
+.info .yr { width: 100%; margin: 4px 0 14px; accent-color: var(--red); }
+.map .path.ol { stroke-width: 1.2; opacity: .7; }
 .info .sl small { font: 11px var(--sans); color: var(--muted); margin-left: 6px; }
 .map.nob .pl.b, .map.nob .pln.b, .map.noc .pl.c, .map.noc .pln.c { display: none !important; }
 .list .lay { display: flex; gap: 16px; margin: -2px 18px 4px; font: 13px var(--sans); color: var(--muted); }
@@ -83,7 +85,7 @@ const J = u => fetch(DATA + u).then(r => r.ok ? r.json() : null).catch(() => nul
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const $ = id => document.getElementById(id);
 const K = Math.cos(36 * Math.PI / 180), X = lon => lon * K, Y = lat => -lat;
-let base, places, classical = {}, journeys, eras = [], era = null, cur = null, at = -1, vb = { x: X(-8), y: Y(50), w: X(58) - X(-8), h: 30 };
+let base, places, classical = {}, journeys, overlays = [], era = null, cur = null, at = -1, vb = { x: X(-8), y: Y(50), w: X(58) - X(-8), h: 30 };
 const svg = $("svg"), map = $("map");
 
 /* where a stop's line is read: the Bible in the Hexapla, the Odyssey in Homer's */
@@ -165,7 +167,8 @@ function list() {
   const q = $("q").value.trim().toLowerCase(), box = $("res");
   if (!q) {
     box.innerHTML = GROUPS.map(g => { const js = journeys.filter(j => j.group === g); return js.length ? `<h3>${g}</h3>` + js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}</a>`).join("") : ""; }).join("")
-      + (eras.length ? `<h3>Eras</h3>` + eras.map(([f, l]) => `<a href="#e/${f}">${esc(l)}</a>`).join("") : "");
+      + `<h3>Eras</h3>` + YEARS.map(y => `<a href="#e/${y}">${yl(y)}</a>`).join("")
+      + (overlays.length ? `<h3>Overlays</h3>` + overlays.map(([k, l]) => `<a href="#o/${k}">${esc(l)}</a>`).join("") : "");
   } else {
     const js = journeys.filter(j => j.title.toLowerCase().includes(q) || j.stops.some(s => s.n.toLowerCase().startsWith(q)));
     const ps = Object.entries(places).filter(([, p]) => p[0].toLowerCase().startsWith(q)).map(([s, p]) => ["p/" + s, p[0], p[4], p[5].length])
@@ -222,28 +225,56 @@ function showPlace(s) {
   if (vb.w > 12) fit([[p[1], p[2]]], 1.2); else { vb.x = X(p[2]) - vb.w / 2; vb.y = Y(p[1]) - vb.h / 2; view(); }
 }
 
-/* an era: the states and peoples of the time, each coloured, named at its middle */
+/* the eras: every state and people of a year, each coloured, named at its middle (Cliopatria); the overlays (the
+   Ancient World Mapping Center's Roman and Persian maps and roads; the Phoenician settlements) */
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-async function showEra(f) {
-  const i = eras.findIndex(e => e[0] === f); if (i < 0) return;
+const YEARS = [-3000, -2500, -2000, -1750, -1500, -1250, -1000, -900, -800, -700, -600, -500, -400, -330, -300, -250, -200, -150, -100, -50, 1, 100, 200, 300, 400, 500, 600, 700];
+const yl = y => y < 0 ? `${-y} BC` : `AD ${y}`;
+let states = null, changes = [];
+async function loadStates() {
+  if (!states) { states = (await J("states.json")) || []; changes = [...new Set(states.flatMap(s => [s[1], s[2] + 1]))].filter(y => y <= 700).sort((a, b) => a - b); }
+  return states;
+}
+async function showEra(y) {
+  y = Math.max(-3400, Math.min(700, Math.round(+y) || 1));
   cur = null; at = -1; $("route").innerHTML = "";
-  const fs = await J("eras/" + f + ".json"); if (!fs) return;
-  era = { f, i, fs };
-  document.title = `${eras[i][1]} | Carta | Soφia`;
-  $("era").innerHTML = fs.map(([n, , , , , rs], k) => `<path class="st8" data-s="${k}" style="fill:hsl(${hue(n)},45%,55%)" d="${rs.map(r => line(r) + "Z").join("")}"><title>${esc(n)}</title></path>`).join("")
-    + fs.map(([n, , x, y, a]) => a > 4 ? `<text class="st8n" x="${X(x).toFixed(2)}" y="${Y(y).toFixed(2)}">${esc(n)}</text>` : "").join("");
-  $("info").innerHTML = `<h1>${esc(eras[i][1])}</h1><div class="sl">` + fs.map(([n, sub], k) => `<a href="#e/${f}" data-s="${k}">${esc(n)}${sub && sub !== n ? `<small>${esc(sub)}</small>` : ""}</a>`).join("") + `</div>`;
+  const all = await loadStates();
+  const fs = all.map((s, k) => [s, k]).filter(([s]) => s[1] <= y && y <= s[2]).sort((a, b) => b[0][5] - a[0][5]);
+  era = { y, fs };
+  document.title = `${yl(y)} | Carta | Soφia`;
+  $("era").innerHTML = fs.map(([[n, , , , , , rs], k]) => `<path class="st8" data-s="${k}" style="fill:hsl(${hue(n)},45%,55%)" d="${rs.map(r => line(r) + "Z").join("")}"><title>${esc(n)}</title></path>`).join("")
+    + fs.map(([[n, , , x, yy, a]]) => a > 3 ? `<text class="st8n" x="${X(x).toFixed(2)}" y="${Y(yy).toFixed(2)}">${esc(n)}</text>` : "").join("");
+  $("info").innerHTML = `<h1>${esc(yl(y))}</h1><input type="range" class="yr" id="yr" min="-3400" max="700" value="${y}" aria-label="Year"><div class="sl">`
+    + fs.map(([[n, a, b], k]) => `<a href="#e/${y}" data-s="${k}">${esc(n)}<small>${esc(yl(a))} – ${esc(yl(b))}</small></a>`).join("") + `</div>`;
   $("info").querySelectorAll(".sl a").forEach(a => a.onclick = e => { e.preventDefault(); pickState(+a.dataset.s); });
-  $("info").scrollTop = 0;
+  const r = $("yr"); r.oninput = () => { $("info").querySelector("h1").textContent = yl(+r.value); }; r.onchange = () => { location.hash = "e/" + r.value; };
   if (!showEra.done) { fit([[46, -6], [28, 50]], 0); showEra.done = true; }
 }
 function pickState(k) {
-  if (!era) return; const s = era.fs[k];
+  if (!era || !states) return; const s = states[k];
   document.querySelectorAll("#era .st8").forEach(p => p.classList.toggle("on", +p.dataset.s === k));
   $("info").querySelectorAll(".sl a").forEach(a => a.classList.toggle("on", +a.dataset.s === k));
-  const pts = s[5].flat().map(([x, y]) => [y, x]); fit(pts, .1);
+  fit(s[6].flat().map(([x, y]) => [y, x]), .1);
 }
-
+async function showOverlay(k) {
+  const o = overlays.find(x => x[0] === k); if (!o) return;
+  cur = null; at = -1; era = null; $("route").innerHTML = "";
+  const d = await J("overlays/" + k + ".json"); if (!d) return;
+  document.title = `${o[1]} | Carta | Soφia`;
+  if (d.k === "pts") {
+    $("era").innerHTML = d.p.map(([n, , , x, y], i) => `<circle class="st" cx="${X(x).toFixed(3)}" cy="${Y(y).toFixed(3)}" data-i="${i}"><title>${esc(n)}</title></circle>`).join("")
+      + d.p.map(([n, , , x, y]) => `<text class="stn" x="${X(x).toFixed(3)}" y="${Y(y).toFixed(3)}" dx="0.12" dy="-0.12">${esc(n)}</text>`).join("");
+    $("info").innerHTML = `<h1>${esc(o[1])}</h1><div class="sl">` + d.p.map(([n, loc, c]) => `<a href="#o/${k}">${esc(n)}<small>${esc([loc, c].filter(Boolean).join(", "))}</small></a>`).join("") + `</div>`;
+    $("info").querySelectorAll(".sl a").forEach((a, i) => a.onclick = e => { e.preventDefault(); const p = d.p[i]; fit([[p[4], p[3]]], 1.5); });
+    fit(d.p.map(p => [p[4], p[3]]), .08);
+  } else {
+    const st = `style="fill:hsl(${hue(k)},45%,55%)"`;
+    $("era").innerHTML = d.k === "poly" ? `<path class="st8" ${st} d="${d.r.map(r => line(r) + "Z").join("")}"/>` : `<path class="path ol" d="${d.r.map(line).join("")}"/>`;
+    $("info").innerHTML = `<h1>${esc(o[1])}</h1>`;
+    fit(d.r.flat().map(([x, y]) => [y, x]), .05);
+  }
+  $("info").scrollTop = 0;
+}
 /* a classical place: the passages of the historians and geographers that name it */
 function showClassical(s) {
   const p = classical[s]; if (!p) return;
@@ -260,9 +291,9 @@ function showClassical(s) {
 }
 
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p|c|e)\/(.+)$/.exec(h);
-  if (!m || m[1] !== "e") { era = null; $("era").innerHTML = ""; showEra.done = false; }
-  if (m && m[1] === "e") showEra(m[2]); else if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);
+  const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p|c|e|o)\/(.+)$/.exec(h);
+  if (!m || !/[eo]/.test(m[1])) { era = null; $("era").innerHTML = ""; showEra.done = false; }
+  if (m && m[1] === "o") showOverlay(m[2]); else if (m && m[1] === "e") showEra(m[2]); else if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);
   else { cur = null; $("route").innerHTML = ""; $("info").innerHTML = ""; fit([[46, -6], [28, 50]], 0); }
   mark();
   try { if (m) localStorage.newCartaPlace = h; } catch (e) {}
@@ -270,7 +301,8 @@ function route() {
 /* the arrow keys walk the journey, stop by stop */
 document.addEventListener("keydown", e => {
   if (e.target.closest("input, textarea") || e.altKey || e.ctrlKey || e.metaKey) return;
-  if (era && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { const n = eras[era.i + (e.key === "ArrowRight" ? 1 : -1)]; if (n) { e.preventDefault(); location.hash = "e/" + n[0]; } return; }
+  if (era && (e.key === "ArrowRight" || e.key === "ArrowLeft")) { e.preventDefault();
+    const n = e.key === "ArrowRight" ? changes.find(y => y > era.y) : [...changes].reverse().find(y => y < era.y); if (n != null) location.hash = "e/" + n; return; }
   if (!cur) return;
   if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); pickStop(Math.min(at + 1, cur.stops.length - 1), false); }
   if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); pickStop(Math.max(at - 1, 0), false); }
@@ -283,8 +315,8 @@ const lay = () => { map.classList.toggle("nob", !$("lb").checked); map.classList
   try { localStorage.newCartaLayers = (+$("lb").checked) + "" + (+$("lc").checked); } catch (e) {} };
 try { const l = localStorage.newCartaLayers; if (l) { $("lb").checked = l[0] === "1"; $("lc").checked = l[1] === "1"; } } catch (e) {}
 $("lb").onchange = $("lc").onchange = lay;
-Promise.all([J("base.json"), J("places.json"), J("journeys.json"), J("classical.json"), J("eras.json")]).then(([b, p, j, c, e]) => {
-  base = b; places = p || {}; journeys = j || []; classical = c || {}; eras = e || [];
+Promise.all([J("base.json"), J("places.json"), J("journeys.json"), J("classical.json"), J("overlays.json")]).then(([b, p, j, c, o]) => {
+  base = b; places = p || {}; journeys = j || []; classical = c || {}; overlays = o || [];
   lay();
   if (!base) return;
   drawBase(); list();

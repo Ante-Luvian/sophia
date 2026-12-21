@@ -47,7 +47,8 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .info .ps a { color: var(--red); text-decoration: none; font: 13px var(--sans); } .info .ps a:hover { text-decoration: underline; }
 .info .ps div { padding: 8px 0; border-top: 1px solid var(--rule); }
 .map .pl:hover, .map .pl.on { fill: var(--red); opacity: 1; r: calc(4px * var(--k, 1)); }
-.map .pln { font: calc(11px * var(--k, 1)) var(--sans); fill: var(--muted); pointer-events: none; }
+.map .pln { font: calc(11px * var(--k, 1)) var(--sans); fill: var(--muted); cursor: pointer; }
+.map .pln:hover { fill: var(--red); }
 .map .path { fill: none; stroke: var(--red); stroke-width: 2.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: .85; }
 .map .st { fill: var(--red); stroke: var(--bg); stroke-width: 1.5; vector-effect: non-scaling-stroke; r: calc(5px * var(--k, 1)); cursor: pointer; }
 .map .st.a { fill: var(--bg); stroke: var(--red); stroke-width: 2; }
@@ -108,21 +109,31 @@ function view() {
   vb.x = cx - vb.w / 2; vb.y = cy - vb.h / 2;
   svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
   svg.style.setProperty("--k", vb.w / Math.max(r.width, 1));
-  $("dots").style.display = vb.w < 14 ? "" : "none";
-  $("dots").classList.toggle("named", vb.w < 7);
-  clearTimeout(view.t); view.t = setTimeout(declutter, drag ? 120 : 0);
+  clearTimeout(view.t); view.t = setTimeout(() => { drawDots(); declutter(); }, drag ? 150 : 40);
 }
 /* the stops' names that would run into one another: the first kept, the later left out (the chosen stop's always shown) */
 function declutter() {
   const kept = [], ts = [...document.querySelectorAll("#route .stn")], hit = b => kept.some(k => b.x < k.x + k.width && k.x < b.x + b.width && b.y < k.y + k.height && k.y < b.y + b.height);
   ts.forEach(t => t.style.display = "");
   ts.sort((a, z) => z.classList.contains("on") - a.classList.contains("on")).forEach(t => { const b = t.getBBox(); if (hit(b)) t.style.display = "none"; else kept.push(b); });
-  /* the places' names, the most often named first, those in view only */
-  const show = vb.w < 7;
+  /* the places' names, the most often named first: as many as fit (fewer when zoomed out) */
+  let room = vb.w < 7 ? 400 : vb.w < 20 ? 60 : 25;
   document.querySelectorAll("#dots .pln, #era .pln").forEach(t => {
-    const x = +t.getAttribute("x"), y = +t.getAttribute("y");
-    if (!show || x < vb.x - 1 || x > vb.x + vb.w || y < vb.y || y > vb.y + vb.h + 1) { t.style.display = "none"; return; }
-    t.style.display = ""; if (!t.getClientRects().length) return; const b = t.getBBox(); if (hit(b)) t.style.display = "none"; else kept.push(b); });
+    if (room <= 0 || (t.closest("#era") && vb.w >= 7)) { t.style.display = "none"; return; }
+    t.style.display = ""; const b = t.getBBox(); if (hit(b)) t.style.display = "none"; else { kept.push(b); room--; } });
+}
+/* the places' dots: only those in view, the most named first, as many as the zoom allows */
+let ALL = [], sel = "";
+function drawDots() {
+  const lb = $("lb").checked, lc = $("lc").checked, n = vb.w < 3 ? 700 : vb.w < 7 ? 450 : vb.w < 20 ? 250 : 120, out = [];
+  for (const d of ALL) {
+    if ((d[5] === "b" && !lb) || (d[5] === "c" && !lc)) continue;
+    const x = X(d[3]), y = Y(d[2]);
+    if ((x < vb.x || x > vb.x + vb.w || y < vb.y || y > vb.y + vb.h) && d[0] !== sel) continue;
+    out.push(d); if (out.length >= n) break;
+  }
+  $("dots").innerHTML = out.map(([h, nm, lat, lon, , c]) => `<circle class="pl ${c}${h === sel ? " on" : ""}" cx="${X(lon).toFixed(3)}" cy="${Y(lat).toFixed(3)}" data-h="${h}"><title>${esc(nm)}</title></circle>`).join("")
+    + out.map(([h, nm, lat, lon, , c]) => `<text class="pln ${c}" data-h="${h}" x="${(X(lon) + .06).toFixed(3)}" y="${(Y(lat) - .05).toFixed(3)}">${esc(nm)}</text>`).join("");
 }
 function fit(pts, pad) {
   if (!pts.length) return;
@@ -161,8 +172,7 @@ function drawBase() {
   $("base").innerHTML = `<path class="land" d="${base.land.map(l => line(l) + "Z").join("")}"/><path class="lake" d="${base.lakes.map(l => line(l) + "Z").join("")}"/><path class="river" d="${base.rivers.map(line).join("")}"/>`;
   const all = Object.entries(places).map(([s, p]) => ["p/" + s, p[0], p[1], p[2], p[5].length, "b"])
     .concat(Object.entries(classical).map(([s, p]) => ["c/" + s, p[0], p[1], p[2], p[5], "c"])).sort((a, z) => z[4] - a[4]);
-  $("dots").innerHTML = all.map(([h, n, lat, lon, , c]) => `<circle class="pl ${c}" cx="${X(lon).toFixed(3)}" cy="${Y(lat).toFixed(3)}" data-h="${h}"><title>${esc(n)}</title></circle>`
-    + `<text class="pln ${c}" x="${(X(lon) + .06).toFixed(3)}" y="${(Y(lat) - .05).toFixed(3)}">${esc(n)}</text>`).join("");
+  ALL = all;
 }
 
 /* the list: the journeys by kind, or what the search finds (journeys, then places) */
@@ -221,7 +231,7 @@ function showPlace(s) {
   const p = places[s]; if (!p) return;
   cur = null; at = -1;
   document.title = `${p[0]} | Carta | Soφia`;
-  document.querySelectorAll("#dots .pl").forEach(c => c.classList.toggle("on", c.dataset.h === "p/" + s));
+  sel = "p/" + s; drawDots();
   $("route").innerHTML = `<circle class="st${p[3] ? " a" : ""} on" cx="${X(p[2]).toFixed(3)}" cy="${Y(p[1]).toFixed(3)}"></circle><text class="stn on" x="${X(p[2]).toFixed(3)}" y="${Y(p[1]).toFixed(3)}" dx="0.12" dy="-0.12">${esc(p[0])}</text>`;
   const js = journeys.filter(j => j.stops.some(x => x.p === s));
   $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[4] ? `<p class="kind">${esc(p[4])}</p>` : ""}${p[6] ? `<p>${esc(p[6])}</p>` : ""}`
@@ -279,7 +289,7 @@ async function showOverlay(k) {
   if (d.k === "pts") {
     era = { pts: d.p };
     $("era").innerHTML = d.p.map(([n, , , x, y], i) => `<circle class="pl op" cx="${X(x).toFixed(3)}" cy="${Y(y).toFixed(3)}" data-o="${i}"><title>${esc(n)}</title></circle>`).join("")
-      + d.p.map(([n, , , x, y]) => `<text class="pln op" x="${(X(x) + .06).toFixed(3)}" y="${(Y(y) - .05).toFixed(3)}">${esc(n)}</text>`).join("");
+      + d.p.map(([n, , , x, y], i) => `<text class="pln op" data-o="${i}" x="${(X(x) + .06).toFixed(3)}" y="${(Y(y) - .05).toFixed(3)}">${esc(n)}</text>`).join("");
     $("info").innerHTML = `<h1>${esc(o[1])}</h1><div class="sl">` + d.p.map(([n, loc, c]) => `<a href="#o/${k}">${esc(n)}<small>${esc([loc, c].filter(Boolean).join(", "))}</small></a>`).join("") + `</div>`;
     $("info").querySelectorAll(".sl a").forEach((a, i) => a.onclick = e => { e.preventDefault(); pickPoint(i, true); });
     fit(d.p.map(p => [p[4], p[3]]), .08);
@@ -296,7 +306,7 @@ function showClassical(s) {
   const p = classical[s]; if (!p) return;
   cur = null; at = -1;
   document.title = `${p[0]} | Carta | Soφia`;
-  document.querySelectorAll("#dots .pl").forEach(c => c.classList.toggle("on", c.dataset.h === "c/" + s));
+  sel = "c/" + s; drawDots();
   $("route").innerHTML = `<circle class="st${p[3] ? " a" : ""} on" cx="${X(p[2]).toFixed(3)}" cy="${Y(p[1]).toFixed(3)}"></circle><text class="stn on" x="${X(p[2]).toFixed(3)}" y="${Y(p[1]).toFixed(3)}" dx="0.12" dy="-0.12">${esc(p[0])}</text>`;
   const js = journeys.filter(j => j.stops.some(x => x.lat === p[1] && x.lon === p[2]));
   $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[4] ? `<p class="kind">${esc(p[4])}</p>` : ""}`
@@ -327,7 +337,7 @@ $("q").addEventListener("input", list);
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") { const a = $("res").querySelector("a"); if (a) a.click(); } });
 addEventListener("hashchange", route);
 /* the layers shown */
-const lay = () => { map.classList.toggle("nob", !$("lb").checked); map.classList.toggle("noc", !$("lc").checked); declutter();
+const lay = () => { if (ALL.length) { drawDots(); declutter(); }
   try { localStorage.newCartaLayers = (+$("lb").checked) + "" + (+$("lc").checked); } catch (e) {} };
 try { const l = localStorage.newCartaLayers; if (l) { $("lb").checked = l[0] === "1"; $("lc").checked = l[1] === "1"; } } catch (e) {}
 $("lb").onchange = $("lc").onchange = lay;

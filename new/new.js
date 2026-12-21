@@ -160,10 +160,13 @@ if ('serviceWorker' in navigator && /^\/new\//.test(location.pathname)) navigato
     if (!m && books) books.filter(function (x) { return x[0].toLowerCase().indexOf(low) === 0; }).slice(0, 3).forEach(function (x) { hex.push(['/new/hexapla/#' + encodeURIComponent(x[0] + ' 1:1'), x[0], '']); });
     COLS.forEach(function (c) { if (c[0].toLowerCase().indexOf(low) === 0) hex.push(['/new/hexapla/' + c[1] + '/', c[0], '']); });
     var k = key(q);
+    if (k && /u/.test(k)) { var k0 = k.slice(0, 2), b0 = await J('/new/lexica/data/k/' + (k.length >= 2 ? k0 : (k + '_').slice(0, 2)) + '.json');
+      if (!(b0 && Object.keys(b0).some(function (x) { return x.indexOf(k) === 0; }))) k = k.replace(/u/g, 'ou'); }      // (Jesus: Ἰησοῦς)
     var lx = k ? await J('/new/lexica/data/k/' + (k.length >= 2 ? k.slice(0, 2) : (k + '_').slice(0, 2)) + '.json') : null;
     if (lx) {
       var seen = {}, add = function (l) { (l || []).forEach(function (x) { var id = x[0] + '/' + x[1]; if (!seen[id] && lex.length < 6) { seen[id] = 1; lex.push(['/new/lexica/#' + encodeURIComponent(id), x[1], LANG[x[0]] || '', x[0]]); } }); };
-      add(lx[k]); Object.keys(lx).filter(function (x) { return x !== k && x.indexOf(k) === 0; }).sort(function (a, z) { return a.length - z.length; }).slice(0, 20).forEach(function (x) { add(lx[x]); });
+      add(lx[k]); if (/u/.test(k)) { var ko = k.replace(/u/g, 'ou'), lo = await J('/new/lexica/data/k/' + ko.slice(0, 2) + '.json'); if (lo) add(lo[ko]); }
+      Object.keys(lx).filter(function (x) { return x !== k && x.indexOf(k) === 0; }).sort(function (a, z) { return a.length - z.length; }).slice(0, 20).forEach(function (x) { add(lx[x]); });
     }
     var cat = await J('/scriptorium/catalogue.json');
     if (cat) {

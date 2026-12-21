@@ -365,7 +365,7 @@ async function dictInto(box, n, form) {
   if (!e) { box.innerHTML = `<div class="dict"><h2>${n}</h2><p class="none">Not in the dictionary.</p></div>`; return; }
   const kind = n[0], col = kind === "L" ? "l" : kind === "S" ? "s" : null, count = refs.length / 3;
   let h = kind === "L" ? latinEntry(n, e) : kind === "S" ? syriacEntry(n, e) : strongsEntry(n, e);
-  const lg = kind === "G" ? "grc" : kind === "L" ? "la" : kind === "H" ? "he" : null, hw = lg && (kind === "L" ? e.h : e[0]).normalize("NFC");
+  const lg = kind === "G" ? "grc" : kind === "L" ? "la" : kind === "H" ? "he" : null, hw = lg && (kind === "L" ? e.h.normalize("NFD").replace(/\u0306/g, "") : e[0]).normalize("NFC");
   const ps = form && (lg === "grc" || lg === "la") ? await parsings(lg, hw, form) : [];
   if (ps.length) h = h.replace(/(<p class="tl">[\s\S]*?<\/p>)/, `$1<div class="parse">${ps.map(p => `<p><span lang="${lg}">${esc(form.normalize("NFC"))}</span> ${esc(p)}</p>`).join("")}</div>`);
   if (lg) h += `<p class="deriv"><a href="/new/lexica/#${encodeURIComponent(kind === "L" ? "la/" + hw : n)}">Lexica</a></p>`;
@@ -596,5 +596,5 @@ document.querySelector(".mbar input").addEventListener("keydown", async e => {
   const on = document.querySelector(".v.on, .row.on"); if (on && r[2] > 1) on.scrollIntoView({block: "center"});
 });
 document.querySelector(".mbar input").addEventListener("input", e => e.target.setCustomValidity(""));</script>
-<script src="/new/new.js?v=67f5b64d"></script>
+<script src="/new/new.js?v=1a5119f7"></script>
 </body></html>

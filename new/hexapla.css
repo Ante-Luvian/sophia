@@ -94,6 +94,9 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .dict .num { margin: 0; font: 11.5px var(--sans); letter-spacing: .16em; color: var(--red); }
 .dict h2 { margin: .1rem 0 0; font-weight: 400; font-size: 2rem; line-height: 1.2; text-align: left; }
 .dict .tl { margin: 0 0 .8rem; color: var(--muted); text-align: left; }
+.dict .parse { margin: -.4rem 0 .8rem; text-align: left; }
+.dict .parse p { margin: 0; text-align: left; }
+.dict .parse span { margin-right: 8px; }
 .dict .ipa { font-family: "Gentium Plus", "Charis SIL", "Doulos SIL", "EB Garamond", "Segoe UI", "Noto Serif", serif; font-style: normal; white-space: nowrap; }
 .dict .pos { margin: -.5rem 0 .8rem; font-size: .9em; font-style: italic; }
 .dict .pos [lang=la] { font-style: normal; }

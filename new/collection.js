@@ -429,6 +429,7 @@ const hm = (() => {
     if (SKT) h += e.mw ? `<details class="ls" open><summary>Monier-Williams, A Sanskrit-English Dictionary</summary><div class="hx">${e.mw}</div></details>` : `<p class="none">Monier-Williams has no headword spelt so.</p>`;
     else if (PALI) h += (e.d ? `<div class="hx">${e.d}</div>` : "") + `<p class="deriv"><a href="https://www.dpdict.net/?q=${encodeURIComponent(e.h || form)}" target="_blank" rel="noopener">The Digital Pāḷi Dictionary’s entry</a></p>`;
     else h += `<p class="deriv"><a href="https://logeion.uchicago.edu/${encodeURIComponent(LATIN ? (e.k || e.h || form).normalize("NFD").replace(/[\u0300-\u036f]/g, "") : e.h || form)}" target="_blank" rel="noopener">${LATIN ? "Lewis and Short, and more, at Logeion" : "Liddell and Scott, and more, at Logeion"}</a></p>`;
+    if (e.h) h += `<p class="deriv"><a href="/new/lexica/#${encodeURIComponent(LANG + "/" + e.h.normalize("NFC"))}">Lexica</a></p>`;
     const count = refs.length / 3;
     h += `<h3>${count.toLocaleString("en")} ${PROSE ? (count === 1 ? "passage" : "passages") : PALI ? (count === 1 ? "use" : "uses") : (count === 1 ? "line" : "lines")} in ${esc(AUTHOR)}</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>`;
     box.innerHTML = `<div class="dict">${h}</div>`;

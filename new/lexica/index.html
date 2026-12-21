@@ -127,14 +127,28 @@ const D = col => `/hexapla/${col}/data/`;
 const hexHref = (col, ref) => `/new/hexapla/${col}/#${encodeURIComponent(ref)}`;
 
 /* ── the search ── */
-let found = [], at = -1, exactHits = [];
-async function search(q) {
-  const k = key(q), box = $("res");
+/* Beta Code, as Perseus takes it: lo/gos, a)/nqrwpos, h */
+const BETA = { a: "α", b: "β", g: "γ", d: "δ", e: "ε", z: "ζ", h: "η", q: "θ", i: "ι", k: "κ", l: "λ", m: "μ", n: "ν", c: "ξ", o: "ο", p: "π", r: "ρ", s: "σ", t: "τ", u: "υ", f: "φ", x: "χ", y: "ψ", w: "ω", v: "ϝ" };
+const BM = { ")": "\u0313", "(": "\u0314", "/": "\u0301", "\\": "\u0300", "=": "\u0342", "|": "\u0345", "+": "\u0308" };
+function beta(q) {
+  let o = "", cap = false, pend = "";
+  for (const ch of q.toLowerCase()) {
+    if (ch === "*") { cap = true; continue; }
+    if (BM[ch]) { if (cap) pend += BM[ch]; else o += BM[ch]; continue; }
+    const g = BETA[ch]; if (g) { o += (cap ? g.toUpperCase() : g) + pend; cap = false; pend = ""; } else o += ch;
+  }
+  return o.replace(/σ(?![\p{L}\p{M}])/gu, "ς").normalize("NFC");
+}
+const isBeta = q => /^[a-z*()\/\\=|+\s]+$/i.test(q) && /[a-z]/i.test(q) && (/[()\/\\=|+*]/.test(q) || !key(q));
+let found = [], at = -1, exactHits = [], searched = "", serial = 0;
+async function search(q, plain) {
+  if (!plain && isBeta(q.trim())) q = beta(q.trim());
+  const k = key(q), box = $("res"), my = ++serial; searched = q;
   if (!k) { box.innerHTML = ""; found = []; return; }
   // (the texts' own forms, and every form in the tables: virtutum, though no text has it)
   const [m0, m1] = await Promise.all([J(L + "k/" + bucket(k) + ".json"), J(T.replace(/t\/$/, "tk/") + bucket(k) + ".json")]);
   const m = Object.assign({}, m1 || {}); Object.entries(m0 || {}).forEach(([x, v]) => m[x] = v.concat((m[x] || []).filter(y => !v.some(z => z[0] === y[0] && z[1] === y[1]))));
-  if (key($("q").value) !== k) return;
+  if (my !== serial) return;
   const seen = new Set(), out = [];
   const add = list => (list || []).forEach(x => { const id = x[0] + "|" + x[1]; if (!seen.has(id)) { seen.add(id); out.push(x); } });
   add(m[k]); exactHits = m[k] || [];
@@ -143,6 +157,7 @@ async function search(q) {
   const bare = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), bq = bare(q.trim());
   const as = x => bare(x[1]) === bq || (x[0] === "grc" && bare(translit(x[1])) === bq) ? 0 : 1;
   out.sort((a, z) => as(a) - as(z));
+  if (!out.length && !plain && /^[a-z\s]+$/i.test(q.trim())) return search(beta(q.trim()), true);
   found = out.slice(0, 60);
   box.innerHTML = found.length ? found.map(([lg, h], i) => `<a class="r" href="#${encodeURIComponent(lg + "/" + h)}" data-i="${i}"><span class="h" lang="${lg}">${esc(h)}</span><span class="lg">${LANGS[lg]}</span><span class="gl"></span></a>`).join("") : `<p class="none">Not found</p>`;
   mark();
@@ -300,7 +315,7 @@ const PT = ["present", "imperfect", "future", "aorist", "perfect", "pluperfect",
 const tagWords = t => { const o = t.some(x => /^(participle|gerundive|gerund|supine)$/.test(x)) ? PT : t.some(x => /ive$|^(present|imperfect|future|aorist|perfect|pluperfect|future-perfect|participle|gerund|supine)$/.test(x) && !NW.includes(x)) ? TW : NW;
   return t.slice().sort((a, z) => (o.indexOf(a) + 1 || 99) - (o.indexOf(z) + 1 || 99)).map(x => (SHORT[x] ? SHORT[x] + " person" : x).replace(/-/g, " ")).join(" ").replace(/(\d\w\w) person (singular|dual|plural)/, "$1 person $2"); };
 async function analyses(q) {
-  const k = key(q), read = $("read");
+  q = searched || q; const k = key(q), read = $("read");
   /* typed in Greek letters, the letters must be those (η is not ε); typed in Latin ones, any spelling of the sound */
   const gb = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ς/g, "σ");
   const greek = /[\u0370-\u03ff\u1f00-\u1fff]/.test(q), bq = gb(q.trim());

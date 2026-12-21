@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hexapla | Soφia</title>
-<link rel="stylesheet" href="/new/hexapla.css?v=13786246"><link rel="stylesheet" href="/new/new.css?v=ff08cd80"></head>
+<link rel="stylesheet" href="/new/hexapla.css?v=eb842fb0"><link rel="stylesheet" href="/new/new.css?v=ff08cd80"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a class="on" href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a></nav><span class="sp"></span><input placeholder="Search, or go to a passage (e.g. John 1:1)"><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
 <div class="opanel" id="opanel" hidden>
@@ -289,13 +289,51 @@ const SRC = {
   G: () => "Strong’s Exhaustive Concordance (1890), from the Open Scriptures edition. The IPA is the Erasmian pronunciation, from the Greek.",
   H: () => "Strong’s Exhaustive Concordance (1890), from the Open Scriptures edition. The IPA is the Tiberian vowels the transliteration spells, stressed where Strong’s pronunciation puts it.",
 };
-async function dictInto(box, n) {
+/* the clicked form's parsings, from Lexica's tables (Koine: no dialects, no dual) */
+const LT = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? "/new/lexica/data/t/" : "https://ante-luvian.github.io/hexapla-talmud/lexica/t/";
+const JA = u => { if (!MEMO.has(u)) MEMO.set(u, fetch(u).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
+const LGR = { α: "a", β: "b", γ: "g", δ: "d", ε: "e", ζ: "z", η: "e", θ: "q", ι: "i", κ: "k", λ: "l", μ: "m", ν: "n", ξ: "ks", ο: "o", π: "p", ρ: "r", σ: "s", ς: "s", τ: "t", υ: "u", φ: "f", χ: "x", ψ: "ps", ω: "o", ϝ: "w", ϲ: "s" };
+function lkey(s) {
+  s = String(s || "").normalize("NFD").toLowerCase().replace(/[\u0300-\u036f\u0591-\u05c7]/g, "");
+  s = s.replace(/x/g, "ks").replace(/[kc]h/g, "x").replace(/ph/g, "f").replace(/th/g, "q").replace(/h/g, "").replace(/c/g, "k").replace(/y/g, "u").replace(/j/g, "i").replace(/v/g, "u");
+  let o = ""; for (let i = 0; i < s.length; i++) { const ch = s[i]; o += ch === "γ" && "γκξχ".includes(s[i + 1] || "") ? "n" : (LGR[ch] != null ? LGR[ch] : ch); }
+  return o.replace(/[^a-z]/g, "");
+}
+const lbucket = k => k.length >= 2 ? k.slice(0, 2) : (k + "_").slice(0, 2);
+const TW = ["first-person", "second-person", "third-person", "singular", "dual", "plural", "present", "imperfect", "future", "aorist", "perfect", "pluperfect", "future-perfect", "indicative", "subjunctive", "optative", "imperative", "infinitive", "participle", "gerund", "gerundive", "supine", "active", "middle", "passive", "masculine", "feminine", "neuter", "nominative", "genitive", "dative", "accusative", "ablative", "vocative", "locative", "comparative", "superlative"];
+const NW = ["first-person", "second-person", "third-person", "masculine", "feminine", "neuter", "nominative", "genitive", "dative", "accusative", "ablative", "vocative", "locative", "singular", "dual", "plural", "comparative", "superlative"];
+const PT = ["present", "imperfect", "future", "aorist", "perfect", "pluperfect", "future-perfect", "participle", "gerundive", "gerund", "supine", "active", "middle", "passive", "masculine", "feminine", "neuter", "nominative", "genitive", "dative", "accusative", "ablative", "vocative", "singular", "dual", "plural"];
+const TENSE_W = ["present", "imperfect", "future", "aorist", "perfect", "pluperfect", "future-perfect"];
+const SHORT = { "first-person": "1st", "second-person": "2nd", "third-person": "3rd" };
+const tagWords = t => { const o = t.some(x => /^(participle|gerundive|gerund|supine)$/.test(x)) ? PT : t.some(x => /ive$|^(present|imperfect|future|aorist|perfect|pluperfect|future-perfect|participle|gerund|supine)$/.test(x) && !NW.includes(x)) ? TW : NW;
+  return t.slice().sort((a, z) => (o.indexOf(a) + 1 || 99) - (o.indexOf(z) + 1 || 99)).map(x => (SHORT[x] ? SHORT[x] + " person" : x).replace(/-/g, " ")).join(" "); };
+async function parsings(lg, h, form) {
+  const gb = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ς/g, "σ").replace(/[^\p{L}]/gu, "");
+  const fq = gb(form); if (!fq) return [];
+  const [m, tags] = await Promise.all([JA(LT + lg + "/" + lbucket(lkey(h)) + ".json"), JA(LT + "tags.json")]);
+  const out = new Set();
+  ((m && m[h]) || []).forEach(t => {
+    if (/^(Epic|Ionic|Doric|Aeolic|Laconian)\b/.test(t[1] || "")) return;
+    const tn = /(future perfect|present|imperfect|future|aorist|perfect|pluperfect)/.exec(t[1] || "");
+    t[2].forEach(([f, n]) => { if (gb(f) !== fq || !tags) return; let tg = tags[n];
+      if (lg === "grc" && tg.includes("dual")) return;
+      if (tn && !tg.some(x => TENSE_W.includes(x))) tg = tg.concat(tn[1].replace(" ", "-"));
+      out.add(tagWords(tg)); });
+  });
+  const all = [...out];
+  return all.filter(p => !all.some(q => q !== p && p.split(" ").every(w => q.split(" ").includes(w))));
+}
+async function dictInto(box, n, form) {
   const bk = n[0] + Math.floor(+n.slice(1) / 100);
   const [d, conc] = await Promise.all([J(`strongs/${bk}.json`), J(`conc/${bk}.json`)]);
   const e = d && d[n], refs = (conc && conc[n]) || [];
   if (!e) { box.innerHTML = `<div class="dict"><h2>${n}</h2><p class="none">Not in the dictionary.</p></div>`; return; }
   const kind = n[0], col = kind === "L" ? "l" : kind === "S" ? "s" : null, count = refs.length / 3;
   let h = kind === "L" ? latinEntry(n, e) : kind === "S" ? syriacEntry(n, e) : strongsEntry(n, e);
+  const lg = kind === "G" ? "grc" : kind === "L" ? "la" : kind === "H" ? "he" : null, hw = lg && (kind === "L" ? e.h : e[0]).normalize("NFC");
+  const ps = form && (lg === "grc" || lg === "la") ? await parsings(lg, hw, form) : [];
+  if (ps.length) h = h.replace(/(<p class="tl">[\s\S]*?<\/p>)/, `$1<div class="parse">${ps.map(p => `<p><span lang="${lg}">${esc(form.normalize("NFC"))}</span> ${esc(p)}</p>`).join("")}</div>`);
+  if (lg) h += `<p class="deriv"><a href="/new/lexica/#${encodeURIComponent(kind === "L" ? "la/" + hw : n)}">Lexica</a></p>`;
   h += `<h3>${count ? count + (count === 1 ? " verse" : " verses") + (col ? " in the " + (col === "l" ? "Vulgate" : "Peshitta") : "") : "No verses in the interlinear"}</h3><ol class="conc"></ol><button type="button" class="more" hidden></button>`;
   h += `<p class="src">${SRC[kind](e)}</p>`;
   box.innerHTML = `<div class="dict">${h}</div>`;
@@ -418,7 +456,7 @@ function fillPv(root) {
   side.querySelectorAll(".panel [data-s]").forEach(b => b.onclick = async () => {
     const pn = b.closest(".panel");
     side.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("on", x === b));
-    await dictInto(pn.querySelector(".dictbox"), b.dataset.s);
+    await dictInto(pn.querySelector(".dictbox"), b.dataset.s, (b.querySelector(".o") || b).textContent.replace(/[^\p{L}\p{M}]/gu, ""));
     const dx = pn.querySelector(".dict"); if (dx) dx.scrollIntoView({block: "nearest", behavior: "smooth"});
   });
 }

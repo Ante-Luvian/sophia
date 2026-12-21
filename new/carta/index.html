@@ -22,17 +22,17 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .info .coins img { width: 50%; height: 70px; object-fit: contain; }
 .info figure.pot { margin: 6px 0 14px; }
 .info figure.pot img { display: block; max-width: 100%; max-height: 260px; margin: 0 auto; border-radius: 3px; }
-.list details.g > summary { list-style: none; cursor: pointer; font: 600 11.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--red); margin: 16px 18px 4px; }
+.list details.g > summary { list-style: none; cursor: pointer; font: 600 13.2px var(--serif); letter-spacing: .08em; text-transform: lowercase; font-variant: small-caps; color: var(--red); margin: 16px 18px 4px; }
 .list details.g > summary::-webkit-details-marker { display: none; }
 .list details.g > summary::after { content: " +"; } .list details.g[open] > summary::after { content: " −"; }
 .list h2.part { font: 500 19px var(--serif, inherit); color: var(--ink); margin: 22px 18px 2px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); }
 .list h2.part:first-child { margin-top: 10px; }
 .list details.g > summary { margin-top: 10px; }
-.list h3 { font: 600 11.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--red); margin: 16px 18px 4px; }
+.list h3 { font: 600 13.2px var(--serif); letter-spacing: .08em; text-transform: lowercase; font-variant: small-caps; color: var(--red); margin: 16px 18px 4px; }
 .list a { display: block; padding: 4px 18px; text-decoration: none; color: var(--ink); line-height: 1.3; }
 .list a:hover { background: var(--trk); } .list a.on { background: var(--red); color: #fff; }
-.list a small { font: 11px var(--sans); color: var(--muted); margin-left: 6px; } .list a.on small { color: #fff; }
-.list .cr { margin: 22px 18px 0; font: 11px/1.45 var(--sans); color: var(--muted); text-align: justify; }
+.list a small { font: 12.6px var(--serif); color: var(--muted); margin-left: 6px; } .list a.on small { color: #fff; }
+.list .cr { margin: 22px 18px 0; font: 12.6px/1.45 var(--serif); color: var(--muted); text-align: justify; }
 .list .none { padding: 5px 18px; color: var(--muted); font-style: italic; }
 .map { position: relative; overflow: hidden !important; background: var(--sea); cursor: grab; touch-action: none; }
 .map.drag { cursor: grabbing; }
@@ -53,26 +53,26 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .info .yr { width: 100%; margin: 4px 0 14px; accent-color: var(--red); }
 .map .path.ol { stroke-width: 1.2; opacity: .7; }
 .info .hp details { border-top: 1px solid var(--rule); } .info .hp summary { cursor: pointer; padding: 4px 0; }
-.info .hp summary small { font: 11px var(--sans); color: var(--muted); margin-left: 6px; } .info .hp details[open] summary { color: var(--red); }
-.info .sl small { font: 11px var(--sans); color: var(--muted); margin-left: 6px; }
+.info .hp summary small { font: 12.6px var(--serif); color: var(--muted); margin-left: 6px; } .info .hp details[open] summary { color: var(--red); }
+.info .sl small { font: 12.6px var(--serif); color: var(--muted); margin-left: 6px; }
 .map.nob .pl.b, .map.nob .pln.b, .map.noc .pl.c, .map.noc .pln.c { display: none !important; }
-.list .lay { display: flex; gap: 16px; margin: -2px 18px 4px; font: 13px var(--sans); color: var(--muted); }
+.list .lay { display: flex; gap: 16px; margin: -2px 18px 4px; font: 14.9px var(--serif); color: var(--muted); }
 .list .wk { display: block; width: calc(100% - 36px); margin: 4px 18px 6px; font: 14px var(--serif); padding: 4px 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; }
-.info .ba h3 { font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 4px; }
+.info .ba h3 { font: 600 13.8px var(--serif); letter-spacing: .06em; text-transform: lowercase; font-variant: small-caps; color: var(--muted); margin: 14px 0 4px; }
 .info .pm { font: 15px var(--serif); gap: 2px 14px; } .info .pm a { color: var(--ink); }
-.info .wl { display: flex; flex-wrap: wrap; gap: 2px 12px; font: 14px var(--sans); } .info .wl a { color: var(--red); text-decoration: none; }
-.info .cs p { margin: 0 0 10px; text-align: justify; hyphens: auto; } .info .cs .ln { font: 11px var(--sans); color: var(--muted); text-decoration: none; margin-right: 6px; }
+.info .wl { display: flex; flex-wrap: wrap; gap: 2px 12px; font: 16.1px var(--serif); } .info .wl a { color: var(--red); text-decoration: none; }
+.info .cs p { margin: 0 0 10px; text-align: justify; hyphens: auto; } .info .cs .ln { font: 12.6px var(--serif); color: var(--muted); text-decoration: none; margin-right: 6px; }
 .info .cs .cp { color: var(--red); cursor: pointer; border-bottom: 1px dotted currentColor; } .info .cs .cp.on, .info .cs .cp:hover { background: color-mix(in srgb, var(--red) 18%, transparent); }
 .map.ships #dots, .map.person #dots { display: none; } .map.person #era circle.pl { opacity: 1; r: calc(5px * var(--k, 1)); } .map.person #era text.pln { fill: var(--ink); font-weight: 600; }
-.info a.back { display: inline-block; font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--red); text-decoration: none; margin-bottom: 6px; } .map.ships #era circle:not(.lit) { fill: var(--muted); opacity: .7; }
+.info a.back { display: inline-block; font: 600 12.6px var(--serif); letter-spacing: .08em; text-transform: lowercase; font-variant: small-caps; color: var(--red); text-decoration: none; margin-bottom: 6px; } .map.ships #era circle:not(.lit) { fill: var(--muted); opacity: .7; }
 #era .lit { fill: var(--red) !important; } #era text.lit { display: inline !important; font-weight: 600; }
-.info .more { font: 14px var(--sans); } .info .more a { color: var(--red); text-decoration: none; margin-right: 14px; }
+.info .more { font: 16.1px var(--serif); } .info .more a { color: var(--red); text-decoration: none; margin-right: 14px; }
 .list .lay label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 .info .ps p { margin: 0 0 4px; font-size: 16px; line-height: 1.5; }
-.info .ps a { color: var(--red); text-decoration: none; font: 13px var(--sans); } .info .ps a:hover { text-decoration: underline; }
+.info .ps a { color: var(--red); text-decoration: none; font: 14.9px var(--serif); } .info .ps a:hover { text-decoration: underline; }
 .info .ps div { padding: 8px 0; border-top: 1px solid var(--rule); }
 .map .pl:hover, .map .pl.on { fill: var(--red); opacity: 1; r: calc(4px * var(--k, 1)); }
-.map .pln { font: calc(11px * var(--k, 1)) var(--sans); fill: var(--muted); cursor: pointer; }
+.map .pln { font: calc(11px * var(--k, 1)) var(--serif); fill: var(--muted); cursor: pointer; }
 .map .pln:hover { fill: var(--red); }
 .map .path { fill: none; stroke: var(--red); stroke-width: 2.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; opacity: .85; }
 .map .st { fill: var(--red); stroke: var(--bg); stroke-width: 1.5; vector-effect: non-scaling-stroke; r: calc(5px * var(--k, 1)); cursor: pointer; }
@@ -81,30 +81,45 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .map .stn { font: calc(14px * var(--k, 1)) var(--serif); fill: var(--ink); paint-order: stroke; stroke: var(--land); stroke-width: calc(3px * var(--k, 1)); pointer-events: none; }
 .map .stn.on { fill: var(--red); font-weight: 600; }
 .zoom { position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 4px; z-index: 3; }
-.zoom button { width: 32px; height: 32px; font: 18px/1 var(--sans); background: var(--bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; cursor: pointer; }
+.zoom button { width: 32px; height: 32px; font: 20.7px/1 var(--serif); background: var(--bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; cursor: pointer; }
 .info { border-left: 1px solid var(--rule); padding: 24px 28px 60px; text-align: justify; hyphens: auto; }
 .info h1 { font: 400 2rem/1.2 var(--serif); margin: 0 0 8px; text-align: left; }
-.info .kind { font: 12px var(--sans); color: var(--muted); margin: 0 0 12px; }
+.info .kind { font: 13.8px var(--serif); color: var(--muted); margin: 0 0 12px; }
 .info p { margin: 0 0 12px; }
 .info ol { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: s; }
 .info ol li { counter-increment: s; position: relative; padding: 8px 6px 8px 34px; border-top: 1px solid var(--rule); cursor: pointer; font-size: 16px; line-height: 1.45; }
-.info ol li::before { content: counter(s); position: absolute; left: 6px; top: 9px; font: 600 12px var(--sans); color: var(--red); }
+.info ol li::before { content: counter(s); position: absolute; left: 6px; top: 9px; font: 600 13.8px var(--serif); color: var(--red); }
 .info ol li:hover { background: var(--hover); } .info ol li.on { background: var(--on); }
 .info ol li b { display: block; font-weight: 600; }
-.info ol li a, .info .vs a { color: var(--red); text-decoration: none; font: 13px var(--sans); }
+.info ol li a, .info .vs a { color: var(--red); text-decoration: none; font: 14.9px var(--serif); }
 .info ol li a:hover, .info .vs a:hover { text-decoration: underline; }
-.info h2 { font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--red); margin: 22px 0 6px; border-top: 1px solid var(--rule); padding-top: 12px; }
+.info h2 { font: 600 13.8px var(--serif); letter-spacing: .06em; text-transform: lowercase; font-variant: small-caps; color: var(--red); margin: 22px 0 6px; border-top: 1px solid var(--rule); padding-top: 12px; }
 .info .vs { text-align: left; line-height: 1.7; }
 .info .vs a { margin-right: 10px; white-space: nowrap; }
 .info .jl a, .info .jl span { display: block; color: var(--ink); text-decoration: none; } .info .jl a:hover { color: var(--red); }
 @media (max-width: 1100px) { .panes { grid-template-columns: 230px minmax(0, 1fr) 320px; } }
 @media (max-width: 760px) { .panes { grid-template-columns: 1fr; grid-template-rows: 30vh 50vh auto; } .list { border-right: 0; } }
+
+.list .tabs { position: sticky; top: 44px; z-index: 2; display: flex; background: var(--pane); box-shadow: 0 -16px 0 var(--pane); border-bottom: 1px solid var(--rule); margin: 0 0 6px; padding: 0 10px; }
+.list .tabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 2px 7px; font: 600 13.2px var(--serif); letter-spacing: .08em; text-transform: lowercase; font-variant: small-caps; color: var(--muted); cursor: pointer; }
+.list .tabs button:hover { color: var(--ink); } .list .tabs button.on { color: var(--red); border-bottom-color: var(--red); }
+.list.searching .tabs { display: none; }
+.map .filt { position: absolute; top: 12px; left: 12px; z-index: 3; background: var(--pane); border: 1px solid var(--rule); border-radius: 4px; padding: 8px 10px 4px; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.map .filt b { display: block; font: 600 12.6px var(--serif); letter-spacing: .08em; text-transform: lowercase; font-variant: small-caps; color: var(--muted); margin-bottom: 4px; }
+.map .filt .lay { display: flex; gap: 14px; font: 14.9px var(--serif); color: var(--ink); }
+.map .filt .lay label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.map .filt .wk { display: block; width: 100%; margin: 6px 0 4px; font: 14px var(--serif); padding: 3px 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); border-radius: 4px; }
+.info .trail { font: 600 12.6px var(--serif); letter-spacing: .08em; text-transform: lowercase; font-variant: small-caps; color: var(--muted); margin: 0 0 8px; }
+.info .trail a { color: var(--red); text-decoration: none; cursor: pointer; } .info .trail a:hover { text-decoration: underline; }
+.info .trail i { font-style: normal; margin: 0 6px; }
+.info .home h2 { margin-top: 18px; } .info .home a { display: block; padding: 3px 0; color: var(--ink); text-decoration: none; cursor: pointer; } .info .home a:hover { color: var(--red); }
+.list .tabs button, .list details.g > summary, .list h3, .info .trail, .map .filt b, .info h2 { font-size: 15.5px !important; letter-spacing: .04em !important; }
 </style><link rel="stylesheet" href="/new/new.css?v=3f5532b7"></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a><a class="on" href="/new/carta/">Carta</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
-<div class="panes"><aside class="list"><input class="q" id="q" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"><div class="lay"><label><input type="checkbox" id="lb" checked>Bible</label><label><input type="checkbox" id="lc" checked>Classical</label></div><select class="wk" id="wk" aria-label="Author"><option value="">All authors</option></select><div id="res"></div></aside>
+<div class="panes"><aside class="list"><input class="q" id="q" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"><nav class="tabs" id="tabs"><button type="button" data-t="Journeys">Journeys</button><button type="button" data-t="Battles">Battles</button><button type="button" data-t="Maps">Maps</button><button type="button" data-t="Peoples">Peoples</button></nav><div id="res"></div></aside>
 <main class="map" id="map"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="base"></g><g id="era"></g><g id="dots"></g><g id="route"></g></svg>
-<div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div></main>
+<div class="filt"><b>Places</b><div class="lay"><label><input type="checkbox" id="lb" checked>Bible</label><label><input type="checkbox" id="lc" checked>Classical</label></div><select class="wk" id="wk" aria-label="Author"><option value="">All authors</option></select></div><div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div></main>
 <aside class="info" id="info"></aside></div>
 <script>
 /* Carta: the journeys of the Bible and the classics, stop by stop, and the Bible's places, on a map drawn from Natural
@@ -227,10 +242,15 @@ const KINDS = [["Bible", null], ["Apostles", ["ap-peter", "ap-andrew", "ap-james
   ["Travels", ["hanno", "pytheas", "apollonius", "varangians", "vinland", "canterbury", "marcopolo", "ibnbattuta"]],
   ["Greece and Rome at war", ["xerxes", "sicily", "anabasis", "alexander", "hannibal", "sulla", "spartacus", "caesar-gaul", "crassus", "caesar-civil", "triumvirs", "britain", "year69", "trajan", "constantine", "julian"]],
   ["Migrations", null], ["India and China", ["buddha", "confucius", "xuanzang"]], ["Islam", ["muhammad", "khalid", "umar", "persia-conquest", "egypt-conquest", "ali", "husayn"]], ["Medieval wars", ["belisarius", "heathen-army", "hardrada", "1066", "crusade"]], ["The Mongols", ["genghis", "jebe-subutai", "batu", "hulagu"]], ["Voyages", ["zhenghe", "dias", "columbus", "cabot", "gama", "lavrador", "cabral", "vespucci", "magellan", "drake", "barentsz", "hudson", "tasman", "bering", "cook1", "cook3"]], ["The Americas", ["balboa", "ponce", "cortes", "pizarro", "cartier", "desoto", "coronado", "cardenas", "tovar", "alvarado", "mdiaz", "alarcon", "orellana", "ingram", "champlain", "lasalle", "lewis-clark"]]];
+const JY = {"abraham": -2000, "jacob": -1900, "joseph": -1850, "exodus": -1450, "joshua": -1400, "ark": -1100, "david": -1010, "elijah": -860, "jonah": -780, "exile": -586, "egypt": -4, "ministry": 28, "saul": 34, "philip": 34, "peter": 38, "paul1": 46, "paul2": 49, "paul3": 53, "rome": 59, "buddha": -480, "confucius": -497, "xuanzang": 629, "hanno": -500, "xerxes": -480, "anabasis": -401, "alexander": -334, "pytheas": -325, "hannibal": -218, "apollonius": 40, "huns": 370, "goths": 150, "visigoths": 376, "vandals": 406, "ostrogoths": 488, "anglosaxons": 449, "lombards": 568, "sicily": -415, "sulla": -88, "spartacus": -73, "crassus": -53, "triumvirs": -42, "britain": 43, "year69": 69, "trajan": 101, "constantine": 312, "julian": 363, "belisarius": 533, "varangians": 860, "vinland": 1000, "hardrada": 1030, "crusade": 1096, "muhammad": 570, "khalid": 633, "umar": 637, "ali": 656, "husayn": 680, "genghis": 1206, "batu": 1236, "hulagu": 1256, "zhenghe": 1431, "dias": 1487, "columbus": 1492, "cabot": 1497, "gama": 1497, "lavrador": 1499, "cabral": 1500, "vespucci": 1501, "balboa": 1513, "ponce": 1513, "magellan": 1519, "cortes": 1519, "pizarro": 1531, "cartier": 1534, "desoto": 1539, "coronado": 1540, "cardenas": 1540, "tovar": 1540, "alvarado": 1540, "mdiaz": 1540, "alarcon": 1540, "orellana": 1541, "ingram": 1568, "drake": 1577, "barentsz": 1596, "champlain": 1603, "hudson": 1609, "tasman": 1642, "lasalle": 1682, "bering": 1728, "cook1": 1768, "cook3": 1776, "ibnbattuta": 1325, "marcopolo": 1271, "canterbury": 1387, "return": -538, "caesar-gaul": -58, "caesar-civil": -49, "heathen-army": 865, "1066": 1066, "persia-conquest": 636, "egypt-conquest": 640, "jebe-subutai": 1220, "lewis-clark": 1804, "ap-peter": 40, "ap-andrew": 40, "ap-james": 40, "ap-john": 40, "ap-philip": 40, "ap-bartholomew": 40, "ap-thomas": 40, "ap-matthew": 40, "ap-matthias": 40, "ap-simon": 40, "ap-jude": 40, "ap-mark": 40, "ap-barnabas": 40};
+const MYTH = ["argonauts", "troy", "odyssey", "aeneid"];
+const PERIODS = [["Bronze Age", -1200], ["Iron Age", -500], ["Antiquity", 300], ["Late Antiquity", 650], ["Early Middle Ages", 1000], ["High Middle Ages", 1300], ["Late Middle Ages", 1450], ["Age of Discovery", 1900]];
+const period = y => PERIODS.find(([, e]) => y < e)[0], jy = j => j.y != null ? j.y : JY[j.k];
 const KINGDOMS = ["israel-1000", "israel-900", "israel-800", "phoenician", "persia", "alexander", "hasmonean", "rome-60bc", "herod", "rome-117", "provinces-200", "provinces-300"];
 /* each kind folds; which are open is remembered */
 let opened; try { opened = JSON.parse(localStorage.newCartaOpen || "[]"); } catch (e) { opened = []; }
-const sec = (g, html) => `<details class="g" data-g="${g}"${opened.includes(g) ? " open" : ""}><summary>${g}</summary>${html}</details>`;
+const NAME = {"Greece and Rome at war": "Greece and Rome", "Travels": "Travellers", "India and China": "Asia", "Medieval wars": "Middle Ages", "The Mongols": "Mongols", "The Americas": "Americas", "The Diadochi": "Diadochi", "The Roman Republic": "Roman Republic", "The Roman Empire": "Roman Empire", "The caliphs": "Caliphs", "The First Crusade": "Crusade", "Kingdoms and empires": "Kingdoms", "Roads and hoards": "Roads and coins", "In the texts": "Texts", "Egypt and the Hittites": "Egypt and Hatti", "Byzantium and the Sasanians": "Byzantium and Persia", "Assyria and Babylon": "Assyria and Babylon"}, nm = g => NAME[g] || g;
+const sec = (g, html) => `<details class="g" data-g="${g}"${opened.includes(g) ? " open" : ""}><summary>${nm(g)}</summary>${html}</details>`;
 document.addEventListener("toggle", e => {
   const d = e.target; if (!d.matches || !d.matches("details.g")) return;
   opened = opened.filter(g => g !== d.dataset.g); if (d.open) opened.push(d.dataset.g);
@@ -244,22 +264,28 @@ function list() {
     const ol = os => os.map(([k, l, , d]) => `<a href="#o/${k}">${esc(l)}${d ? `<small>${esc(d)}</small>` : ""}</a>`).join("");
     const kingdoms = KINGDOMS.map(k => overlays.find(o => o[0] === k)).filter(Boolean)
       .concat(overlays.filter(o => !o[2] && o[0] !== "roads" && !KINGDOMS.includes(o[0])));
-    box.innerHTML = `<h2 class="part">Journeys</h2>`
-      + KINDS.map(([g, ks]) => { const js = ks ? ks.map(k => byK[k]).filter(Boolean) : journeys.filter(j => j.group === g && !named.has(j.k) && j.y == null); return js.length ? sec(g, jl(js)) : ""; }).join("")
-      + `<h2 class="part">Battles</h2>`
-      + [...new Set(journeys.filter(j => j.y != null).map(j => j.group))].map(g => sec(g, journeys.filter(j => j.group === g && j.y != null)
-          .map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}<small>${yl(j.y)}</small></a>`).join(""))).join("")
-      + `<h2 class="part">Maps</h2>`
+    $("tabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+    $("res").closest(".list").classList.remove("searching");
+    box.innerHTML = `<div class="part" data-p="Journeys">`
+      + sec("Myth", jl(MYTH.map(k => byK[k]).filter(Boolean)))
+      + PERIODS.map(([p]) => { const js = journeys.filter(j => j.y == null && !MYTH.includes(j.k) && JY[j.k] != null && period(JY[j.k]) === p).sort((a, z) => JY[a.k] - JY[z.k]);
+          return js.length ? sec(p, js.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}<small>${yl(JY[j.k])}</small></a>`).join("")) : ""; }).join("")
+      + `</div><div class="part" data-p="Battles">`
+      + PERIODS.map(([p]) => { const bs = journeys.filter(j => j.y != null && period(j.y) === p).sort((a, z) => a.y - z.y);
+          return bs.length ? sec(p, bs.map(j => `<a href="#j/${j.k}" data-k="${j.k}">${esc(j.title)}<small>${yl(j.y)}</small></a>`).join("")) : ""; }).join("")
+      + `</div><div class="part" data-p="Maps">`
       + sec("Eras", YEARS.map(y => `<a href="#e/${y}">${yl(y)}</a>`).join(""))
       + sec("Diadochi", [-323, -318, -315, -307, -301, -291, -281].map(y => `<a href="#e/${y}">${yl(y)}</a>`).join(""))
       + sec("Kingdoms and empires", ol(kingdoms))
       + sec("Roads and hoards", `<a href="#o/roads">Roman roads</a><a href="#k/">Coin hoards</a>`)
-      + `<h2 class="part">Peoples</h2>`
+      + `</div><div class="part" data-p="Peoples">`
       + sec("In the texts", `<a href="#m/">Personae Magnae</a><a href="#h/">Herodotus' peoples</a><a href="#s/">The Catalogue of Ships</a>`)
       + sec("Cultures", ol(overlays.filter(o => o[2] === "c")))
       + sec("Ancient DNA", ol(overlays.filter(o => o[2] === "d")))
-      + `<p class="cr">Maps: Natural Earth, Pleiades, Cliopatria (CC BY), Ancient World Mapping Center (ODbL), al-Thurayya (CC BY), OWTRAD (CC BY-NC), Manzano-Agugliaro et al. (CC BY), Nomisma, Rado.NB, IntCal20, AADR, Wikimedia Commons. Bible places: Theographic, Easton, OpenBible.info.</p>`;
+      + `</div><p class="cr">Maps: Natural Earth, Pleiades, Cliopatria (CC BY), Ancient World Mapping Center (ODbL), al-Thurayya (CC BY), OWTRAD (CC BY-NC), Manzano-Agugliaro et al. (CC BY), Nomisma, Rado.NB, IntCal20, AADR, Wikimedia Commons. Bible places: Theographic, Easton, OpenBible.info.</p>`;
+    box.querySelectorAll(".part").forEach(d => d.hidden = d.dataset.p !== tab);
   } else {
+    $("res").closest(".list").classList.add("searching");
     const js = journeys.filter(j => j.title.toLowerCase().includes(q) || j.stops.some(s => s.n.toLowerCase().startsWith(q)));
     const ps = Object.entries(places).filter(([, p]) => p[0].toLowerCase().startsWith(q)).map(([s, p]) => ["p/" + s, p[0], p[4], p[5].length])
       .concat(Object.entries(classical).filter(([, p]) => p[0].toLowerCase().startsWith(q)).map(([s, p]) => ["c/" + s, p[0], p[4], p[5]]))
@@ -274,6 +300,45 @@ function list() {
       || `<p class="none">Not found</p>`;
   }
   mark();
+}
+
+/* the parts of the list, one at a time; where each item is (part, group) for the trail */
+let tab; try { tab = localStorage.newCartaTab || "Journeys"; } catch (e) { tab = "Journeys"; }
+function setTab(t, g) {
+  tab = t; try { localStorage.newCartaTab = t; } catch (e) {}
+  if (!$("q").value.trim()) list();
+  if (g) { const d = [...document.querySelectorAll("#res details.g")].find(x => x.dataset.g === g); if (d) { d.open = true; d.scrollIntoView({ block: "start" }); } }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("#tabs button"); if (b) { setTab(b.dataset.t); return; }
+  const a = e.target.closest("[data-tab]"); if (a) { e.preventDefault(); setTab(a.dataset.tab, a.dataset.g || ""); }
+});
+function whereIs(h) {
+  const [k, v] = [h.slice(0, 1), h.slice(2)];
+  if (k === "j") { const j = journeys.find(x => x.k === v); if (!j) return null;
+    if (j.y != null) return ["Battles", period(j.y)];
+    return ["Journeys", MYTH.includes(v) ? "Myth" : JY[v] != null ? period(JY[v]) : j.group]; }
+  if (k === "e") return ["Maps", [-323, -318, -315, -307, -301, -291, -281].includes(+v) ? "Diadochi" : "Eras"];
+  if (k === "o") { const o = overlays.find(x => x[0] === v); if (!o) return null;
+    if (v === "roads") return ["Maps", "Roads and hoards"];
+    return o[2] === "c" ? ["Peoples", "Cultures"] : o[2] === "d" ? ["Peoples", "Ancient DNA"] : ["Maps", "Kingdoms and empires"]; }
+  if (k === "k") return ["Maps", "Roads and hoards"];
+  if (k === "m" || k === "h" || k === "s") return ["Peoples", "In the texts"];
+  return null;
+}
+function trail() {
+  const h = decodeURIComponent(location.hash.slice(1)), w = whereIs(h), i = $("info"); if (!w) return;
+  const extra = /^m\/./.test(h) ? `<i>›</i><a href="#m/">Personae Magnae</a>` : /^k\/./.test(h) ? `<i>›</i><a href="#k/">Coin hoards</a>` : "";
+  i.querySelector(".trail")?.remove(); i.querySelector("a.back")?.remove();
+  i.insertAdjacentHTML("afterbegin", `<nav class="trail"><a data-tab="${w[0]}">${w[0]}</a><i>›</i><a data-tab="${w[0]}" data-g="${esc(w[1])}">${esc(nm(w[1]))}</a>${extra}</nav>`);
+  if (!$("q").value.trim() && tab !== w[0]) { tab = w[0]; list(); }
+}
+new MutationObserver(() => { if (!$("info").querySelector(".trail") && location.hash.length > 1) trail(); }).observe($("info"), { childList: true });
+function home() {
+  const ps = f => PERIODS.map(([p]) => p).filter(p => journeys.some(j => f(j) && period(jy(j)) === p));
+  const parts = [["Journeys", ["Myth", ...ps(j => j.y == null && JY[j.k] != null)]], ["Battles", ps(j => j.y != null)],
+    ["Maps", ["Eras", "Diadochi", "Kingdoms and empires", "Roads and hoards"]], ["Peoples", ["In the texts", "Cultures", "Ancient DNA"]]];
+  $("info").innerHTML = `<div class="home"><h1>Carta</h1>` + parts.map(([p, gs]) => `<h2>${p}</h2>` + gs.map(g => `<a data-tab="${p}" data-g="${esc(g)}">${esc(nm(g))}</a>`).join("")).join("") + `</div>`;
 }
 function mark() { const h = decodeURIComponent(location.hash.slice(1)); document.querySelectorAll("#res a").forEach(a => { const on = a.getAttribute("href") === "#" + h; a.classList.toggle("on", on); const d = a.closest("details.g"); if (on && d && !d.open) d.open = true; }); }
 
@@ -552,7 +617,7 @@ function route() {
   if (!m || m[1] !== "k") { alt = null; $("map").classList.remove("hoards"); }
   if (!m || !/[eohsm]/.test(m[1])) { era = null; $("era").innerHTML = ""; showEra.done = false; }
   if (m && m[1] === "m") showPerson(m[2]); else if (m && m[1] === "k") showHoard(m[2]); else if (m && m[1] === "s") showShips(); else if (m && m[1] === "h") showHerodotus(); else if (m && m[1] === "o") showOverlay(m[2]); else if (m && m[1] === "e") showEra(m[2]); else if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);
-  else { cur = null; $("route").innerHTML = ""; $("info").innerHTML = ""; fit([[46, -6], [28, 50]], 0); }
+  else { cur = null; $("route").innerHTML = ""; home(); fit([[46, -6], [28, 50]], 0); }
   mark();
   try { if (m) localStorage.newCartaPlace = h; } catch (e) {}
 }

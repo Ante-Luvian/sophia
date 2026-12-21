@@ -31,7 +31,9 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .map .river { fill: none; stroke: var(--river); stroke-width: .9; vector-effect: non-scaling-stroke; }
 .map .pl { fill: var(--muted); opacity: .55; r: calc(2.2px * var(--k, 1)); cursor: pointer; }
 .map .pl.c { fill: var(--cl); }
-.map .pl { stroke: transparent; stroke-width: 8px; vector-effect: non-scaling-stroke; }
+.map #dots * { pointer-events: none; }
+.map .pln.on { fill: var(--red); font-weight: 600; }
+.map.hot { cursor: pointer; }
 .map .pl.op { fill: var(--red); opacity: .75; r: calc(3.2px * var(--k, 1)); } .map .pl.op.on { opacity: 1; r: calc(6px * var(--k, 1)); }
 .map .st8 { stroke: var(--ink); stroke-opacity: .35; stroke-width: .7; vector-effect: non-scaling-stroke; fill-opacity: .3; cursor: pointer; }
 .map .st8:hover, .map .st8.on { fill-opacity: .55; stroke-opacity: .8; }
@@ -116,24 +118,33 @@ function declutter() {
   const kept = [], ts = [...document.querySelectorAll("#route .stn")], hit = b => kept.some(k => b.x < k.x + k.width && k.x < b.x + b.width && b.y < k.y + k.height && k.y < b.y + b.height);
   ts.forEach(t => t.style.display = "");
   ts.sort((a, z) => z.classList.contains("on") - a.classList.contains("on")).forEach(t => { const b = t.getBBox(); if (hit(b)) t.style.display = "none"; else kept.push(b); });
-  /* the places' names, the most often named first: as many as fit (fewer when zoomed out) */
-  let room = vb.w < 7 ? 400 : vb.w < 20 ? 60 : 25;
-  document.querySelectorAll("#dots .pln, #era .pln").forEach(t => {
-    if (room <= 0 || (t.closest("#era") && vb.w >= 7)) { t.style.display = "none"; return; }
-    t.style.display = ""; const b = t.getBBox(); if (hit(b)) t.style.display = "none"; else { kept.push(b); room--; } });
+  /* the places' names, the chosen one first, then the most often named: as many as fit (fewer when zoomed out) */
+  let room = vb.w < 7 ? 150 : vb.w < 20 ? 60 : 25;
+  boxes = [];
+  [...document.querySelectorAll("#dots .pln, #era .pln")].sort((a, z) => z.classList.contains("on") - a.classList.contains("on")).forEach(t => {
+    const on = t.classList.contains("on");
+    if (!on && (room <= 0 || (t.closest("#era") && vb.w >= 7))) { t.style.display = "none"; return; }
+    t.style.display = ""; const b = t.getBBox(); if (hit(b) && !on) t.style.display = "none"; else { kept.push(b); room--; boxes.push([b, t.dataset.h, t.dataset.o]); } });
 }
 /* the places' dots: only those in view, the most named first, as many as the zoom allows */
-let ALL = [], sel = "";
+let ALL = [], sel = "", shown = [], boxes = [];
 function drawDots() {
-  const lb = $("lb").checked, lc = $("lc").checked, n = vb.w < 3 ? 700 : vb.w < 7 ? 450 : vb.w < 20 ? 250 : 120, out = [];
+  const lb = $("lb").checked, lc = $("lc").checked, n = vb.w < 20 ? 150 : 100, out = [], GX = 8, GY = 6, cells = [];
   for (const d of ALL) {
     if ((d[5] === "b" && !lb) || (d[5] === "c" && !lc)) continue;
     const x = X(d[3]), y = Y(d[2]);
-    if ((x < vb.x || x > vb.x + vb.w || y < vb.y || y > vb.y + vb.h) && d[0] !== sel) continue;
-    out.push(d); if (out.length >= n) break;
+    if (d[0] === sel) { out.push(d); continue; }
+    if (x < vb.x || x > vb.x + vb.w || y < vb.y || y > vb.y + vb.h) continue;
+    /* spread over the view: a grid of cells, each taking its own best in turn, so no crowded corner takes them all */
+    const k = Math.min(GX - 1, Math.floor((x - vb.x) / vb.w * GX)) * GY + Math.min(GY - 1, Math.floor((y - vb.y) / vb.h * GY));
+    (cells[k] || (cells[k] = [])).push(d);
   }
+  for (let r = 0, more = true; more && out.length < n; r++) { more = false;
+    for (const c of cells) if (c && c[r]) { more = true; out.push(c[r]); if (out.length >= n) break; } }
+  out.sort((a, z) => z[4] - a[4]);
+  shown = out;
   $("dots").innerHTML = out.map(([h, nm, lat, lon, , c]) => `<circle class="pl ${c}${h === sel ? " on" : ""}" cx="${X(lon).toFixed(3)}" cy="${Y(lat).toFixed(3)}" data-h="${h}"><title>${esc(nm)}</title></circle>`).join("")
-    + out.map(([h, nm, lat, lon, , c]) => `<text class="pln ${c}" data-h="${h}" x="${(X(lon) + .06).toFixed(3)}" y="${(Y(lat) - .05).toFixed(3)}">${esc(nm)}</text>`).join("");
+    + out.map(([h, nm, lat, lon, , c]) => `<text class="pln ${c}${h === sel ? " on" : ""}" data-h="${h}" x="${(X(lon) + .06).toFixed(3)}" y="${(Y(lat) - .05).toFixed(3)}">${esc(nm)}</text>`).join("");
 }
 function fit(pts, pad) {
   if (!pts.length) return;
@@ -160,10 +171,21 @@ map.addEventListener("pointermove", e => { if (!drag) return; const r = map.getB
   if (Math.abs(dx) + Math.abs(dy) > 3) { drag[4] = true; map.classList.add("drag"); }
   vb.x = drag[2] - dx / r.width * vb.w; vb.y = drag[3] - dy / r.height * vb.h; view(); });
 map.addEventListener("pointerup", e => { const moved = drag && drag[4]; drag = null; map.classList.remove("drag");
-  if (moved) return; const t = document.elementFromPoint(e.clientX, e.clientY);
-  if (t && t.dataset.h) location.hash = t.dataset.h;
+  if (moved) return; const t = document.elementFromPoint(e.clientX, e.clientY), near = nearest(e);
+  if (near && near[0]) location.hash = near[0]; else if (near && near[1] != null) pickPoint(+near[1], false);
+  else if (t && t.dataset.h) location.hash = t.dataset.h;
   else if (t && t.dataset.s != null) pickState(+t.dataset.s);
   else if (t && t.dataset.o != null) pickPoint(+t.dataset.o, false); else if (t && t.dataset.i != null) pickStop(+t.dataset.i, true); });
+/* what a click or the pointer is on: a name it is over, else the dot within 16 pixels */
+function nearest(e) {
+  const [mx, my] = toMap(e), px = vb.w / map.getBoundingClientRect().width;
+  for (const [b, h, o] of boxes) if (mx >= b.x - 2 * px && mx <= b.x + b.width + 2 * px && my >= b.y - 2 * px && my <= b.y + b.height + 2 * px) return [h, o];
+  let best = null, bd = 16 * px;
+  for (const d of shown) { const dd = Math.hypot(X(d[3]) - mx, Y(d[2]) - my); if (dd < bd) { bd = dd; best = [d[0], null]; } }
+  if (era && era.pts) era.pts.forEach((p, i) => { const dd = Math.hypot(X(p[3]) - mx, Y(p[4]) - my); if (dd < bd) { bd = dd; best = [null, i]; } });
+  return best;
+}
+map.addEventListener("mousemove", e => { if (!drag) map.classList.toggle("hot", !!nearest(e)); });
 addEventListener("resize", view);
 
 /* the base map and the Bible's places */
@@ -231,12 +253,13 @@ function showPlace(s) {
   const p = places[s]; if (!p) return;
   cur = null; at = -1;
   document.title = `${p[0]} | Carta | Soφia`;
-  sel = "p/" + s; drawDots();
-  $("route").innerHTML = `<circle class="st${p[3] ? " a" : ""} on" cx="${X(p[2]).toFixed(3)}" cy="${Y(p[1]).toFixed(3)}"></circle><text class="stn on" x="${X(p[2]).toFixed(3)}" y="${Y(p[1]).toFixed(3)}" dx="0.12" dy="-0.12">${esc(p[0])}</text>`;
+  sel = "p/" + s; drawDots(); $("route").innerHTML = "";
   const js = journeys.filter(j => j.stops.some(x => x.p === s));
   $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[4] ? `<p class="kind">${esc(p[4])}</p>` : ""}${p[6] ? `<p>${esc(p[6])}</p>` : ""}`
     + (js.length ? `<h2>Journeys</h2><div class="jl">${js.map(j => `<a href="#j/${j.k}">${esc(j.title)}</a>`).join("")}</div>` : "")
-    + (p[5].length ? `<h2>${p[5].length === 1 ? "1 verse" : p[5].length + " verses"}</h2><div class="vs">${p[5].map(v => `<a href="/new/hexapla/#${encodeURIComponent(v)}">${esc(v)}</a>`).join("")}</div>` : "");
+    + (p[5].length ? `<h2>${p[5].length === 1 ? "1 verse" : p[5].length + " verses"}</h2><div class="ps">${p[5].slice(0, 5).map((v, i) => `<div><p>${esc((p[7] || [])[i] || "")}</p><a href="/new/hexapla/#${encodeURIComponent(v)}">${esc(v)}</a></div>`).join("")}</div>`
+      + (p[5].length > 5 ? `<div class="vs">${p[5].slice(5).map(v => `<a href="/new/hexapla/#${encodeURIComponent(v)}">${esc(v)}</a>`).join("")}</div>` : "") : "")
+    + (p[8] && classical[p[8]] ? `<h2>${classical[p[8]][5] === 1 ? "1 passage" : classical[p[8]][5] + " passages"}</h2><div class="ps">${classical[p[8]][6].map(([r, u, x]) => `<div><p>${esc(x)}</p><a href="${u}">${esc(r)}</a></div>`).join("")}</div>` : "");
   $("info").scrollTop = 0;
   if (vb.w > 12) fit([[p[1], p[2]]], 1.2); else { vb.x = X(p[2]) - vb.w / 2; vb.y = Y(p[1]) - vb.h / 2; view(); }
 }
@@ -278,7 +301,7 @@ function pickPoint(i, go) {
   document.querySelectorAll("#era .op").forEach(c => c.classList.toggle("on", c.tagName === "circle" && +c.dataset.o === i));
   const as = $("info").querySelectorAll(".sl a"); as.forEach((a, k) => a.classList.toggle("on", k === i));
   if (as[i]) as[i].scrollIntoView({ block: "nearest", behavior: "smooth" });
-  $("route").innerHTML = `<text class="stn on" x="${X(p[3]).toFixed(3)}" y="${Y(p[4]).toFixed(3)}" dx="0.12" dy="-0.12">${esc(p[0])}</text>`;
+  document.querySelectorAll("#era .pln").forEach(x => x.classList.toggle("on", +x.dataset.o === i));
   if (go) { if (vb.w > 6) fit([[p[4], p[3]]], 1.5); else { vb.x = X(p[3]) - vb.w / 2; vb.y = Y(p[4]) - vb.h / 2; view(); } } else declutter();
 }
 async function showOverlay(k) {
@@ -306,8 +329,7 @@ function showClassical(s) {
   const p = classical[s]; if (!p) return;
   cur = null; at = -1;
   document.title = `${p[0]} | Carta | Soφia`;
-  sel = "c/" + s; drawDots();
-  $("route").innerHTML = `<circle class="st${p[3] ? " a" : ""} on" cx="${X(p[2]).toFixed(3)}" cy="${Y(p[1]).toFixed(3)}"></circle><text class="stn on" x="${X(p[2]).toFixed(3)}" y="${Y(p[1]).toFixed(3)}" dx="0.12" dy="-0.12">${esc(p[0])}</text>`;
+  sel = "c/" + s; drawDots(); $("route").innerHTML = "";
   const js = journeys.filter(j => j.stops.some(x => x.lat === p[1] && x.lon === p[2]));
   $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[4] ? `<p class="kind">${esc(p[4])}</p>` : ""}`
     + (js.length ? `<h2>Journeys</h2><div class="jl">${js.map(j => `<a href="#j/${j.k}">${esc(j.title)}</a>`).join("")}</div>` : "")

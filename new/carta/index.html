@@ -63,7 +63,8 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .info .wl { display: flex; flex-wrap: wrap; gap: 2px 12px; font: 14px var(--sans); } .info .wl a { color: var(--red); text-decoration: none; }
 .info .cs p { margin: 0 0 10px; text-align: justify; hyphens: auto; } .info .cs .ln { font: 11px var(--sans); color: var(--muted); text-decoration: none; margin-right: 6px; }
 .info .cs .cp { color: var(--red); cursor: pointer; border-bottom: 1px dotted currentColor; } .info .cs .cp.on, .info .cs .cp:hover { background: color-mix(in srgb, var(--red) 18%, transparent); }
-.map.ships #dots { display: none; } .map.ships #era circle:not(.lit) { fill: var(--muted); opacity: .7; }
+.map.ships #dots, .map.person #dots { display: none; } .map.person #era circle.pl { opacity: 1; r: calc(5px * var(--k, 1)); } .map.person #era text.pln { fill: var(--ink); font-weight: 600; }
+.info a.back { display: inline-block; font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--red); text-decoration: none; margin-bottom: 6px; } .map.ships #era circle:not(.lit) { fill: var(--muted); opacity: .7; }
 #era .lit { fill: var(--red) !important; } #era text.lit { display: inline !important; font-weight: 600; }
 .info .more { font: 14px var(--sans); } .info .more a { color: var(--red); text-decoration: none; margin-right: 14px; }
 .list .lay label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
@@ -145,7 +146,7 @@ function declutter() {
   boxes = [];
   [...document.querySelectorAll("#dots .pln, #era .pln")].sort((a, z) => z.classList.contains("on") - a.classList.contains("on")).forEach(t => {
     const on = t.classList.contains("on");
-    if (!on && (room <= 0 || (t.closest("#era") && vb.w >= 7))) { t.style.display = "none"; return; }
+    if (!on && (room <= 0 || (t.closest("#era") && vb.w >= 7 && !$("map").classList.contains("person")))) { t.style.display = "none"; return; }
     t.style.display = ""; const b = t.getBBox(); if (hit(b) && !on) t.style.display = "none"; else { kept.push(b); room--; boxes.push([b, t.dataset.h, t.dataset.o]); } });
 }
 /* the places' dots: only those in view, the most named first, as many as the zoom allows */
@@ -528,10 +529,10 @@ async function showPerson(id) {
     + (jn.length ? `<h2>Journeys</h2><div class="jl">${jn.map(j => `<a href="#j/${j.k}">${esc(j.title)}</a>`).join("")}</div>` : "");
   const img = w.img ? pic(w.img) : "";
   if (bib) {
-    $("info").innerHTML = `<h1>${esc(p[0])}</h1>${img}${p[1] ? `<p>${esc(p[1])}</p>` : ""}` + placesHtml
+    $("info").innerHTML = `<a class="back" href="#m/">Personae Magnae</a><h1>${esc(p[0])}</h1>${img}${p[1] ? `<p>${esc(p[1])}</p>` : ""}` + placesHtml
       + `<h2>${p[2] === 1 ? "1 verse" : p[2] + " verses"}</h2><div class="wl">${p[3].map(v => `<a href="/new/hexapla/#${encodeURIComponent(v)}">${esc(v)}</a>`).join("")}</div>`;
   } else {
-    $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[1] ? `<p class="kind">${esc(p[1])}</p>` : ""}${img}` + more(null, p[6]) + placesHtml
+    $("info").innerHTML = `<a class="back" href="#m/">Personae Magnae</a><h1>${esc(p[0])}</h1>${p[1] ? `<p class="kind">${esc(p[1])}</p>` : ""}${img}` + more(null, p[6]) + placesHtml
       + `<h2>${p[4] === 1 ? "1 passage" : p[4] + " passages"}</h2><div class="ps">${byTime(p[5]).map(([r, u, x]) => `<div><p>${esc(x)}</p><a href="/new/scriptorium/#read/${u}">${esc(r)}</a></div>`).join("")}</div><div class="ba"></div>`;
   }
   $("info").scrollTop = 0;
@@ -547,6 +548,7 @@ async function showPerson(id) {
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)), m = /^(j|p|c|e|o|h|s|k|m)\/(.*)$/.exec(h);
   if (!m || m[1] !== "s") $("map").classList.remove("ships");
+  $("map").classList.toggle("person", !!(m && m[1] === "m" && m[2]));
   if (!m || m[1] !== "k") { alt = null; $("map").classList.remove("hoards"); }
   if (!m || !/[eohsm]/.test(m[1])) { era = null; $("era").innerHTML = ""; showEra.done = false; }
   if (m && m[1] === "m") showPerson(m[2]); else if (m && m[1] === "k") showHoard(m[2]); else if (m && m[1] === "s") showShips(); else if (m && m[1] === "h") showHerodotus(); else if (m && m[1] === "o") showOverlay(m[2]); else if (m && m[1] === "e") showEra(m[2]); else if (m && m[1] === "j") showJourney(m[2]); else if (m && m[1] === "c") showClassical(m[2]); else if (m) showPlace(m[2]);

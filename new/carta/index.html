@@ -95,7 +95,7 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .info h2 { font: 600 12px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--red); margin: 22px 0 6px; border-top: 1px solid var(--rule); padding-top: 12px; }
 .info .vs { text-align: left; line-height: 1.7; }
 .info .vs a { margin-right: 10px; white-space: nowrap; }
-.info .jl a { display: block; color: var(--ink); text-decoration: none; } .info .jl a:hover { color: var(--red); }
+.info .jl a, .info .jl span { display: block; color: var(--ink); text-decoration: none; } .info .jl a:hover { color: var(--red); }
 @media (max-width: 1100px) { .panes { grid-template-columns: 230px minmax(0, 1fr) 320px; } }
 @media (max-width: 760px) { .panes { grid-template-columns: 1fr; grid-template-rows: 30vh 50vh auto; } .list { border-right: 0; } }
 </style><link rel="stylesheet" href="/new/new.css?v=3f5532b7"></head>
@@ -225,7 +225,7 @@ function drawBase() {
 const KINDS = [["Bible", null], ["Apostles", ["ap-peter", "ap-andrew", "ap-james", "ap-john", "ap-philip", "ap-bartholomew", "ap-thomas", "ap-matthew", "ap-matthias", "ap-simon", "ap-jude", "ap-mark", "ap-barnabas"]], ["Myth", ["argonauts", "troy", "odyssey", "aeneid"]],
   ["Travels", ["hanno", "pytheas", "apollonius", "varangians", "vinland", "canterbury", "marcopolo", "ibnbattuta"]],
   ["Greece and Rome at war", ["xerxes", "sicily", "anabasis", "alexander", "hannibal", "sulla", "spartacus", "caesar-gaul", "crassus", "caesar-civil", "triumvirs", "britain", "year69", "trajan", "constantine", "julian"]],
-  ["Migrations", null], ["India and China", ["buddha", "confucius", "xuanzang"]], ["Islam", ["muhammad", "khalid", "umar", "persia-conquest", "egypt-conquest", "ali", "husayn"]], ["Medieval wars", ["belisarius", "heathen-army", "hardrada", "1066", "crusade"]], ["The Mongols", ["genghis", "jebe-subutai", "batu", "hulagu"]], ["Voyages", ["zhenghe", "dias", "columbus", "cabot", "gama", "lavrador", "cabral", "vespucci", "magellan", "drake", "barentsz", "hudson", "tasman", "bering", "cook1", "cook3"]], ["The Americas", ["balboa", "ponce", "cortes", "pizarro", "cartier", "desoto", "coronado", "orellana", "ingram", "champlain", "lasalle", "lewis-clark"]]];
+  ["Migrations", null], ["India and China", ["buddha", "confucius", "xuanzang"]], ["Islam", ["muhammad", "khalid", "umar", "persia-conquest", "egypt-conquest", "ali", "husayn"]], ["Medieval wars", ["belisarius", "heathen-army", "hardrada", "1066", "crusade"]], ["The Mongols", ["genghis", "jebe-subutai", "batu", "hulagu"]], ["Voyages", ["zhenghe", "dias", "columbus", "cabot", "gama", "lavrador", "cabral", "vespucci", "magellan", "drake", "barentsz", "hudson", "tasman", "bering", "cook1", "cook3"]], ["The Americas", ["balboa", "ponce", "cortes", "pizarro", "cartier", "desoto", "coronado", "cardenas", "tovar", "alvarado", "mdiaz", "alarcon", "orellana", "ingram", "champlain", "lasalle", "lewis-clark"]]];
 const KINGDOMS = ["israel-1000", "israel-900", "israel-800", "phoenician", "persia", "alexander", "hasmonean", "rome-60bc", "herod", "rome-117", "provinces-200", "provinces-300"];
 /* each kind folds; which are open is remembered */
 let opened; try { opened = JSON.parse(localStorage.newCartaOpen || "[]"); } catch (e) { opened = []; }
@@ -324,6 +324,15 @@ function pickStop(i, fromMap) {
     if (x < vb.x || x > vb.x + vb.w || y < vb.y || y > vb.y + vb.h) { vb.x = x - vb.w / 2; vb.y = y - vb.h / 2; view(); } }
 }
 
+/* pictures from Wikimedia Commons: a site's plan, a person's likeness; each links to its page there */
+let plans = null, where = null;
+const loadPlans = async () => plans || (plans = (await J("plans.json")) || {});
+const loadWhere = async () => where || (where = (await J("people_where.json")) || { c: {}, b: {} });
+const pic = f => { const e = encodeURIComponent(f.replace(/ /g, "_")); return `<figure class="pot"><a href="https://commons.wikimedia.org/wiki/File:${e}" target="_blank" rel="noopener"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/${e}?width=480" loading="lazy" alt="" onerror="this.closest('figure').remove()"></a></figure>`; };
+function addPlan(pid, h) {
+  if (!pid) return;
+  loadPlans().then(pl => { if (!pl[pid] || location.hash.slice(1) !== h) return; const i = $("info"), k = i.querySelector(".kind") || i.querySelector("h1"); k.insertAdjacentHTML("afterend", pic(pl[pid])); });
+}
 /* a place: what Easton says of it, every verse that names it, and the journeys through it */
 function showPlace(s) {
   const p = places[s]; if (!p) return;
@@ -336,7 +345,7 @@ function showPlace(s) {
     + (p[5].length ? `<h2>${p[5].length === 1 ? "1 verse" : p[5].length + " verses"}</h2><div class="ps">${p[5].slice(0, 5).map((v, i) => `<div><p>${esc((p[7] || [])[i] || "")}</p><a href="/new/hexapla/#${encodeURIComponent(v)}">${esc(v)}</a></div>`).join("")}</div>`
       + (p[5].length > 5 ? `<div class="vs">${p[5].slice(5).map(v => `<a href="/new/hexapla/#${encodeURIComponent(v)}">${esc(v)}</a>`).join("")}</div>` : "") : "")
     + (p[8] && classical[p[8]] ? `<h2>${classical[p[8]][5] === 1 ? "1 passage" : classical[p[8]][5] + " passages"}</h2><div class="ps">${byTime(classical[p[8]][6]).map(([r, u, x]) => `<div><p>${esc(x)}</p><a href="${u}">${esc(r)}</a></div>`).join("")}</div>` : "");
-  $("info").scrollTop = 0;
+  $("info").scrollTop = 0; addPlan(p[8], "p/" + s);
   if (vb.w > 12) fit([[p[1], p[2]]], 1.2); else { vb.x = X(p[2]) - vb.w / 2; vb.y = Y(p[1]) - vb.h / 2; view(); }
 }
 
@@ -488,7 +497,7 @@ async function showClassical(s) {
   $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[4] ? `<p class="kind">${esc(p[4])}</p>` : ""}` + more(s, p[7])
     + (js.length ? `<h2>Journeys</h2><div class="jl">${js.map(j => `<a href="#j/${j.k}">${esc(j.title)}</a>`).join("")}</div>` : "")
     + `<h2>${p[5] === 1 ? "1 passage" : p[5] + " passages"}</h2><div class="ps">${byTime(p[6]).map(([r, u, x]) => `<div><p>${esc(x)}</p><a href="${u}">${esc(r)}</a></div>`).join("")}</div><div class="ba"></div>`;
-  $("info").scrollTop = 0;
+  $("info").scrollTop = 0; addPlan(s, "c/" + s);
   if (vb.w > 12) fit([[p[1], p[2]]], 1.2); else { vb.x = X(p[2]) - vb.w / 2; vb.y = Y(p[1]) - vb.h / 2; view(); }
   const h = await byAuthor(s); if (sel === "c/" + s) $("info").querySelector(".ba").innerHTML = h;
 }
@@ -507,19 +516,23 @@ async function showPerson(id) {
     era = null; $("era").innerHTML = ""; $("info").scrollTop = 0; return;
   }
   const bib = id.startsWith("b/"), p = bib ? people.b[id.slice(2)] : people.c[id]; if (!p) return;
-  const pl = (bib ? p[4].filter(s => places[s]).map(s => ["p/" + s, places[s][0], places[s][1], places[s][2]])
-    : p[7].filter(s => classical[s]).map(s => ["c/" + s, classical[s][0], classical[s][1], classical[s][2]]));
-  era = { pts: pl.map(([h, n, lat, lon]) => [n, "", "", lon, lat]), onpick: i => { location.hash = pl[i][0]; } };
+  const w = (await loadWhere())[bib ? "b" : "c"][bib ? id.slice(2) : id] || {};
+  const ROLES = [["b", "Born"], ["l", "Lived"], ["t", "Travelled"], ["d", "Died"]];
+  const pl = ROLES.flatMap(([r]) => (w[r] || []).map(([n, lat, lon, h]) => [h, n, lat, lon, r]));
+  era = { pts: pl.map(([h, n, lat, lon]) => [n, "", "", lon, lat]), onpick: i => { if (pl[i][0]) location.hash = pl[i][0]; } };
   $("era").innerHTML = era.pts.map(([n, , , x, y], i) => `<circle class="pl op" cx="${X(x).toFixed(3)}" cy="${Y(y).toFixed(3)}" data-o="${i}"><title>${esc(n)}</title></circle>`).join("")
     + era.pts.map(([n, , , x, y], i) => `<text class="pln op" data-o="${i}" x="${(X(x) + .06).toFixed(3)}" y="${(Y(y) - .05).toFixed(3)}">${esc(n)}</text>`).join("");
   document.title = `${p[0]} | Carta | Soφia`;
-  const placesHtml = pl.length ? `<h2>Places</h2><div class="jl">${pl.map(([h, n]) => `<a href="#${h}">${esc(n)}</a>`).join("")}</div>` : "";
+  const jn = (w.j || []).map(k => journeys.find(j => j.k === k)).filter(Boolean);
+  const placesHtml = ROLES.filter(([r]) => w[r] && w[r].length).map(([r, t]) => `<h2>${t}</h2><div class="jl">${w[r].map(([n, , , h]) => h ? `<a href="#${h}">${esc(n)}</a>` : `<span>${esc(n)}</span>`).join("")}</div>`).join("")
+    + (jn.length ? `<h2>Journeys</h2><div class="jl">${jn.map(j => `<a href="#j/${j.k}">${esc(j.title)}</a>`).join("")}</div>` : "");
+  const img = w.img ? pic(w.img) : "";
   if (bib) {
-    $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[1] ? `<p>${esc(p[1])}</p>` : ""}`
-      + `<h2>${p[2] === 1 ? "1 verse" : p[2] + " verses"}</h2><div class="wl">${p[3].map(v => `<a href="/new/hexapla/#${encodeURIComponent(v)}">${esc(v)}</a>`).join("")}</div>` + placesHtml;
+    $("info").innerHTML = `<h1>${esc(p[0])}</h1>${img}${p[1] ? `<p>${esc(p[1])}</p>` : ""}` + placesHtml
+      + `<h2>${p[2] === 1 ? "1 verse" : p[2] + " verses"}</h2><div class="wl">${p[3].map(v => `<a href="/new/hexapla/#${encodeURIComponent(v)}">${esc(v)}</a>`).join("")}</div>`;
   } else {
-    $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[1] ? `<p class="kind">${esc(p[1])}</p>` : ""}` + more(null, p[6])
-      + `<h2>${p[4] === 1 ? "1 passage" : p[4] + " passages"}</h2><div class="ps">${byTime(p[5]).map(([r, u, x]) => `<div><p>${esc(x)}</p><a href="/new/scriptorium/#read/${u}">${esc(r)}</a></div>`).join("")}</div><div class="ba"></div>` + placesHtml;
+    $("info").innerHTML = `<h1>${esc(p[0])}</h1>${p[1] ? `<p class="kind">${esc(p[1])}</p>` : ""}${img}` + more(null, p[6]) + placesHtml
+      + `<h2>${p[4] === 1 ? "1 passage" : p[4] + " passages"}</h2><div class="ps">${byTime(p[5]).map(([r, u, x]) => `<div><p>${esc(x)}</p><a href="/new/scriptorium/#read/${u}">${esc(r)}</a></div>`).join("")}</div><div class="ba"></div>`;
   }
   $("info").scrollTop = 0;
   if (pl.length) fit(pl.map(([, , lat, lon]) => [lat, lon]), .1);

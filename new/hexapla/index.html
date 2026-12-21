@@ -472,7 +472,7 @@ function fillPv(root) {
   const TABS = [["lang", "Languages"], ["notes", "Notes"], ["comm", "Commentary"]];
   const count = g => panels.filter(p => group(p[0]) === g).length;
   if (tab && !count(tab)) tab = TABS.map(x => x[0]).find(count) || tab;
-  const isOpen = (k, i) => open[k] !== undefined ? open[k] : group(k) !== "comm" || i === 0;
+  const isOpen = (k, i) => k === "mine" ? !!MN.n[mk] : open[k] !== undefined ? open[k] : group(k) !== "comm" || i === 0;
   const shown = panels.filter(p => group(p[0]) === tab);
   document.querySelector(".panes").classList.toggle("wide", !!tab);
   side.innerHTML = `<div class="tabbar">${TABS.map(([g, l]) => `<button data-g="${g}" class="${g === tab ? "on" : ""}"${count(g) ? "" : " disabled"}>${l}<small>${count(g) || ""}</small></button>`).join("")}<button class="x" title="Close">×</button></div>`

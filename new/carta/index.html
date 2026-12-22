@@ -143,7 +143,7 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a><a class="on" href="/new/carta/">Carta</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
 <div class="panes"><aside class="list"><input class="q" id="q" placeholder="Search" autocomplete="off" spellcheck="false" aria-label="Search"><nav class="tabs" id="tabs"><button type="button" data-t="Journeys">Journeys</button><button type="button" data-t="Battles">Battles</button><button type="button" data-t="Maps">Maps</button><button type="button" data-t="Peoples">Peoples</button></nav><div id="res"></div></aside>
 <main class="map" id="map"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="base"></g><g id="era"></g><g id="dots"></g><g id="route"></g></svg>
-<div class="filt"><b>Places</b><div class="lay"><label><input type="checkbox" id="lb" checked>Bible</label><label><input type="checkbox" id="lc" checked>Classical</label></div><select class="wk" id="wk" aria-label="Author"><option value="">All authors</option></select></div><button type="button" class="lt" id="lt">List</button><div class="tlb"><input type="range" id="tly" min="-2000" max="1900" step="10" value="-500" aria-label="Year"><span id="tlv">500 BC</span></div><div class="key"><b>Key</b><div><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="3" style="fill:var(--muted);opacity:.7"/></svg>Bible places</div><div><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="3" style="fill:var(--cl)"/></svg>Classical places</div><div><svg viewBox="0 0 22 12"><path d="M1 6H21" style="stroke:var(--red);stroke-width:2.2"/></svg>Route</div><div><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4.5" style="fill:var(--red);stroke:var(--bg);stroke-width:1.5"/></svg>Stop</div><div><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4" style="fill:var(--bg);stroke:var(--red);stroke-width:2"/></svg>Doubtful</div></div><div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div></main>
+<div class="filt"><b>Places</b><div class="lay"><label><input type="checkbox" id="lb" checked>Bible</label><label><input type="checkbox" id="lc" checked>Classical</label></div><select class="wk" id="wk" aria-label="Author"><option value="">All authors</option></select></div><button type="button" class="lt" id="lt">List</button><div class="tlb"><input type="range" id="tly" min="-3400" max="1900" step="10" value="-500" aria-label="Year"><span id="tlv">500 BC</span></div><div class="key"><b>Key</b><div><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="3" style="fill:var(--muted);opacity:.7"/></svg>Bible places</div><div><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="3" style="fill:var(--cl)"/></svg>Classical places</div><div><svg viewBox="0 0 22 12"><path d="M1 6H21" style="stroke:var(--red);stroke-width:2.2"/></svg>Route</div><div><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4.5" style="fill:var(--red);stroke:var(--bg);stroke-width:1.5"/></svg>Stop</div><div><svg viewBox="0 0 22 12"><circle cx="11" cy="6" r="4" style="fill:var(--bg);stroke:var(--red);stroke-width:2"/></svg>Doubtful</div></div><div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div></main>
 <aside class="info" id="info"></aside></div>
 <script>
 /* Carta: the journeys of the Bible and the classics, stop by stop, and the Bible's places, on a map drawn from Natural
@@ -472,17 +472,20 @@ function showPlace(s) {
 /* the eras: every state and people of a year, each coloured, named at its middle (Cliopatria); the overlays (the
    Ancient World Mapping Center's Roman and Persian maps and roads; the Phoenician settlements) */
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-const YEARS = [-3000, -2500, -2000, -1750, -1500, -1250, -1000, -900, -800, -700, -600, -500, -400, -330, -300, -250, -200, -150, -100, -50, 1, 100, 200, 300, 375, 400, 450, 476, 500, 526, 600, 700];
+const YEARS = [-3000, -2500, -2000, -1750, -1500, -1250, -1000, -900, -800, -700, -600, -500, -400, -330, -300, -250, -200, -150, -100, -50, 1, 100, 200, 300, 375, 400, 450, 476, 500, 526, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900];
 const yl = y => y < 0 ? `${-y} BC` : `AD ${y}`;
 let states = null, changes = [];
-async function loadStates() {
-  if (!states) { states = (await J("states.json")) || []; changes = [...new Set(states.flatMap(s => [s[1], s[2] + 1]))].filter(y => y <= 700).sort((a, b) => a - b); }
+let late = false;
+async function loadStates(y) {
+  if (!states) states = (await J("states.json")) || [];
+  if (y > 700 && !late) { late = true; states = states.concat((await J("states_late.json")) || []); }
+  changes = [...new Set(states.flatMap(s => [s[1], s[2] + 1]))].filter(y => y <= 1900).sort((a, b) => a - b);
   return states;
 }
 async function showEra(y) {
   y = Math.max(-3400, Math.min(1900, Math.round(+y) || 1));
   cur = null; at = -1; $("route").innerHTML = "";
-  const all = await loadStates();
+  const all = await loadStates(y);
   const fs = all.map((s, k) => [s, k]).filter(([s]) => s[1] <= y && y <= s[2]).sort((a, b) => b[0][5] - a[0][5]);
   era = { y, fs };
   document.title = `${yl(y)} | Carta | Soφia`;

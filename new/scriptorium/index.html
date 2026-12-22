@@ -143,5 +143,51 @@ addEventListener("pagehide", () => { const h = location.hash, r = document.getEl
   if (/^#read\//.test(h) && r && !r.hidden) try { localStorage.newScrPlace = JSON.stringify([h, document.title.split(" | ")[0]]); } catch (e) {} });
 </script>
 <script src="/scriptorium/scriptorium.js?v=e955d8e6" defer></script>
+<style>a.plk { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, var(--red, #a3211b) 55%, transparent); text-underline-offset: 3px; } a.plk:hover { color: var(--red, #a3211b); }</style>
+<script>
+/* the places a section names, each a link to it in Carta */
+(() => {
+  const SP = {}, skel = n => { const s = n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\s'’-]/g, "").replace(/ph/g, "f").replace(/[kq]/g, "c").replace(/z/g, "s").replace(/j/g, "i").replace(/h/g, "");
+    return (s[0] + s.slice(1).replace(/[aeiouy]/g, "")).replace(/(.)\1+/g, "$1"); };
+  const CAP = /(^|[^A-Za-z-])([A-Z][A-Za-z]+(?:-[A-Za-z]+)*)(?![A-Za-z-])/g;
+  /* the text of a section: from its number to the next */
+  function textOf(sup, root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT); w.currentNode = sup; const out = []; let t;
+    while ((t = w.nextNode())) { if (t.nodeType === 1) { if (t.matches("sup.vn")) { if (!sup.contains(t)) break; } continue; } if (!sup.contains(t)) out.push(t); }
+    return out;
+  }
+  function wrapIn(nodes, re, href, sk) {
+    for (const t of nodes) {
+      if (!t.isConnected || t.parentNode.closest("a, sup")) continue;
+      re.lastIndex = 0; let m;
+      while ((m = re.exec(t.data))) {
+        if (sk && skel(m[2]) !== sk) { if (re.global) continue; break; }
+        const a = document.createElement("a"); a.className = "plk"; a.href = href; a.title = "Carta";
+        const r = document.createRange(); r.setStart(t, m.index + m[1].length); r.setEnd(t, m.index + m[1].length + m[2].length); r.surroundContents(a);
+        return true;
+      }
+    }
+    return false;
+  }
+  let busy = false;
+  async function run() {
+    const m = /^#read\/([^/]+)/.exec(location.hash), root = document.getElementById("reader"); if (!m || !root || busy) return;
+    const slug = decodeURIComponent(m[1]);
+    if (!(slug in SP)) { busy = true; SP[slug] = await fetch(`/new/carta/sp/${slug}.json`).then(r => r.ok ? r.json() : null).catch(() => null); busy = false; }
+    const sp = SP[slug]; if (!sp) return;
+    root.querySelectorAll("sup.vn[id]:not([data-pl])").forEach(sup => {
+      sup.dataset.pl = 1;
+      const k = /^v(\d+)-(.+)$/.exec(sup.id); if (!k) return;
+      const ps = sp[`${k[1]}/${k[2]}`]; if (!ps) return;
+      for (const [pid, n] of ps) {
+        const href = "/new/carta/#c/" + pid, nodes = textOf(sup, root);
+        if (!wrapIn(nodes, new RegExp(`(^|[^A-Za-z-])(${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![A-Za-z-])`), href) && !/\s/.test(n)) wrapIn(textOf(sup, root), CAP, href, skel(n));
+      }
+    });
+  }
+  let timer = null;
+  new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(run, 120); }).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>

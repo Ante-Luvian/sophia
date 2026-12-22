@@ -197,20 +197,32 @@ async function init() {
 }
 /* the places a verse names, each a link to it in Carta */
 let VP = null;
+/* a name as its consonants, so the KJV's and the Douay's spellings meet (Shechem, Sichem; Canaan, Chanaan; Bethel, Beth-el) */
+const skel = n => { const s = n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\s'’-]/g, "").replace(/ph/g, "f").replace(/[kq]/g, "c").replace(/z/g, "s").replace(/j/g, "i").replace(/h/g, "");
+  return (s[0] + s.slice(1).replace(/[aeiouy]/g, "")).replace(/(.)\1+/g, "$1"); };
+/* the first match in a text node not already a link: the name itself, or a capitalised word of the same consonants */
+function wrapPlace(el, re, href, sk) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let t;
+  while ((t = w.nextNode())) {
+    if (t.parentNode.closest("a, sup")) continue;
+    re.lastIndex = 0; let m;
+    while ((m = re.exec(t.data))) {
+      if (sk && skel(m[2]) !== sk) { if (re.global) continue; break; }
+      const a = document.createElement("a"); a.className = "plk"; a.href = href; a.title = "Carta";
+      const r = document.createRange(); r.setStart(t, m.index + m[1].length); r.setEnd(t, m.index + m[1].length + m[2].length); r.surroundContents(a);
+      return true;
+    }
+  }
+  return false;
+}
+const CAP = /(^|[^A-Za-z-])([A-Z][A-Za-z]+(?:-[A-Za-z]+)*)(?![A-Za-z-])/g;
 async function placeLinks(root, name, c) {
   if (!root) return;
   if (!VP) VP = await fetch("/new/carta/vp.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
   root.querySelectorAll('.v[data-v], .row[data-v] > .cl[data-c="kjv"]').forEach(el => {
     for (const [s, n] of VP[`${name} ${c}:${el.closest("[data-v]").dataset.v}`] || []) {
-      const re = new RegExp(`(^|[^A-Za-z-])(${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![A-Za-z-])`);
-      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let t;
-      while ((t = w.nextNode())) {
-        if (t.parentNode.closest("a, sup")) continue;
-        const m = re.exec(t.data); if (!m) continue;
-        const a = document.createElement("a"); a.className = "plk"; a.href = "/new/carta/#p/" + s; a.title = "Carta";
-        const r = document.createRange(); r.setStart(t, m.index + m[1].length); r.setEnd(t, m.index + m[1].length + m[2].length); r.surroundContents(a);
-        break;
-      }
+      const href = "/new/carta/#p/" + s;
+      if (!wrapPlace(el, new RegExp(`(^|[^A-Za-z-])(${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![A-Za-z-])`), href) && !/\s/.test(n)) wrapPlace(el, CAP, href, skel(n));
     }
   });
 }

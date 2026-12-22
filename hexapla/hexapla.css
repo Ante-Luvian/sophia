@@ -74,6 +74,10 @@ main.hexapla { max-width: var(--measure); margin: 2rem auto 3rem; }
 .verses:not(.par) > .verse { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; }
 .verses:not(.par) > .verse > .study { align-self: end; margin: 0 0 .45em; }
 .verses:not(.par) > .verse > .tools { grid-column: 1 / -1; }
+/* two texts side by side: the button's room kept on every row, so the columns stand in one line down the page */
+.verses:not(.par) > .verse:has(.pv) { grid-template-columns: minmax(0, 1fr) 4.25rem; }
+.verses:not(.par) > .verse:has(.pv) > .study { justify-self: end; }
+.verses:not(.par):has(.pv) > .vhead:has(> div[style*="grid"]) { margin-right: 5.25rem; }
 .pk { display: flow-root; }
 .pk > .study { float: right; margin: .45em 0 0 .6em; }
 .study::after { content: "\00a0\25BE"; letter-spacing: 0; }
@@ -265,9 +269,12 @@ body.sheet-drag { cursor: ew-resize; user-select: none; }
 .vt sup.fm { font-size: .7em; color: var(--muted); }
 .netn li:not(:has(> .nn)) { padding-left: 0; }
 .verses > .vhead { font-size: .95rem; font-weight: normal; font-style: italic; color: var(--red); margin: 1.6rem 0 .5rem; }
+/* (a heading the edition sets within a verse) */
+.vt .vhead.mid { display: block; font-size: .95rem; font-style: italic; color: var(--red); margin: 1.2rem 0 .5rem; text-align: left; }
 .vt sup.nm { font-size: .6em; color: var(--red); line-height: 0; }
 /* notes, commentaries and introductions set square */
 .pane p, .pane li, .sheet .sbody p, .sheet .sbody li, .bintro p { text-align: justify; hyphens: auto; }
 
 /* the KJV's LORD, GOD, JEHOVAH: a capital and small capitals, as the printed Bibles have them */
 .lsc { font-variant: small-caps; letter-spacing: .03em; }
+.vt sup.vx { font-size: .7em; color: var(--red); }

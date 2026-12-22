@@ -339,7 +339,14 @@
         var d = el('div', 'verse');
         d.dataset.v = p[0];
         var words = (opt.tagged && l && l.k[p[0]] && l.k[p[0]].length) ? taggedHtml(l.k[p[0]]) : CFG.html ? p[1] : lordSc(esc(p[1]));
-        var kjv = '<span class="vl"><a class="vn" href="#' + esc(encodeURIComponent(refText(b, ch, p[0]))) + '" aria-label="Study verse ' + p[0] + '">' + p[0] + '</a> <span class="vt">' + words + '</span></span>'
+        var whole = CFG.html && /^<div style="display:grid/.test(words);   // (two texts side by side, numbered within: no number of its own)
+        var pv = CFG.html && /^<div class="pv[ "]/.test(words);   // (one verse in two versions side by side: its number in the first)
+        if (pv) {
+          if (!/^<div class="pv own"/.test(words))   // ("pv own": each side carries its own chapter and verse)
+          words = words.replace('<div style="min-width:0;text-align:justify">', '<div style="min-width:0;text-align:justify"><a class="vn" href="#' + esc(encodeURIComponent(refText(b, ch, p[0]))) + '" aria-label="Study verse ' + p[0] + '">' + p[0] + '</a> ');
+          whole = true;
+        }
+        var kjv = '<span class="vl">' + (whole ? '' : '<a class="vn" href="#' + esc(encodeURIComponent(refText(b, ch, p[0]))) + '" aria-label="Study verse ' + p[0] + '">' + p[0] + '</a> ') + '<span class="vt">' + words + '</span></span>'
           + ' <button type="button" class="study" aria-expanded="false" aria-label="Study verse ' + p[0] + '">Study</button>';
         if (!pr) {
           d.innerHTML = kjv;

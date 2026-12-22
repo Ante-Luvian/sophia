@@ -169,3 +169,23 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .panel .myhl { display: flex; gap: 6px; align-items: center; font: 13px var(--sans); color: var(--muted); margin-top: 6px; cursor: pointer; }
 .v.mhl, .row.mhl { background: var(--hi); }
 .v.mnote > sup::after, .row.mnote > .vn::after { content: "•"; color: var(--red); margin-left: 2px; }
+
+/* the notes under each verse (the "Notes under verses" option), and the private collections' texts */
+.vnotes { zoom: var(--notes, 1); font-size: 15px; line-height: 1.5; color: var(--ink); margin: 2px 0 16px; padding: 6px 0 2px 14px; border-left: 2px solid var(--rule); }
+.grid > .vnotes { margin: 0; padding-top: 6px; padding-bottom: 10px; border-left: 0; border-bottom: 1px solid var(--rule); }
+.vnotes p { margin: 0 0 .45em; text-align: justify; hyphens: auto; }
+.vnotes .unh { font: 600 12px var(--sans); color: var(--muted); margin: 6px 0 3px; text-align: left; }
+.vnotes .nk, .vnotes .nn { font: 600 11px var(--sans); color: var(--red); margin-right: 5px; }
+.vnotes ol.netn { padding-left: 1.4em; margin: 0 0 .6em; } .vnotes .netn li { margin-bottom: .4em; text-align: justify; }
+.vnotes .cline { margin-bottom: .5em; }
+.read .v.vb { display: block; margin: 0 -6px .35em; }
+.read .v.vb .vt { zoom: var(--txt, 1); text-align: justify; hyphens: auto; }
+.read h3.vhead, .row .vhead { font: italic 15px var(--serif); color: var(--red); }
+.v sup.nm, .row .cl sup.nm, .vnotes sup { font: .62em var(--serif) !important; color: var(--red); line-height: 0; margin: 0 0 0 1px; }
+.vhead.mid { display: block; font: italic .95em var(--serif); color: var(--red); margin: 1em 0 .4em; text-align: left; }
+sup.vx { font-size: .7em; color: var(--red); }
+.bintro { font-size: 16px; line-height: 1.6; margin: 0 0 30px; padding-bottom: 18px; border-bottom: 1px solid var(--rule); }
+.bintro p { text-align: justify; hyphens: auto; }
+.bintro .ihead { font: 400 1.4rem var(--serif); margin: 0 0 12px; }
+
+.vnotes:empty { padding: 0 !important; margin: 0; border: 0; height: 1px; }

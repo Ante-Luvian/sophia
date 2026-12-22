@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hexapla | Soφia</title>
-<link rel="stylesheet" href="/new/hexapla.css?v=118b6261"><link rel="stylesheet" href="/new/new.css?v=3f5532b7"><style>a.plk { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, var(--red, #a3211b) 55%, transparent); text-underline-offset: 3px; } a.plk:hover { color: var(--red, #a3211b); }
+<link rel="stylesheet" href="/new/hexapla.css?v=313bbcaa"><link rel="stylesheet" href="/new/new.css?v=3f5532b7"><style>a.plk { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, var(--red, #a3211b) 55%, transparent); text-underline-offset: 3px; } a.plk:hover { color: var(--red, #a3211b); }
 </style></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a class="on" href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a><a href="/new/carta/">Carta</a></nav><span class="sp"></span><input placeholder="Search" aria-label="Search"><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
@@ -9,6 +9,7 @@
   <fieldset><legend>The text</legend>
     <label><input type="checkbox" data-o="side"> The ancient texts beside the King James</label>
     <label><input type="checkbox" data-o="vbv"> Verse by verse</label>
+    <label><input type="checkbox" data-o="under"> Notes under verses</label>
     <label><input type="checkbox" data-o="accents"> Hebrew accents (cantillation marks)</label></fieldset>
   <fieldset><legend>Ancient texts</legend>
     <label><input type="checkbox" data-col="o"> Hebrew, or Greek in the New Testament</label>
@@ -34,7 +35,11 @@
 <script>
 const D = "/hexapla/data/";
 const MEMO = new Map();
-const J = u => { if (!MEMO.has(u)) MEMO.set(u, fetch(D + u).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
+/* the notes under every verse (the NET's), instead of in the study panel */
+let under = localStorage.newUnder === "1";
+const netNotes = v => { const nv = net && net.v && net.v[String(v)]; return nv && nv.n.length ? nv.n.map(i => (net.t[String(i)] || []).map(([kind, t]) => `<p class="note"><span class="k">${kind}</span>${t}</p>`).join("")).join("") : ""; };
+const under1 = (v, pad) => { const h = under ? netNotes(v) : ""; return h ? `<div class="vnotes"${pad ? ` style="padding-left:${pad}px"` : ""}>${h}</div>` : ""; };
+const J =u => { if (!MEMO.has(u)) MEMO.set(u, fetch(D + u).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
 let lk, view = localStorage.newView || "cols", cols = JSON.parse(localStorage.mockCols || '["kjv","o","g","l"]'), tab = localStorage.newTab === undefined ? "notes" : localStorage.newTab || null, il, books, book = "genesis", ch = 1, verse = 1, text, par, net, open = JSON.parse(localStorage.mockOpen || "{}");
 const ORIG = [["o", "Hebrew", "rtl"], ["g", "Greek (Septuagint)", "ltr"], ["l", "Latin (Vulgate)", "ltr"], ["s", "Syriac (Peshitta)", "rtl"]];
 /* a single psalm is "Psalm 23", the book "Psalms" */
@@ -53,7 +58,13 @@ async function init() {
   }
   /* the collections the Hexapla reads (the others in their own pages for now) */
   toc.innerHTML = `<select class="work" aria-label="Collection">${[["", "Bible"], ["quran", "Quran"], ["mishnah", "Mishnah"], ["tosefta", "Tosefta"], ["talmud", "Babylonian Talmud"], ["yerushalmi", "Jerusalem Talmud"], ["zohar", "Zohar"], ["hadith", "Hadith"], ["pali", "Pali Canon"], ["sanskrit", "Sanskrit"], ["homer", "Homer"], ["hesiod", "Hesiod"], ["aeschylus", "Aeschylus"], ["sophocles", "Sophocles"], ["euripides", "Euripides"], ["plato", "Plato"], ["aristotle", "Aristotle"], ["virgil", "Virgil"], ["ovid", "Ovid"]].map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select>` + h;
-  toc.querySelector(".work").onchange = e => { if (e.target.value) location.href = /^\/new\//.test(location.pathname) ? "/new/hexapla/" + e.target.value + "/" : "collection.html?col=" + e.target.value; };
+  /* a page's own list of more collections (data-list: [[after, path, name]], each after its own), and where the
+     collections' pages are (data-base); the published pages have neither */
+  const BASE = document.documentElement.dataset.base || "/new/hexapla/";
+  { const sel = toc.querySelector(".work"), key = p => p === "/hexapla/" ? "" : p.split("/").length > 4 ? p : p.split("/")[2];
+    const list = document.documentElement.dataset.list, more = list ? await fetch(list).then(r => r.ok ? r.json() : []).catch(() => []) : [];
+    for (const [after, path, name] of more) { const o = new Option(name, path), at = [...sel.options].find(x => x.value === key(after)); sel.insertBefore(o, at ? at.nextSibling : null); } }
+  toc.querySelector(".work").onchange = e => { const v = e.target.value; if (v[0] === "/") { location.href = v; return; } if (v) location.href = /^\/new\//.test(location.pathname) || document.documentElement.dataset.base ? BASE + v + "/" : "collection.html?col=" + v; };
   toc.onclick = e => { const a = e.target.closest("a"); if (a) { e.preventDefault(); go(a.dataset.b, +a.dataset.c, 1); } };
   /* the place in the address ("Genesis 2:4", as the classic Hexapla writes it), else the last place read */
   const at = s => { const q = (s || "").match(/^(.+?)\s+(\d+)(?::(\d+))?/), k = q && q[1].toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -121,7 +132,8 @@ async function go(b, c, v) {
   document.querySelector(".read .inner").classList.toggle("cols", view === "cols");
   document.getElementById("read").innerHTML = `<div class="titlerow"><h1>${nm} ${c}${ptitle ? ` <span class="ptitle">${sc(esc(ptitle))}</span>` : ""}</h1><span style="display:flex;gap:16px;align-items:center"><a class="other" href="${/^\/new\//.test(location.pathname) ? "/new/glossa/" : "glossa.html"}#${encodeURIComponent(`${name} ${c}:${v}`)}">Open in the Glossa ›</a>${sw}</span></div>`
     + (view === "cols" ? columns(vs) : `<div class="sub"><span>King James Version</span></div>
-    <p>${vs.map(([k, t]) => `<span class="v" data-v="${k}"><sup>${k}</sup>${il && il.k && il.k[String(k)] && il.k[String(k)].length ? cell("kjv", k) : sc(esc(t))}</span>`).join(" ")}</p>`)
+    ${under ? vs.map(([k, t]) => `<div class="v vb" data-v="${k}"><div class="vt"><sup>${k}</sup>${il && il.k && il.k[String(k)] && il.k[String(k)].length ? cell("kjv", k) : sc(esc(t))}</div></div>` + under1(k)).join("")
+      : `<p>${vs.map(([k, t]) => `<span class="v" data-v="${k}"><sup>${k}</sup>${il && il.k && il.k[String(k)] && il.k[String(k)].length ? cell("kjv", k) : sc(esc(t))}</span>`).join(" ")}</p>`}`)
     + `<div class="turn">${prev}${next}</div>`;
   document.querySelectorAll(".views button").forEach(b => b.onclick = () => { view = b.dataset.view; localStorage.newView = view; go(book, ch, verse); });
   if (view === "cols") wireColumns();
@@ -179,7 +191,7 @@ function columns(vs) {
   return `<div class="grid"><div class="hrow" style="${tpl}"><div></div>`
     + cols.map(k => `<div class="gh" draggable="true" data-c="${k}" title="Drag to move"><span>${colName(k)}</span>${cols.length > 1 ? `<button class="rm" title="Remove">×</button>` : ""}</div>`).join("") + "</div>"
     + vs.map(([v]) => `<div class="row" data-v="${v}" style="${tpl}"><div class="vn">${v}</div>`
-      + cols.map(k => `<div class="cl" dir="${k === "o" && nt() ? "ltr" : COLS[k][1]}" lang="${k === "o" && nt() ? "el" : {kjv: "en", net: "en", o: "he", g: "el", l: "it", s: "syr"}[k]}" data-c="${k}">${cell(k, v)}</div>`).join("") + "</div>").join("")
+      + cols.map(k => `<div class="cl" dir="${k === "o" && nt() ? "ltr" : COLS[k][1]}" lang="${k === "o" && nt() ? "el" : {kjv: "en", net: "en", o: "he", g: "el", l: "it", s: "syr"}[k]}" data-c="${k}">${cell(k, v)}</div>`).join("") + "</div>" + under1(v, 40)).join("")
     + `</div>` + (unused.length ? `<div class="addcol"><select><option value="">+ Add a column</option>${unused.map(k => `<option value="${k}">${colName(k)}</option>`).join("")}</select></div>` : "");
   }
 }
@@ -484,7 +496,7 @@ function fillPv(root) {
     if (w) panels.push([k, label, "", `<div class="orig" dir="${dir}">${w.map(([t, s, p]) => `<span${s ? ` data-s="${s}"` : ""}>${k === "l" ? hyphLatin(esc(t.normalize("NFC"))) : esc(t.normalize("NFC"))}</span>${p ? "" : " "}`).join("")}</div><div class="dictbox"></div>`]);
   }
   const nv = net && net.v && net.v[String(v)];
-  if (nv && nv.n.length) {
+  if (nv && nv.n.length && !under) {
     const notes = nv.n.map(i => (net.t[String(i)] || []).map(([kind, t]) => `<p class="note"><span class="k">${kind}</span>${t}</p>`).join("")).join("");
     panels.push(["net", "Translators' notes", "NET Bible", notes]);
   }
@@ -538,8 +550,18 @@ function fillPv(root) {
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
   const n = (text[String(ch)] || []).length;
-  if (e.key === "ArrowDown" && verse < n) { e.preventDefault(); pick(verse + 1); }
-  if (e.key === "ArrowUp" && verse > 1) { e.preventDefault(); pick(verse - 1); }
+  const into = () => document.querySelector(".row.on, .v.on")?.scrollIntoView({ block: "nearest", behavior: "smooth" });     // (the verse brought into view)
+  /* a verse's notes taller than the screen: the keys scroll through them first, then go on to the next verse */
+  const pane = document.querySelector(".read"), box = pane.getBoundingClientRect(), at = k => document.querySelector(`.row[data-v="${k}"], .v[data-v="${k}"]`);
+  if (e.key === "ArrowDown" && (verse < n || pane.scrollTop + pane.clientHeight < pane.scrollHeight - 2)) {
+    e.preventDefault(); const nx = verse < n && at(verse + 1);
+    const me0 = at(verse);
+    if ((!nx || nx.getBoundingClientRect().top > box.bottom - 60) && (!me0 || me0.getBoundingClientRect().top < box.bottom)) { pane.scrollBy({ top: 80 }); return; }
+    pick(verse + 1); into(); }
+  if (e.key === "ArrowUp" && (verse > 1 || pane.scrollTop > 0)) {
+    e.preventDefault(); const me = at(verse);
+    if (me && me.getBoundingClientRect().top < box.top - 2 || verse === 1) { pane.scrollBy({ top: -80 }); return; }
+    pick(verse - 1); into(); }
 });
 init();
 
@@ -560,6 +582,7 @@ function fillOpts() {
   opanel.querySelector('[data-o="side"]').checked = view === "cols";
   opanel.querySelector('[data-o="accents"]').checked = OPT.accents;
   opanel.querySelector('[data-o="vbv"]').checked = !!OPT.vbv;
+  opanel.querySelector('[data-o="under"]').checked = under;
   opanel.querySelectorAll("[data-col]").forEach(c => c.checked = cols.includes(c.dataset.col));
   opanel.querySelectorAll('[name="o-tab"]').forEach(r => r.checked = r.value === (tab || "notes"));
   opanel.querySelectorAll("[data-sz]").forEach(r => { r.value = OPT[r.dataset.sz]; r.nextElementSibling.textContent = (+OPT[r.dataset.sz]).toFixed(2).replace(/\.?0+$/, "") + "×"; });
@@ -572,6 +595,7 @@ opanel.addEventListener("change", e => {
   const x = e.target;
   if (x.dataset.o === "side") { view = x.checked ? "cols" : "read"; localStorage.newView = view; go(book, ch, verse); }
   else if (x.dataset.o === "vbv") { OPT.vbv = x.checked; saveOpt(); sizes(); if (x.checked && view === "cols") { view = "read"; localStorage.newView = view; document.querySelector('.views button[data-view="read"]')?.click(); } }
+  else if (x.dataset.o === "under") { under = x.checked; localStorage.newUnder = under ? "1" : "0"; go(book, ch, verse).then(() => document.querySelector(".row.on, .v.on")?.scrollIntoView({ block: "center" })); }
   else if (x.dataset.o === "accents") { OPT.accents = x.checked; saveOpt(); MEMO.clear && 0; go(book, ch, verse); }
   else if (x.dataset.col) {
     cols = x.checked ? [...cols, x.dataset.col] : cols.filter(k => k !== x.dataset.col);

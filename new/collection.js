@@ -4,8 +4,11 @@
 "use strict";
 const ROOT = document.documentElement;
 const COL = ROOT.dataset.col || new URLSearchParams(location.search).get("col") || "quran";
-const HX = ["quran", "mishnah", "tosefta", "talmud", "yerushalmi", "zohar", "hadith"].includes(COL);
-const NEW = /^\/new\//.test(location.pathname);
+/* the private collections (data-local): hexapla.js's kind of data, kept on this computer only */
+const LOCAL = !!ROOT.dataset.local;
+const HX = ["quran", "mishnah", "tosefta", "talmud", "yerushalmi", "zohar", "hadith"].includes(COL) || LOCAL;
+const NEW = /^\/new\//.test(location.pathname) || !!ROOT.dataset.base;
+const BASE = ROOT.dataset.base || "/new/hexapla/";     // (where the collections' pages are)
 const REMOTE = { talmud: "https://ante-luvian.github.io/hexapla-talmud/talmud/data/", yerushalmi: "https://ante-luvian.github.io/hexapla-talmud/yerushalmi/data/" };
 const D = ROOT.dataset.data || REMOTE[COL] || `/hexapla/${COL}/data/`;
 const STAMP = ROOT.dataset.stamp ? "?s=" + ROOT.dataset.stamp : "";
@@ -18,7 +21,8 @@ const TITLE = Object.fromEntries(COLLECTIONS);
 /* a page of the new design: the Bible's, another collection's, the Glossa's */
 function colHref(c, hash) {
   const h = hash ? "#" + encodeURIComponent(hash) : "";
-  if (NEW) return (c ? `/new/hexapla/${c}/` : "/new/hexapla/") + h;
+  if (c && c[0] === "/") return c + h;          // (a collection of the page's own list: its path)
+  if (NEW) return BASE + (c ? c + "/" : "") + h;
   return (c ? `collection.html?col=${c}` : "index.html") + h;
 }
 function glossaHref(hash) { return (NEW ? "/new/glossa/" : "glossa.html") + "#" + encodeURIComponent(hash); }
@@ -26,6 +30,9 @@ function glossaHref(hash) { return (NEW ? "/new/glossa/" : "glossa.html") + "#" 
 let view = localStorage.newView || "cols", tab = localStorage.newTab === undefined ? "notes" : localStorage.newTab || null;
 let cols = JSON.parse(localStorage["newCols_" + COL] || '["en","o"]');
 let open = JSON.parse(localStorage.mockOpen || "{}");
+/* the notes under every verse, as well as in the study panel (an option, off unless the reader turns it on) */
+const UK = LOCAL ? "newUnderLocal" : "newUnder";
+let under = localStorage[UK] === "1";
 let U = [], cur = { u: null, c: 1, v: null, data: null };
 
 /* ════ hexapla.js's collections ════════════════════════════════════════════════════════════════════ */
@@ -201,7 +208,7 @@ const hx = (() => {
   }
   const hasAccents = () => CFG.orig && CFG.orig.lang === "he";
   async function lengths(u) { const b = U.find(x => x.key === u).b, t = await text(b); return Array.from({ length: b.chapters }, (_, i) => (t[String(i + 1)] || []).reduce((s, x) => s + textLen(x[1]), 0)); }
-  return { init, load, side, dict, occurs, parse, refText, preview, hasAccents, lengths, first: () => CFG.first, rowOf: (d, v) => v == null ? null : String(v), placeOf: (d, row) => +row.v };
+  return { init, load, side, dict, occurs, parse, refText, preview, hasAccents, lengths, first: () => CFG.first, cfg: () => CFG, rowOf: (d, v) => v == null ? null : String(v), placeOf: (d, row) => +row.v };
 })();
 
 /* ════ homer.js's collections ══════════════════════════════════════════════════════════════════════ */
@@ -511,7 +518,18 @@ function devTranslit(s) {
 async function init() {
   U = await A.init();
   const toc = $("toc");
-  let h = `<select class="work" aria-label="Collection">${COLLECTIONS.map(([k, n]) => `<option value="${k}"${k === COL ? " selected" : ""}>${n}</option>`).join("")}</select>`, last = null;
+  /* the page's own list of more collections (data-list: [[after, path, name]], each after its own); a page of one of
+     them has data-local and is selected by its path */
+  let list = COLLECTIONS.slice(), me = LOCAL ? location.pathname.replace(/[^/]*$/, "") : COL;
+  if (ROOT.dataset.list) {
+    const key = p => p === "/hexapla/" ? "" : p.split("/").length > 4 ? p : p.split("/")[2];
+    for (const [after, path, name] of (await J(ROOT.dataset.list)) || []) {
+      const i = list.findIndex(x => x[0] === key(after));
+      list.splice(i < 0 ? list.length : i + 1, 0, [path, name]);
+      if (path === me) TITLE[COL] = name;
+    }
+  }
+  let h = `<select class="work" aria-label="Collection">${list.map(([k, n]) => `<option value="${k}"${k === me ? " selected" : ""}>${n}</option>`).join("")}</select>`, last = null;
   for (const u of U) {
     if (u.group !== last) { if (u.group) h += `<h4>${esc(u.group)}</h4>`; last = u.group; }
     const labs = Array.from({ length: u.n }, (_, i) => u.label(i + 1)), wide = labs.some(l => String(l).length > 3);
@@ -553,12 +571,18 @@ async function go(u, c, at) {
   $("read").innerHTML = `<div class="titlerow"><h1>${esc(d.title)}</h1><span style="display:flex;gap:16px;align-items:center">${other}${sw}</span></div>`
     + `<div class="sub"><span>${esc(d.work)}</span></div>` + (d.sub ? `<p class="sname">${esc(d.sub)}</p>` : "")
     + (d.basmala ? `<p class="basmala" lang="ar" dir="rtl">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>` : "")
+    + `<div class="bintro" id="bintro" hidden></div>`
     + (view === "cols" ? columns(d) : reading(d)) + (d.src ? `<p class="src" style="font:13px var(--sans);color:var(--muted);margin-top:30px">${d.src}</p>` : "") + turn;
   document.querySelectorAll(".views button").forEach(b => b.onclick = () => { view = b.dataset.view; localStorage.newView = view; go(cur.u, cur.c, cur.v); });
   document.querySelectorAll(".turn a").forEach(a => a.onclick = e => { e.preventDefault(); go(a.dataset.u, +a.dataset.c, null); });
   document.querySelectorAll(".v, .row").forEach(r => r.onclick = e => { if (!e.target.closest(".wd[data-s], .wd[data-i]")) pick(r.dataset.v); });
   if (view === "cols") wireColumns();
   document.querySelector(".read").scrollTop = 0;
+  /* a book's (or each chapter's) introduction above its first verse, where the reader turns it on */
+  const cf = A.cfg ? A.cfg() : {};
+  if (cf.intro && OPT.intro && (cf.intro === "ch" || c === 1))
+    J(`intro/${u}${cf.intro === "ch" ? "/" + c : ""}.json`).then(x => { const ib = $("bintro"); if (!x || !ib || cur.u !== u || cur.c !== c) return; ib.innerHTML = `<h2 class="ihead">${esc(x.t)}</h2>${x.h}`; ib.hidden = false; });
+  fillUnder(d);
   const row = A.rowOf(d, at);
   pick(row != null && d.rows.some(r => r.v === row) ? row : d.rows.length ? d.rows[0].v : null);
 }
@@ -568,7 +592,33 @@ function otherTool(u, c) {
   if (COL === "plato") { const w = U.find(x => x.key === u).w, sec = (w.parts[c - 1] || [])[1] || ""; return `<a class="other" href="${glossaHref(w.name + " " + String(sec).replace(/[a-e]\d*$/, ""))}">Open in the Glossa ›</a>`; }
   return "";
 }
+/* a verse's number before its words; a verse in two versions side by side has it in the first, or each side its own */
+function numbered(r) {
+  const n = `<sup>${esc(r.n)}</sup>`;
+  if (/^<div class="pv own"|^<div style="display:grid/.test(r.en)) return r.en;
+  if (/^<div class="pv/.test(r.en)) return r.en.replace('<div style="min-width:0;text-align:justify">', m => m + n + " ");
+  return n + r.en;
+}
+const UNDER_SLOT = r => under ? `<div class="vnotes" data-for="${esc(r.v)}"></div>` : "";
+/* the notes under each verse, filled as the verses come near the screen: the study panel's notes (not its cross-references) */
+let underWatch = null;
+function underOf(panels) {
+  const ps = panels.filter(p => p[4] === "notes" && p[0] !== "xref");
+  return ps.map(p => (ps.length > 1 || !/^Notes$/.test(p[1]) ? `<p class="unh">${esc(p[1])}</p>` : "") + p[3]).join("");
+}
+function fillUnder(d) {
+  if (underWatch) { underWatch.disconnect(); underWatch = null; }
+  if (!under) return;
+  const fill = async el => { const ps = await A.side(d, el.dataset.for); if (cur.data !== d) return; const h = underOf(ps); if (h) el.innerHTML = h; else el.remove(); };
+  const slots = document.querySelectorAll("#read .vnotes[data-for]");
+  if (!("IntersectionObserver" in window)) { slots.forEach(fill); return; }
+  underWatch = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { underWatch.unobserve(e.target); fill(e.target); } }), { root: document.querySelector(".read"), rootMargin: "900px 0px" });
+  slots.forEach(s => underWatch.observe(s));
+}
 function reading(d) {
+  if (HX && under) return d.rows.map(r => (r.head ? `<h3 class="vhead">${r.head}</h3>` : "") + `<div class="v vb" data-v="${esc(r.v)}"><div class="vt">${numbered(r)}</div></div>` + UNDER_SLOT(r)).join("");
+  if (HX && LOCAL) return d.rows.map(r => (r.head ? `<h3 class="vhead">${r.head}</h3>` : "") + `<div class="v vb" data-v="${esc(r.v)}"><div class="vt">${numbered(r)}</div></div>`).join("");
+  if (!HX && under) return `<div lang="${d.oLang}">${d.rows.map(r => `<div class="v" data-v="${esc(r.v)}" style="display:block;margin-bottom:10px"><sup>${esc(r.n)}</sup> <span class="cl" style="padding:0;display:inline">${r.o}</span></div>` + UNDER_SLOT(r)).join("")}</div>`;
   if (HX) return `<p>${d.rows.map(r => (r.head ? `</p><h3 class="vhead">${r.head}</h3><p>` : "") + `<span class="v" data-v="${esc(r.v)}"><sup>${esc(r.n)}</sup>${r.en}</span>`).join(" ")}</p>`;
   return `<div lang="${d.oLang}">${d.rows.map(r => `<div class="v" data-v="${esc(r.v)}" style="display:block;margin-bottom:10px"><sup>${esc(r.n)}</sup> <span class="cl" style="padding:0;display:inline">${r.o}</span></div>`).join("")}</div>`;
 }
@@ -579,8 +629,9 @@ function columns(d) {
   const vw = Math.max(30, Math.max(0, ...d.rows.map(r => String(r.n).length)) * 8 + 12);
   const tpl = `grid-template-columns: ${vw}px ${use.map(k => `minmax(0, 1fr)`).join(" ")}`;
   return `<div class="grid"><div class="hrow" style="${tpl}"><div></div>` + use.map(k => `<div class="gh" draggable="true" data-c="${k}" title="Drag to move"><span>${esc(name(k))}</span>${use.length > 1 ? `<button class="rm" title="Remove">×</button>` : ""}</div>`).join("") + "</div>"
-    + d.rows.map(r => (r.head ? `<div class="row" style="${tpl}"><div class="vhead">${r.head}</div></div>` : "") + `<div class="row" data-v="${esc(r.v)}" style="${tpl}"><div class="vn">${esc(r.n)}</div>`
-      + use.map(k => `<div class="cl" data-c="${k}" dir="${k === "o" ? d.oDir : "ltr"}" lang="${k === "o" ? d.oLang : "en"}">${r[k] || ""}</div>`).join("") + "</div>").join("")
+    + d.rows.map(r => (r.head ? `<div class="row" style="${tpl}"><div class="vhead">${r.head}</div></div>` : "") + `<div class="row" data-v="${esc(r.v)}" style="${tpl}"><div class="vn">${/^<div class="pv own"|^<div style="display:grid/.test(r.en || "") ? "" : esc(r.n)}</div>`
+      + use.map(k => `<div class="cl" data-c="${k}" dir="${k === "o" ? d.oDir : "ltr"}" lang="${k === "o" ? d.oLang : "en"}">${r[k] || ""}</div>`).join("") + "</div>"
+      + UNDER_SLOT(r).replace('class="vnotes"', `class="vnotes" style="padding-left:${vw + 10}px"`)).join("")
     + `</div>` + (unused.length ? `<div class="addcol"><select><option value="">+ Add a column</option>${unused.map(k => `<option value="${k}">${esc(name(k))}</option>`).join("")}</select></div>` : "");
 }
 function wireColumns() {
@@ -603,14 +654,14 @@ async function pick(v, then) {
   try { localStorage["newHexPlace_" + COL] = place; } catch (e) {}
   document.querySelectorAll(".v, .row").forEach(s => s.classList.toggle("on", s.dataset.v === v));
   markBar($("vtrack"), i => (d.rows[i] || {}).v === v);
-  const panels = await A.side(d, v);
+  const panels = (await A.side(d, v)).filter(p => !(under && p[4] === "notes" && p[0] !== "xref"));     // (the notes are under the verse)
   if (cur.v !== v) return;
   const TABS = [["lang", "Languages"], ["notes", "Notes"], ["comm", "Commentary"]];
   const count = g => panels.filter(p => p[4] === g).length;
   if (tab && !count(tab)) tab = TABS.map(x => x[0]).find(count) || tab;
   const isOpen = (k, i) => open[k] !== undefined ? open[k] : !k.startsWith("c") || i === 0;
   const shown = panels.filter(p => p[4] === tab);
-  document.querySelector(".panes").classList.toggle("wide", !!tab);
+  document.querySelector(".panes").classList.toggle("wide", !!tab && (panels.length > 0 || !under));
   const side = $("side");
   side.innerHTML = `<div class="tabbar">${TABS.map(([g, l]) => `<button data-g="${g}" class="${g === tab ? "on" : ""}"${count(g) ? "" : " disabled"}>${l}<small>${count(g) || ""}</small></button>`).join("")}<button class="x" title="Close">×</button></div>`
     + `<div class="tabbody"><div class="vref">${esc(place)}</div>`
@@ -687,8 +738,18 @@ document.addEventListener("mouseover", e => {
 document.addEventListener("keydown", e => {
   if (e.target.closest("input, select, textarea") || !cur.data) return;
   const rows = cur.data.rows, i = rows.findIndex(r => r.v === cur.v);
-  if (e.key === "ArrowDown" && i < rows.length - 1) { e.preventDefault(); pick(rows[i + 1].v); document.querySelector(".row.on, .v.on")?.scrollIntoView({ block: "nearest" }); }
-  if (e.key === "ArrowUp" && i > 0) { e.preventDefault(); pick(rows[i - 1].v); document.querySelector(".row.on, .v.on")?.scrollIntoView({ block: "nearest" }); }
+  /* a verse's notes taller than the screen: the keys scroll through them first, then go on to the next verse */
+  const pane = document.querySelector(".read"), box = pane.getBoundingClientRect(), at = k => document.querySelector(`.row[data-v="${CSS.escape(k)}"], .v[data-v="${CSS.escape(k)}"]`);
+  const into = () => document.querySelector(".row.on, .v.on")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if (e.key === "ArrowDown" && (i < rows.length - 1 || pane.scrollTop + pane.clientHeight < pane.scrollHeight - 2)) {
+    e.preventDefault(); const nx = i < rows.length - 1 && at(rows[i + 1].v);
+    const me0 = at(rows[i].v);
+    if ((!nx || nx.getBoundingClientRect().top > box.bottom - 60) && (!me0 || me0.getBoundingClientRect().top < box.bottom)) { pane.scrollBy({ top: 80 }); return; }
+    pick(rows[i + 1].v); into(); }
+  if (e.key === "ArrowUp" && (i > 0 || pane.scrollTop > 0)) {
+    e.preventDefault(); const me = at(rows[i].v);
+    if (me && me.getBoundingClientRect().top < box.top - 2 || i === 0) { pane.scrollBy({ top: -80 }); return; }
+    pick(rows[i - 1].v); into(); }
 });
 /* the bar's box: a passage */
 const box = document.querySelector(".mbar input");
@@ -711,6 +772,8 @@ function fillOpts() {
   opanel.querySelector('[data-o="side"]').checked = view === "cols";
   opanel.querySelector('[data-o="accents"]').checked = OPT.accents;
   opanel.querySelector('[data-o="vbv"]').checked = !!OPT.vbv;
+  opanel.querySelector('[data-o="under"]').checked = under;
+  const io = opanel.querySelector('[data-o="intro"]'); if (io) { io.checked = !!OPT.intro; io.closest("label").hidden = !(A.cfg && A.cfg().intro); }
   opanel.querySelector(".o-acc").hidden = !A.hasAccents();
   opanel.querySelectorAll('[name="o-tab"]').forEach(r => r.checked = r.value === (tab || "notes"));
   opanel.querySelectorAll("[data-sz]").forEach(r => { r.value = OPT[r.dataset.sz]; r.nextElementSibling.textContent = (+OPT[r.dataset.sz]).toFixed(2).replace(/\.?0+$/, "") + "×"; });
@@ -721,6 +784,8 @@ opanel.addEventListener("change", e => {
   if (x.dataset.o === "side") { view = x.checked ? "cols" : "read"; localStorage.newView = view; go(cur.u, cur.c, A.placeOf(cur.data, cur.data.rows.find(r => r.v === cur.v))); }
   else if (x.dataset.o === "vbv") { OPT.vbv = x.checked; saveOpt(); sizes(); if (x.checked && view === "cols") { view = "read"; localStorage.newView = view; document.querySelector('.views button[data-view="read"]')?.click(); } }
   else if (x.dataset.o === "accents") { OPT.accents = x.checked; saveOpt(); go(cur.u, cur.c, null); }
+  else if (x.dataset.o === "under") { under = x.checked; localStorage[UK] = under ? "1" : "0"; go(cur.u, cur.c, A.placeOf(cur.data, cur.data.rows.find(r => r.v === cur.v))).then(() => document.querySelector(".row.on, .v.on")?.scrollIntoView({ block: "center" })); }
+  else if (x.dataset.o === "intro") { OPT.intro = x.checked; saveOpt(); go(cur.u, cur.c, null); }
   else if (x.name === "o-tab") { tab = x.value; localStorage.newTab = tab; pick(cur.v); }
   fillOpts();
 });

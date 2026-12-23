@@ -139,6 +139,9 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .wd[data-s] { cursor: pointer; }
 .wd.src { background: var(--hl); }
 .wd.lit { background: var(--hl); box-shadow: 0 0 0 1px var(--hl); }
+.gh .trsel { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; max-width: 100%; }
+.gh .nobk { font: 400 11.5px var(--sans); color: var(--muted); }
+.addcol.top { margin: 0 0 8px; text-align: right; }
 .addcol { margin-top: 12px; } .addcol select { font: 13px var(--sans); border: 1px dashed #cfc8bb; padding: 4px 8px; background: var(--bg); color: var(--muted); }
 .note a.ref, .panel a.ref { color: var(--red); text-decoration: none; white-space: nowrap; } .note a.ref:hover { text-decoration: underline; }
 .empty { color: var(--muted); font: italic 15px var(--serif); padding: 10px 18px; }
@@ -178,6 +181,9 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .vnotes .nk, .vnotes .nn { font: 600 11px var(--sans); color: var(--red); margin-right: 5px; }
 .vnotes ol.netn { padding-left: 1.4em; margin: 0 0 .6em; } .vnotes .netn li { margin-bottom: .4em; text-align: justify; }
 .vnotes .cline { margin-bottom: .5em; }
+/* tables inside a note (variant readings, calendars) */
+.vnotes table, .panel .body table { border-collapse: collapse; margin: .4em 0 .6em; }
+.vnotes td, .panel .body td { padding: .05em .9em .05em 0; text-align: left; vertical-align: top; }
 .read .v.vb { display: block; margin: 0 -6px .35em; }
 .read .v.vb .vt { zoom: var(--txt, 1); text-align: justify; hyphens: auto; }
 .read h3.vhead, .row .vhead { font: italic 15px var(--serif); color: var(--red); }
@@ -189,3 +195,9 @@ sup.vx { font-size: .7em; color: var(--red); }
 .bintro .ihead { font: 400 1.4rem var(--serif); margin: 0 0 12px; }
 
 .vnotes:empty { padding: 0 !important; margin: 0; border: 0; height: 1px; }
+
+/* a note's reference: its verses in a window on hover */
+.vnotes a.ref { color: var(--red); text-decoration: none; } .vnotes a.ref:hover, .panel a.ref:hover { text-decoration: underline; }
+#refpop { position: fixed; z-index: 60; background: var(--bg); color: var(--ink); border: 1px solid var(--rule); box-shadow: 0 6px 24px rgba(0,0,0,.16); padding: 10px 14px 12px; max-height: 50vh; overflow: auto; font: 16px/1.5 var(--serif); text-align: justify; hyphens: auto; }
+#refpop .rp-h { font: 600 12px var(--sans); color: var(--red); margin-bottom: 5px; text-align: left; }
+#refpop sup { color: var(--red); font-size: .65em; margin-right: 2px; }

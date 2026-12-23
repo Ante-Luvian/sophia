@@ -156,14 +156,23 @@ const hx = (() => {
   }
   const md = s => s.split(/\n{2,}/).map(p => { const h = esc(p.trim()).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>").replace(/\n/g, "<br>"); return h ? `<p>${h}</p>` : ""; }).join("");
   /* a cross-reference's words, where the data gives none: this collection's text, or the Bible's KJV */
-  async function preview(ref, where) {
+  async function preview(ref, where, src) {
+    if (src) {                                   // (the Talmud, the Tosefta, the Mishnah: their text file, chapter, verses)
+      const [path, ck, v, v2] = src.split("|"), t = await J(path), rows = (t && t[ck]) || [];
+      const ps = v ? rows.filter(x => x[0] >= +v && x[0] <= +(v2 || v)) : rows.slice(0, 6);
+      const clean = s => String(s).replace(/<sup[^>]*>.*?<\/sup>/g, "").replace(/\*<i>.*?<\/i>/g, "").replace(/<(?!\/?(?:b|i)>)[^>]+>/g, "");
+      return ps.map(p => (ps.length > 1 ? `<sup>${p[0]}</sup>` : "") + clean(p[1])).join(" ") + (!v && rows.length > 6 ? " …" : "");
+    }
     if (where === "") { const m = ref.match(/^(.+?)\s+(\d+):(\d+)(?:-(\d+))?/); if (!m) return "";
       const t = await J("/hexapla/data/text/" + m[1].toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".json"); if (!t) return "";
       return (t[m[2]] || []).filter(p => p[0] >= +m[3] && p[0] <= +(m[4] || m[3])).map(p => `<sup>${p[0]}</sup>${esc(p[1])}`).join(" "); }
     if (where !== COL) return "";
-    const r = parse(ref); if (!r || !r.v) return "";
-    const t = await text(U.find(x => x.key === r.u).b), p = (t[r.c] || []).find(x => x[0] === r.v);
-    return p ? (CFG.html ? p[1] : esc(p[1])) : "";
+    const r = parse(ref); if (!r) return "";
+    /* a verse, a range ("33:2-9"), or a chapter's opening verses */
+    const t = await text(U.find(x => x.key === r.u).b), rows = t[r.c] || [], to = (String(ref).match(/:\d+-(\d+)$/) || [])[1];
+    const ps = r.v ? rows.filter(x => x[0] >= r.v && x[0] <= +(to || r.v)) : rows.slice(0, 6);
+    const clean = s => (CFG.html ? s : esc(s)).replace(/<sup class="nm">[^<]*<\/sup>/g, "");
+    return ps.map(p => (ps.length > 1 ? `<sup>${p[0]}</sup>` : "") + clean(p[1])).join(" ") + (!r.v && rows.length > 6 ? " …" : "");
   }
   const bucket = n => n[0] + Math.floor(+n.slice(1) / 100);
   async function dict(box, n) {
@@ -708,13 +717,37 @@ document.addEventListener("click", async e => {
   if (s && !e.target.closest("a")) { e.preventDefault(); showWord(s.dataset.s || s.dataset.i, s.dataset.f || "", s.dataset.p || "", null); return; }
   const hg = e.target.closest("#side .hg[data-hk]");
   if (hg) { const t = document.querySelector(`#read .tag[data-k="${hg.dataset.hk}"]`); if (t) { t.scrollIntoView({ block: "center" }); t.click(); } return; }
-  const a = e.target.closest("#side a.ref, #side .hx a.ref, #side .jas a");
+  const a = e.target.closest("#side a.ref, #side .hx a.ref, #side .jas a, #read .vnotes a.ref");
   if (a) {
     const href = a.getAttribute("href") || "";
     if (a.dataset.col !== undefined && a.dataset.col !== COL) return;      // (another collection, or the Bible: its own page)
     if (href[0] === "#") { e.preventDefault(); goRef(decodeURIComponent(href.slice(1))); }
   }
 });
+/* a reference in a note: its verses in a window, while the pointer is on it */
+const pop = document.createElement("div"); pop.id = "refpop"; pop.hidden = true; document.body.appendChild(pop);
+let popT = null, popA = null;
+function hidePop() { clearTimeout(popT); pop.hidden = true; popA = null; }
+document.addEventListener("mouseover", e => {
+  const a = e.target.closest && e.target.closest("a.ref[data-r]");
+  if (e.target.closest && e.target.closest("#refpop")) { clearTimeout(popT); return; }
+  if (!a) { if (popA || !pop.hidden) { clearTimeout(popT); popT = setTimeout(hidePop, 250); } return; }
+  if (a === popA && !pop.hidden) { clearTimeout(popT); return; }
+  clearTimeout(popT); popA = a;
+  popT = setTimeout(async () => {
+    const h = A.preview ? await A.preview(a.dataset.r, a.dataset.col, a.dataset.p) : "";
+    if (popA !== a) return;
+    pop.innerHTML = `<div class="rp-h">${esc(a.dataset.r.replace(/-(?=\d+$)/, "–"))}</div><div class="rp-t">${h || "Not in this library."}</div>`;
+    pop.hidden = false;
+    const r = a.getBoundingClientRect(), w = Math.min(460, innerWidth - 24);
+    pop.style.width = w + "px";
+    pop.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + "px";
+    const ht = pop.offsetHeight;
+    pop.style.top = (r.bottom + 6 + ht < innerHeight ? r.bottom + 6 : Math.max(8, r.top - 6 - ht)) + "px";
+  }, 180);
+});
+document.addEventListener("scroll", e => { if (e.target !== pop && !pop.contains(e.target)) hidePop(); }, true);
+document.addEventListener("click", hidePop);
 function hmTag(w) { const k = +w.dataset.k; const ln = cur.data.d && cur.data.d.g.find(g => g[0] === w.dataset.l); const c = ln && ln[1][+w.dataset.x]; return c ? c[2] : ""; }
 
 /* hovering a word: the chapters it is also in light up in the book list (and its sentence's links in the text) */

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hexapla | Soφia</title>
-<link rel="stylesheet" href="/new/hexapla.css?v=313bbcaa"><link rel="stylesheet" href="/new/new.css?v=3f5532b7"><style>a.plk { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, var(--red, #a3211b) 55%, transparent); text-underline-offset: 3px; } a.plk:hover { color: var(--red, #a3211b); }
+<link rel="stylesheet" href="/new/hexapla.css?v=72b44896"><link rel="stylesheet" href="/new/new.css?v=3f5532b7"><style>a.plk { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, var(--red, #a3211b) 55%, transparent); text-underline-offset: 3px; } a.plk:hover { color: var(--red, #a3211b); }
 </style></head>
 <body>
 <header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a class="on" href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a><a href="/new/carta/">Carta</a></nav><span class="sp"></span><input placeholder="Search" aria-label="Search"><button type="button" class="ropts">Reading options</button><button type="button" class="theme">Dark</button></header>
@@ -32,6 +32,7 @@
   <main class="read"><div class="inner" id="read"></div></main>
   <aside class="side" id="side"></aside>
 </div>
+<script src="/new/bibles.js?v=479c659a"></script>
 <script>
 const D = "/hexapla/data/";
 const MEMO = new Map();
@@ -114,7 +115,8 @@ async function placeLinks(root, name, c) {
 async function go(b, c, v) {
   if (b !== book || !text) text = await J("text/" + b + ".json");
   book = b; ch = c; verse = v;
-  [par, net, il, lk] = await Promise.all([J(`par/${b}/${c}.json`), J(`net/${b}/${c}.json`), J(`il/${b}/${c}.json`), J(`../../new/links/${b}/${c}.json`)]);
+  [par, net, il, lk, tr] = await Promise.all([J(`par/${b}/${c}.json`), J(`net/${b}/${c}.json`), J(`il/${b}/${c}.json`), J(`../../new/links/${b}/${c}.json`),
+    Promise.all((view === "cols" ? cols : [readTr]).filter(isB).map(async k => [k, await BIBLES.chapter(k.slice(2), b, c, books)])).then(Object.fromEntries)]);
   const meta = books.find(x => x[1] === b), name = meta[0], n = meta[3], nm = one(b, name);
   const ptitle = go.ptitle = b === "psalms" ? ((await J("titles/psalms.json")) || {})[String(c)] : "";
   document.querySelectorAll(".toc summary").forEach(s => s.classList.toggle("on", s.parentNode.dataset.b === b));
@@ -126,17 +128,21 @@ async function go(b, c, v) {
   drawBar(document.getElementById("vtrack"), (text[String(c)] || []).map(x => [x[1].length, `${nm} ${c}:${x[0]}`, x[0] === v]), i => { const k = text[String(ch)][i][0]; pick(k); const r = document.querySelector(`.v[data-v="${k}"], .row[data-v="${k}"]`); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" }); }, i => document.querySelector(`.v[data-v="${text[String(ch)][i][0]}"], .row[data-v="${text[String(ch)][i][0]}"]`));
   document.getElementById("where").textContent = `Chapter ${c} of ${n}`;
   const vs = text[String(c)] || [];
+  /* the Reading view's translation (the KJV where the chosen one hasn't this book) */
+  const rt = (isB(readTr) && !tr[readTr]) || (readTr === "net" && !(net && net.v)) ? "kjv" : readTr;
+  const readCell = (k, t) => rt !== "kjv" ? cell(rt, k) : il && il.k && il.k[String(k)] && il.k[String(k)].length ? cell("kjv", k) : sc(esc(t));
   const prev = c > 1 ? `<a href="#" data-c="${c - 1}">‹ ${nm} ${c - 1}</a>` : "<span></span>";
   const next = c < n ? `<a href="#" data-c="${c + 1}">${nm} ${c + 1} ›</a>` : "<span></span>";
   const sw = `<div class="views"><button data-view="read" class="${view === "read" ? "on" : ""}">Reading</button><button data-view="cols" class="${view === "cols" ? "on" : ""}">Columns</button></div>`;
   document.querySelector(".read .inner").classList.toggle("cols", view === "cols");
   document.getElementById("read").innerHTML = `<div class="titlerow"><h1>${nm} ${c}${ptitle ? ` <span class="ptitle">${sc(esc(ptitle))}</span>` : ""}</h1><span style="display:flex;gap:16px;align-items:center"><a class="other" href="${/^\/new\//.test(location.pathname) ? "/new/glossa/" : "glossa.html"}#${encodeURIComponent(`${name} ${c}:${v}`)}">Open in the Glossa ›</a>${sw}</span></div>`
-    + (view === "cols" ? columns(vs) : `<div class="sub"><span>King James Version</span></div>
-    ${under ? vs.map(([k, t]) => `<div class="v vb" data-v="${k}"><div class="vt"><sup>${k}</sup>${il && il.k && il.k[String(k)] && il.k[String(k)].length ? cell("kjv", k) : sc(esc(t))}</div></div>` + under1(k)).join("")
-      : `<p>${vs.map(([k, t]) => `<span class="v" data-v="${k}"><sup>${k}</sup>${il && il.k && il.k[String(k)] && il.k[String(k)].length ? cell("kjv", k) : sc(esc(t))}</span>`).join(" ")}</p>`}`)
+    + (view === "cols" ? columns(vs) : `<div class="sub"><select class="rtrsel" aria-label="Translation">${ENG.map(x => `<option value="${x}"${x === rt ? " selected" : ""}>${esc(engName(x))}</option>`).join("")}</select>${rt !== readTr ? `<small class="nobk">Not in this book</small>` : ""}</div>
+    ${under ? vs.map(([k, t]) => `<div class="v vb" data-v="${k}"><div class="vt"><sup>${k}</sup>${readCell(k, t)}</div></div>` + under1(k)).join("")
+      : `<p>${vs.map(([k, t]) => `<span class="v" data-v="${k}"><sup>${k}</sup>${readCell(k, t)}</span>`).join(" ")}</p>`}`)
     + `<div class="turn">${prev}${next}</div>`;
   document.querySelectorAll(".views button").forEach(b => b.onclick = () => { view = b.dataset.view; localStorage.newView = view; go(book, ch, verse); });
   if (view === "cols") wireColumns();
+  const rs = document.querySelector(".rtrsel"); if (rs) rs.onchange = () => { readTr = rs.value; localStorage.newReadTr = readTr; go(book, ch, verse); };
   document.querySelector(".read").scrollTop = 0;
   document.querySelectorAll(".turn a").forEach(a => a.onclick = e => { e.preventDefault(); go(book, +a.dataset.c, 1); });
   document.querySelectorAll(".v").forEach(s => s.onclick = () => pick(+s.dataset.v));
@@ -173,6 +179,10 @@ function cell(k, v) {
     const nv = net && net.v && net.v[String(v)];
     return nv ? nv.s.join("").trim().split(/\s+/).map(w => `<span class="wd" data-e="${esc(w)}">${sc(esc(w))}</span>`).join(" ") : "";
   }
+  if (isB(k)) {
+    const t = tr[k] && tr[k][String(v)];
+    return t ? t.split(" ").map(w => `<span class="wd" data-e="${esc(w)}">${esc(w)}</span>`).join(" ") : "";
+  }
   const w = par && par[k] && par[k][String(v)];
   if (!w) return "";
   const L = k === "o" ? null : (lk && lk[String(v)] && lk[String(v)][k]) || [];
@@ -181,18 +191,31 @@ function cell(k, v) {
 }
 /* the texts this book has (the Septuagint is not in the New Testament; the original there is the Greek) */
 const nt = () => { const m = books && books.find(x => x[1] === book); return m && m[2] === "nt"; };
-const has = k => k === "kjv" || k === "net" || !!(par && par[k] && Object.keys(par[k]).length);
-const colName = k => k === "o" && nt() ? "Greek" : COLS[k][0];
+/* the English columns: the KJV and the NET from the Hexapla's own data, the rest from bolls.life ("b:ESV") */
+let tr = {};
+const isB = k => k.startsWith("b:");
+const ENG = ["kjv", "net", ...BIBLES.LIST.filter(x => x[0] !== "NET").map(x => "b:" + x[0])];
+const engName = k => k === "kjv" ? "King James Version" : k === "net" ? "New English Translation" : BIBLES.NAME[k.slice(2)];
+let readTr = ENG.includes(localStorage.newReadTr) ? localStorage.newReadTr : "kjv";
+const has = k => k === "kjv" || k === "net" || isB(k) || !!(par && par[k] && Object.keys(par[k]).length);
+const colName = k => k === "o" && nt() ? "Greek" : isB(k) ? k.slice(2) : COLS[k][0];
 function columns(vs) {
-  const all = cols, cols_ = all.filter(has), unused = Object.keys(COLS).filter(k => !all.includes(k) && has(k));
+  const all = cols, cols_ = all.filter(has), unused = Object.keys(COLS).filter(k => k !== "kjv" && k !== "net" && !all.includes(k) && has(k));
+  const addcol = top => `<div class="addcol${top ? " top" : ""}"><select><option value="">+ Add a column</option>`
+    + `<optgroup label="English">${ENG.filter(k => !all.includes(k)).map(k => `<option value="${k}">${esc(engName(k))}</option>`).join("")}</optgroup>`
+    + (unused.length ? `<optgroup label="Ancient">${unused.map(k => `<option value="${k}">${colName(k)}</option>`).join("")}</optgroup>` : "") + `</select></div>`;
+  /* an English column's heading: which translation, to change it in place */
+  const head = k => !ENG.includes(k) ? `<span>${colName(k)}</span>`
+    : `<select class="trsel" title="${esc(engName(k))}" aria-label="Translation">${ENG.filter(x => x === k || !all.includes(x)).map(x => `<option value="${x}"${x === k ? " selected" : ""}>${colName(x).toUpperCase()}</option>`).join("")}</select>`
+      + (isB(k) && !tr[k] ? `<small class="nobk">Not in this book</small>` : "");
   { const cols = cols_;
   const FR = {kjv: 1, o: 1, g: 1.2, l: 1, s: 0.95, net: 1};     // (Greek runs longest, Hebrew and Syriac shortest: even lines)
-  const tpl = `grid-template-columns: 30px ${cols.map(k => `minmax(0, ${FR[k]}fr)`).join(" ")}`;
-  return `<div class="grid"><div class="hrow" style="${tpl}"><div></div>`
-    + cols.map(k => `<div class="gh" draggable="true" data-c="${k}" title="Drag to move"><span>${colName(k)}</span>${cols.length > 1 ? `<button class="rm" title="Remove">×</button>` : ""}</div>`).join("") + "</div>"
+  const tpl = `grid-template-columns: 30px ${cols.map(k => `minmax(0, ${FR[k] || 1}fr)`).join(" ")}`;
+  return addcol(true) + `<div class="grid"><div class="hrow" style="${tpl}"><div></div>`
+    + cols.map(k => `<div class="gh" draggable="true" data-c="${k}" title="Drag to move">${head(k)}${cols.length > 1 ? `<button class="rm" title="Remove">×</button>` : ""}</div>`).join("") + "</div>"
     + vs.map(([v]) => `<div class="row" data-v="${v}" style="${tpl}"><div class="vn">${v}</div>`
-      + cols.map(k => `<div class="cl" dir="${k === "o" && nt() ? "ltr" : COLS[k][1]}" lang="${k === "o" && nt() ? "el" : {kjv: "en", net: "en", o: "he", g: "el", l: "it", s: "syr"}[k]}" data-c="${k}">${cell(k, v)}</div>`).join("") + "</div>" + under1(v, 40)).join("")
-    + `</div>` + (unused.length ? `<div class="addcol"><select><option value="">+ Add a column</option>${unused.map(k => `<option value="${k}">${colName(k)}</option>`).join("")}</select></div>` : "");
+      + cols.map(k => `<div class="cl" dir="${k === "o" && nt() ? "ltr" : COLS[k] ? COLS[k][1] : "ltr"}" lang="${k === "o" && nt() ? "el" : {kjv: "en", net: "en", o: "he", g: "el", l: "it", s: "syr"}[k] || "en"}" data-c="${k}">${cell(k, v)}</div>`).join("") + "</div>" + under1(v, 40)).join("")
+    + `</div>` + addcol(false);
   }
 }
 /* Latin hyphenation, as the Greek below (the browser has none for Latin, and justified Vulgate opened wide gaps): one
@@ -304,8 +327,12 @@ function wireColumns() {
   const grid = document.querySelector(".grid");
   const save = () => { localStorage.mockCols = JSON.stringify(cols); go(book, ch, verse); };
   grid.querySelectorAll(".gh .rm").forEach(b => b.onclick = () => { cols = cols.filter(k => k !== b.parentNode.dataset.c); save(); });
-  const sel = document.querySelector(".addcol select");
-  if (sel) sel.onchange = () => { if (sel.value) { cols.push(sel.value); save(); } };
+  document.querySelectorAll(".addcol select").forEach(sel => sel.onchange = () => { if (sel.value) { cols.push(sel.value); save(); } });
+  grid.querySelectorAll(".gh .trsel").forEach(s => {
+    const gh = s.parentNode;     // (a list can't open inside a block being dragged)
+    s.onmouseenter = () => gh.draggable = false; s.onmouseleave = () => gh.draggable = true;
+    s.onchange = () => { cols[cols.indexOf(gh.dataset.c)] = s.value; save(); };
+  });
   let drag = null;
   grid.querySelectorAll(".gh").forEach(h => {
     h.ondragstart = () => { drag = h.dataset.c; h.classList.add("dragging"); };

@@ -44,6 +44,8 @@ body { display: grid; grid-template-rows: auto auto 1fr; color: var(--ink); back
 .tools button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .layers { position: absolute; right: 0; top: 34px; z-index: 5; background: var(--bg); border: 1px solid var(--rule); box-shadow: 0 8px 24px rgba(0,0,0,.1); padding: 10px 14px; min-width: 260px; }
 .layers[hidden] { display: none; }
+.tools .trsel { font: inherit; background: var(--bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 4px; padding: 5px 8px; max-width: 220px; }
+.trnote { max-width: 1400px; margin: 0 auto 8px; font: italic 13px var(--sans); color: var(--muted); }
 .layers label { display: flex; gap: 8px; align-items: center; padding: 3px 0; cursor: pointer; }
 .layers small { color: var(--muted); margin-left: auto; }
 /* the glossed page: the text a block in the middle, the commentary round it on three sides as one body */
@@ -121,12 +123,13 @@ a.plk { color: inherit; text-decoration: underline dotted; text-decoration-color
   <button type="button" class="oreset">Restore the defaults</button>
 </div><div class="pos"><span class="ref" id="ref"></span><div class="bars"><div class="track" id="track"></div><div class="track vt" id="vtrack" hidden></div></div><span id="where"></span></div>
 <div class="panes"><aside class="toc" id="toc"></aside><main class="read" id="read"></main></div>
+<script src="/new/bibles.js?v=479c659a"></script>
 <script>
-const G = "https://ante-luvian.github.io/hexapla-talmud/glossa/bible/", H = "/hexapla/data/";
+const G ="https://ante-luvian.github.io/hexapla-talmud/glossa/bible/", H = "/hexapla/data/";
 const MEMO = new Map(), J = u => { if (!MEMO.has(u)) MEMO.set(u, fetch(u).then(r => r.ok ? r.json() : null).catch(() => null)); return MEMO.get(u); };
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>").replace(/\n/g, "<br>");
-let books, book = "john", ch = 1, inter = localStorage.mockInter !== "0", off = JSON.parse(localStorage.mockOff || "{}");
+let books, book = "john", ch = 1, inter = localStorage.mockInter !== "0", off = JSON.parse(localStorage.mockOff || "{}"), trans = localStorage.glossaTrans || "";
 const fathers = l => l !== "The Glossa Ordinaria" && (/: /.test(l) || l === "The Catena Aurea" || /^Quoted by the Fathers/.test(l));
 const SHORT = 70;      // (an interlinear gloss longer than this goes to the margin, as the printed Glossa sets its long ones)
 
@@ -260,6 +263,9 @@ async function go(b, c, pg = 0, atV = 0) {
   document.title = `${name} ${c}:${v1}${v2 > v1 ? "–" + v2 : ""} | Glossa | Soφia`;
   const hv = ((have[b] || {})[c] || []);
   const comm = await Promise.all(vs.map(v => hv.includes(v) ? J(`${H}comm/${b}/${c}/${v}.json`) : null));
+  /* the text in another translation, where the reader picks one (the glosses stay the Douay's) */
+  const tv = !trans ? null : trans === "KJV" ? Object.fromEntries(((await J(H + "text/" + b + ".json")) || {})[String(c)]?.map(x => [x[0], x[1]]) || [])
+    : await BIBLES.chapter(trans, b, c, books);
   // (where each Father's excerpt is in his own work, in the Scriptorium: the Gospels, so far)
   const src = /^(matthew|mark|luke|john)$/.test(b) ? (await J(`${H}commsrc/${b}/${c}.json`)) || {} : {};
   const notes = [];        // [layer, verse, html, lemma or null]
@@ -279,7 +285,7 @@ async function go(b, c, pg = 0, atV = 0) {
       w.dataset.k = key;
       il += `<span class="ige" data-k="${key}"><span class="lem">${esc(w.textContent.trim())}</span> ${gloss}.</span>`;
     });
-    text += `<p><span class="v" data-v="${v}"><sup>${v}</sup>${tmp.innerHTML}</span></p>${il ? `<p class="ilist">${il}</p>` : ""}`;
+    text += `<p><span class="v" data-v="${v}"><sup>${v}</sup>${tv && tv[v] ? esc(tv[v]) : tmp.innerHTML}</span></p>${il ? `<p class="ilist">${il}</p>` : ""}`;
     x[1].forEach(h => { const m = h.match(/^<b>[“"]?(.+?)[”"]?<\/b>/); notes.push(["Marginal gloss", v, h, m ? m[1] : null]); });
     (comm[k] || []).forEach(([label, desc, items]) => {
       if (!fathers(label)) return;
@@ -311,9 +317,12 @@ async function go(b, c, pg = 0, atV = 0) {
     const s = glossa(l) ? "l" : len.l <= len.r ? "l" : "r";
     sideOf[l] = s; len[s] += n;
   });
-  read.innerHTML = `<div class="head"><div><p class="work">The Glossa Ordinaria · Douay-Rheims</p><h1>${name} ${c}<span style="color:var(--muted);font-size:.6em"> : ${v1}${v2 > v1 ? "–" + v2 : ""}</span></h1></div>
-      <div class="tools"><a class="other" href="${hexHref("", `${name} ${c}:${v1}`)}">Open in the Hexapla ›</a><button class="ib ${inter ? "on" : ""}">Interlinear glosses</button><button class="lb">Layers ▾</button>
+  const trName = !trans ? "Douay-Rheims" : trans === "KJV" ? "King James Version" : BIBLES.NAME[trans];
+  read.innerHTML = `<div class="head"><div><p class="work">The Glossa Ordinaria · ${esc(trName)}</p><h1>${name} ${c}<span style="color:var(--muted);font-size:.6em"> : ${v1}${v2 > v1 ? "–" + v2 : ""}</span></h1></div>
+      <div class="tools"><a class="other" href="${hexHref("", `${name} ${c}:${v1}`)}">Open in the Hexapla ›</a><button class="ib ${inter ? "on" : ""}">Interlinear glosses</button>
+      <select class="trsel" aria-label="Translation"><option value="">Douay-Rheims</option><option value="KJV">King James Version</option>${BIBLES.LIST.filter(x => x[0] !== "DRB").map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("")}</select><button class="lb">Layers ▾</button>
       <div class="layers" hidden>${layers.map(l => `<label><input type="checkbox" data-l="${esc(l)}"${off[l] ? "" : " checked"}> ${esc(l)}<small>${notes.filter(n => n[0] === l).length}</small></label>`).join("")}</div></div></div>
+    ${trans ? `<p class="trnote">The Glossa was translated against the Douay-Rheims, so its wording follows that version${tv ? "" : ". This translation hasn’t this book"}.</p>` : ""}
     <nav class="pages">${pages.map((p, i) => `<a href="#" data-p="${i}" class="${i === pg ? "on" : ""}">${ref(p)}</a>`).join("")}</nav>
     <div class="turn top">${prev}${next}</div>
     <div class="vilna" id="vil"><aside class="gcol v-left">${col("l")}</aside>
@@ -322,6 +331,8 @@ async function go(b, c, pg = 0, atV = 0) {
     <div class="turn">${prev}${next}</div>`;
   read.querySelectorAll(".turn a, .pages a").forEach(a => a.onclick = e => { e.preventDefault(); go(book, a.dataset.c ? +a.dataset.c : ch, +a.dataset.p); });
   read.querySelector(".ib").onclick = () => { inter = !inter; localStorage.mockInter = inter ? "1" : "0"; go(book, ch, pg); };
+  const ts = read.querySelector(".trsel"); ts.value = trans;
+  ts.onchange = () => { trans = ts.value; localStorage.glossaTrans = trans; go(book, ch, pg); };
   const lb = read.querySelector(".lb"), lp = read.querySelector(".layers");
   lb.onclick = () => lp.hidden = !lp.hidden;
   lp.querySelectorAll("input").forEach(i => i.onchange = () => { off[i.dataset.l] = !i.checked; localStorage.mockOff = JSON.stringify(off); hideLayers(); layout(); });

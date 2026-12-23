@@ -32,7 +32,7 @@
   <main class="read"><div class="inner" id="read"></div></main>
   <aside class="side" id="side"></aside>
 </div>
-<script src="/new/bibles.js?v=479c659a"></script>
+<script src="/new/bibles.js?v=3cc3247b"></script>
 <script>
 const D = "/hexapla/data/";
 const MEMO = new Map();
@@ -135,13 +135,14 @@ async function go(b, c, v) {
   const next = c < n ? `<a href="#" data-c="${c + 1}">${nm} ${c + 1} ›</a>` : "<span></span>";
   const sw = `<div class="views"><button data-view="read" class="${view === "read" ? "on" : ""}">Reading</button><button data-view="cols" class="${view === "cols" ? "on" : ""}">Columns</button></div>`;
   document.querySelector(".read .inner").classList.toggle("cols", view === "cols");
-  document.getElementById("read").innerHTML = `<div class="titlerow"><h1>${nm} ${c}${ptitle ? ` <span class="ptitle">${sc(esc(ptitle))}</span>` : ""}</h1><span style="display:flex;gap:16px;align-items:center"><a class="other" href="${/^\/new\//.test(location.pathname) ? "/new/glossa/" : "glossa.html"}#${encodeURIComponent(`${name} ${c}:${v}`)}">Open in the Glossa ›</a>${sw}</span></div>`
+  document.getElementById("read").innerHTML = `<div class="titlerow"><h1>${nm} ${c}${ptitle ? ` <span class="ptitle">${sc(esc(ptitle))}</span>` : ""}</h1><span style="display:flex;gap:16px;align-items:center"><a class="other" href="${/^\/new\//.test(location.pathname) ? "/new/glossa/" : "glossa.html"}#${encodeURIComponent(`${name} ${c}:${v}`)}">Open in the Glossa ›</a><a class="other" href="#" id="citeopen">Cite ›</a>${sw}</span></div>`
     + (view === "cols" ? columns(vs) : `<div class="sub"><select class="rtrsel" aria-label="Translation">${ENG.map(x => `<option value="${x}"${x === rt ? " selected" : ""}>${esc(engName(x))}</option>`).join("")}</select>${rt !== readTr ? `<small class="nobk">Not in this book</small>` : ""}</div>
     ${under ? vs.map(([k, t]) => `<div class="v vb" data-v="${k}"><div class="vt"><sup>${k}</sup>${readCell(k, t)}</div></div>` + under1(k)).join("")
       : `<p>${vs.map(([k, t]) => `<span class="v" data-v="${k}"><sup>${k}</sup>${readCell(k, t)}</span>`).join(" ")}</p>`}`)
     + `<div class="turn">${prev}${next}</div>`;
   document.querySelectorAll(".views button").forEach(b => b.onclick = () => { view = b.dataset.view; localStorage.newView = view; go(book, ch, verse); });
   if (view === "cols") wireColumns();
+  document.getElementById("citeopen").onclick = e => { e.preventDefault(); CITE.open(`${name} ${ch}:${verse || 1}`); };
   const rs = document.querySelector(".rtrsel"); if (rs) rs.onchange = () => { readTr = rs.value; localStorage.newReadTr = readTr; go(book, ch, verse); };
   document.querySelector(".read").scrollTop = 0;
   document.querySelectorAll(".turn a").forEach(a => a.onclick = e => { e.preventDefault(); go(book, +a.dataset.c, 1); });
@@ -681,5 +682,6 @@ document.querySelector(".mbar input").addEventListener("keydown", async e => {
   const on = document.querySelector(".v.on, .row.on"); if (on && r[2] > 1) on.scrollIntoView({block: "center"});
 });
 document.querySelector(".mbar input").addEventListener("input", e => e.target.setCustomValidity(""));</script>
+<script src="/new/cite.js?v=f1e42aa2"></script>
 <script src="/new/new.js?v=1a5119f7"></script>
 </body></html>

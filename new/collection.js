@@ -117,6 +117,10 @@ const hx = (() => {
   /* the study panel's pieces for a verse */
   async function side(d, v) {
     const b = d.b, c = cur.c, P = [];
+    /* (the notes, cross-references and commentary asked for at once, not one after another) */
+    J(`notes/${b.slug}/${c}.json`);
+    if (CFG.xref !== false) J(`xref/${b.slug}.json`);
+    if (CFG.comm !== false) J(CFG.commCh ? `comm/${b.slug}/${c}.json` : `comm/${b.slug}/${c}/${v}.json`);
     const cells = d.il && d.il.w && d.il.w[v];
     if (cells && cells.length) {
       let h = d.il.o && d.il.o[v] ? `<p class="note">${esc(origName())} ${esc(d.il.o[v])}</p>` : "";
@@ -147,7 +151,7 @@ const hx = (() => {
         return `<li${i >= 15 ? " hidden" : ""}><a class="ref" data-col="${esc(where)}" href="${colHref(where, r[0])}">${esc(r[0])}</a> <span class="pv"${r[3] ? "" : ` data-r="${esc(r[0])}" data-c="${esc(where)}"`}>${r[3] ? esc(r[3]) : ""}</span></li>`; }).join("")}</ol>`
         + (refs.length > 15 ? `<button class="more xmore">Show more (${refs.length - 15})</button>` : ""), "notes"]);
     }
-    const comm = CFG.commCh ? ((await J(`comm/${b.slug}/${c}.json`)) || {})[v] || [] : (await J(`comm/${b.slug}/${c}/${v}.json`)) || [];
+    const comm = CFG.comm === false ? [] : CFG.commCh ? ((await J(`comm/${b.slug}/${c}.json`)) || {})[v] || [] : (await J(`comm/${b.slug}/${c}/${v}.json`)) || [];
     comm.forEach((g, i) => {
       const inner = (g[3] ? `<blockquote>${md(g[3])}</blockquote>` : "") + g[2].map(md).join("<hr>");
       P.push(["c" + i + "|" + g[0], g[0], g[1], g[4] === "he" ? `<div class="hecomm" dir="rtl" lang="he">${inner}</div>` : inner, "comm"]);

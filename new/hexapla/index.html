@@ -489,6 +489,67 @@ function overlaps(a, s) {
   return x >= lo && x <= hi;
 }
 function refA(s) { const r = parseRef(s); return r ? `<a class="ref" href="#${encodeURIComponent(`${r[5]} ${r[1]}:${r[2] || 1}`)}">${esc(s)}</a>` : esc(s); }
+/* a scripture reference written in a note ("Gen 2:4", "Ps 104:2-3; 105:1", "Rom 8:28, 30"): a link, its verses in a
+   window while the pointer is on it */
+const REFAL = { ps: "psalms", pss: "psalms", jb: "job", mt: "matthew", mk: "mark", lk: "luke", jn: "john", jas: "james", phlm: "philemon",
+  "1kgs": "1kings", "2kgs": "2kings", "1jn": "1john", "2jn": "2john", "3jn": "3john", song: "songofsolomon", cant: "songofsolomon", qoh: "ecclesiastes" };
+function refOf(s) { const m = String(s).match(/^((?:[1-3]\s?)?[A-Za-z]+)\.?(\s.*)$/); if (!m) return null; const k = m[1].toLowerCase().replace(/\s/g, "");
+  return parseRef((REFAL[k] ? books.find(x => x[0].toLowerCase().replace(/[^a-z0-9]/g, "") === REFAL[k])?.[0] || m[1] : m[1]) + m[2]); }
+const REFRE = /\b((?:[1-3]\s?)?[A-Z][a-z]{1,11}\.?)\s(\d{1,3}):(\d{1,3})((?:\s?[-–]\s?\d{1,3}(?::\d{1,3})?)?)((?:(?:,\s?|;\s?)\d{1,3}(?::\d{1,3})?(?:\s?[-–]\s?\d{1,3}(?::\d{1,3})?)?)*)/g;
+function linkRefs(root) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentNode.closest("a, textarea, .orig, .il, .vt, sup, .rp-t") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nodes = []; for (let n; (n = walk.nextNode());) if (/\d:\d/.test(n.nodeValue)) nodes.push(n);
+  nodes.forEach(n => {
+    const t = n.nodeValue; let last = 0, out = "", hit = false;
+    t.replace(REFRE, (all, bk, c, v, rng, more, at) => {
+      const first = `${bk} ${c}:${v}${rng.replace(/\s/g, "")}`, r = refOf(first); if (!r) return all;
+      hit = true; const name = r[5], a = x => `<a class="ref" data-r="${esc(x)}" href="#${encodeURIComponent(`${name} ${parseRef(x)[1]}:${parseRef(x)[2] || 1}`)}">`;
+      out += esc(t.slice(last, at)) + a(`${name} ${c}:${v}${rng.replace(/\s/g, "")}`) + esc(`${bk} ${c}:${v}${rng}`) + "</a>";
+      let ch = c;
+      out += more.replace(/([,;]\s?)(\d{1,3})(?::(\d{1,3}))?((?:\s?[-–]\s?\d{1,3}(?::\d{1,3})?)?)/g, (m, sep, x, y, r2) => {
+        const ref = y ? `${name} ${x}:${y}${r2.replace(/\s/g, "")}` : sep[0] === ";" ? `${name} ${x}${r2.replace(/\s/g, "")}` : `${name} ${ch}:${x}${r2.replace(/\s/g, "")}`;
+        if (y) ch = x; return esc(sep) + (parseRef(ref) ? a(ref) + esc(m.slice(sep.length)) + "</a>" : esc(m.slice(sep.length)));
+      });
+      last = at + all.length; return all;
+    });
+    if (!hit) return;
+    const span = document.createElement("span"); span.innerHTML = out + esc(t.slice(last)); n.replaceWith(...span.childNodes);
+  });
+}
+async function refText(s) {
+  const r = parseRef(s); if (!r) return "";
+  const t = await J(`text/${r[0]}.json`); if (!t) return "";
+  const out = [];
+  for (let c = r[1]; c <= r[3]; c++) (t[String(c)] || []).forEach(([n, w]) => { if ((c > r[1] || n >= (r[2] || 1)) && (c < r[3] || n <= (r[4] || r[2] || 999))) out.push(`<sup>${n}</sup>${sc(esc(w))}`); });
+  return out.slice(0, 12).join(" ") + (out.length > 12 ? " …" : "");
+}
+const pop = document.createElement("div"); pop.id = "refpop"; pop.hidden = true; document.body.appendChild(pop);
+let popT = null, popA = null;
+function hidePop() { clearTimeout(popT); pop.hidden = true; popA = null; }
+document.addEventListener("mouseover", e => {
+  const a = e.target.closest && e.target.closest("a.ref");
+  if (e.target.closest && e.target.closest("#refpop")) { clearTimeout(popT); return; }
+  if (!a || a.closest(".toc, .xrefs, .pair")) { if (popA || !pop.hidden) { clearTimeout(popT); popT = setTimeout(hidePop, 250); } return; }
+  if (a === popA && !pop.hidden) { clearTimeout(popT); return; }
+  clearTimeout(popT); popA = a;
+  popT = setTimeout(async () => {
+    const tr = refOf(a.textContent.trim()), tx = tr && a.textContent.trim().replace(/^((?:[1-3]\s?)?[A-Za-z]+)\.?/, tr[5]);
+    const ref = a.dataset.r || (tr ? tx : decodeURIComponent((a.getAttribute("href") || "").replace(/^[^#]*#/, "")));
+    const h = await refText(ref);
+    if (popA !== a) return;
+    pop.innerHTML = `<div class="rp-h">${esc(ref.replace(/-(?=\d+$)/, "–"))}</div><div class="rp-t">${h || "Not in this library."}</div>`;
+    pop.hidden = false;
+    const r = a.getBoundingClientRect(), w = Math.min(460, innerWidth - 24);
+    pop.style.width = w + "px";
+    pop.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + "px";
+    const ht = pop.offsetHeight;
+    pop.style.top = (r.bottom + 6 + ht < innerHeight ? r.bottom + 6 : Math.max(8, r.top - 6 - ht)) + "px";
+  }, 180);
+});
+document.addEventListener("scroll", e => { if (e.target !== pop && !pop.contains(e.target)) hidePop(); }, true);
+document.addEventListener("click", hidePop);
+new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => { if (n.nodeType === 1 && (n.closest("#side, .vnotes") || n.querySelector?.(".vnotes"))) { const box = n.closest("#side") || n; box.querySelectorAll(".panel .body, .vnotes").forEach(linkRefs); if (n.matches?.(".vnotes")) linkRefs(n); } }); })
+  .observe(document.body, { childList: true, subtree: true });
 /* the KJV words of each reference shown, filled in as they load */
 function fillPv(root) {
   root.querySelectorAll(".pv[data-r]:not([data-done])").forEach(async el => {

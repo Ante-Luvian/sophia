@@ -239,6 +239,7 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .sugg li.on, .sugg li:hover { background: var(--paper); color: var(--red); }
 .azs, .aza, .azd { font-size: .85em; color: var(--faint); }
 .azd { white-space: nowrap; }
+.zpick select { max-width: 100%; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--rule); padding: .35rem .5rem; }
 .azjump.dates ~ .azl { scroll-margin-top: 6rem; }
 @media (max-width: 40rem) { .azjump.dates { position: static; } .azjump.dates ~ .azl { scroll-margin-top: 1rem; } }
 .azs { font-style: italic; }

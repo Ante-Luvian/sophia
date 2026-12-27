@@ -237,7 +237,10 @@ main.scriptorium { max-width: 64rem; margin: 2rem auto 3rem; }
 .sugg { position: absolute; top: 100%; left: 0; right: 0; z-index: 30; margin: 2px 0 0; padding: .2rem 0; list-style: none; background: var(--field); border: 1px solid var(--rule); box-shadow: 0 6px 18px var(--shadow-up); }
 .sugg li { padding: .35rem .7rem; cursor: pointer; text-align: left; }
 .sugg li.on, .sugg li:hover { background: var(--paper); color: var(--red); }
-.azs, .aza { font-size: .85em; color: var(--faint); }
+.azs, .aza, .azd { font-size: .85em; color: var(--faint); }
+.azd { white-space: nowrap; }
+.azjump.dates ~ .azl { scroll-margin-top: 6rem; }
+@media (max-width: 40rem) { .azjump.dates { position: static; } .azjump.dates ~ .azl { scroll-margin-top: 1rem; } }
 .azs { font-style: italic; }
 .azlink { align-self: center; white-space: nowrap; }
 .azindex { max-width: 52rem; }

@@ -588,6 +588,33 @@
     $('z-body').innerHTML = indexHtml;
     window.scrollTo(0, 0);
   }
+  // ── every title by century, each under its earliest; one that spans more shows its range ──
+  var datesHtml = null;
+  function showDates() {
+    $('cat').hidden = true; $('reader').hidden = true; $('coll').hidden = true; $('index').hidden = false;
+    document.title = 'Chronological index | Scriptorium | Soφia';
+    if (!datesHtml) {
+      var last = function (w) { return Math.max.apply(null, tagsOf(w, 'cent').map(centNum)); };
+      var all = colls.concat(works).map(function (w) { return { w: w, a: w.date, z: last(w) }; })
+        .sort(function (x, y) { return x.a - y.a || x.z - y.z || x.w.i - y.w.i; });
+      var by = {}, cents = [];
+      all.forEach(function (e) { if (!by[e.a]) { by[e.a] = []; cents.push(e.a); } by[e.a].push(e); });
+      var ord = function (c) { var n = Math.abs(c), t = n % 100; return n + (t > 10 && t < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); };
+      var jump = function (list) { return list.map(function (c) { return '<a href="#dates" data-l="' + c + '">' + ord(c) + '</a>'; }).join(' '); };
+      datesHtml = '<header class="shead"><h1>Chronological index</h1><p>Every title in the Scriptorium: ' + num(works.length) + ' books and ' + num(colls.length) + ' series, each under its earliest century.</p></header>' +
+        '<p class="azjump dates">BC ' + jump(cents.filter(function (c) { return c < 0; })) + ' AD ' + jump(cents.filter(function (c) { return c > 0; })) + '</p>' +
+        cents.map(function (c) {
+          return '<h2 class="azl" id="az-' + c + '">' + ord(c) + ' century ' + (c < 0 ? 'BC' : 'AD') + '</h2><ul class="azlist">' + by[c].map(function (e) {
+            var w = e.w;
+            return '<li><a href="#' + (w.isColl ? 'col/' : 'read/') + w.slug + '">' + esc(w.title) + '</a>' + (w.isColl ? ' <span class="azs">series</span>' : '') +
+              (w.author && fold(w.title).indexOf(fold(w.author)) < 0 ? ' <span class="aza">' + esc(w.author) + '</span>' : '') +
+              (e.z !== e.a ? ' <span class="azd">' + esc(span(w)) + '</span>' : '') + '</li>';
+          }).join('') + '</ul>';
+        }).join('');
+    }
+    $('z-body').innerHTML = datesHtml;
+    window.scrollTo(0, 0);
+  }
   // the search's suggestions: titles that start with what's typed, then titles that contain it; series first
   var sugg = [], suggAt = -1;
   function suggest() {
@@ -622,6 +649,7 @@
     var k = /^col\/([^/]+)$/.exec(h);
     if (k) { $('index').hidden = true; showColl(k[1]); return; }
     if (h === 'index') { showIndex(); return; }
+    if (h === 'dates') { showDates(); return; }
     $('reader').hidden = true; $('coll').hidden = true; $('index').hidden = true; $('cat').hidden = false;
     document.title = 'Scriptorium | Soφia';
     readHash();

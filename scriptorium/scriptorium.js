@@ -390,7 +390,7 @@
     return t.split(/\n\s*\n/).map(function (p) {
       p = p.replace(/^\n+|\n+$/g, '');
       var head = /^\*[^*\n]+\*$/.test(p) || /^\*\*[^*\n]+\*\*$/.test(p);
-      return { head: head, html: p.split('\n').map(inline).join('<br>'), poem: p.indexOf('\n') >= 0 };
+      return { head: head, html: p.split('\n').map(inline).join('<br>'), poem: p.indexOf('\n') >= 0, prose: /[^\n]{131}|^\*\*[^*\n]+\*\*\n[^\n]+$/.test(p) };      // (prose: a speech under its speaker's name, not lines of verse)
     }).filter(function (p) { return p.html; });
   }
   function renderChapter(rows, ch) {
@@ -405,7 +405,7 @@
         if (p.head) { flush(); html += '<p class="h">' + p.html + '</p>'; return; }
         if (opt.run && !p.poem && ps.length === 1) { run += (run ? ' ' : '') + lead + p.html; return; }
         flush();
-        html += '<p' + (p.poem ? ' class="poem"' : '') + '>' + lead + p.html + '</p>';
+        html += '<p' + (p.poem && !p.prose ? ' class="poem"' : '') + '>' + lead + p.html + '</p>';
       });
     });
     flush();

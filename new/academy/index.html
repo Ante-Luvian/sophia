@@ -69,7 +69,7 @@ function inline(t) {
   return st.length ? esc(t).replace(/\*\*([^\n]+?)\*\*/g, "<b>$1</b>").replace(/\*([^*\n]+?)\*/g, "<i>$1</i>") : out;
 }
 const row = (r, nonum) => String(r[1]).split(/\n\s*\n/).map(p => p.replace(/^\n+|\n+$/g, "")).filter(Boolean).map((p, i) =>
-  /^\*[^*\n]+\*$/.test(p) || /^\*\*[^*\n]+\*\*$/.test(p) ? `<p class="h">${inline(p)}</p>` : `<p${p.includes("\n") ? ' class="poem"' : ""}>${i || nonum ? "" : `<sup>${esc(r[0])}</sup>`}${p.split("\n").map(inline).join("<br>")}</p>`).join("");
+  /^\*[^*\n]+\*$/.test(p) || /^\*\*[^*\n]+\*\*$/.test(p) ? `<p class="h">${inline(p)}</p>` : `<p${p.includes("\n") && !/[^\n]{131}|^\*\*[^*\n]+\*\*\n[^\n]+$/.test(p) ? ' class="poem"' : ""}>${i || nonum ? "" : `<sup>${esc(r[0])}</sup>`}${p.split("\n").map(inline).join("<br>")}</p>`).join("");
 /* chapters a to z of a book: [label, rows] */
 async function chapters(slug, a, z) {
   const b = await get(slug), ks = [...new Set(b.ch.slice(a - 1, z).map(c => c[1]))], cs = await Promise.all(ks.map(k => get(slug + "/" + k)));

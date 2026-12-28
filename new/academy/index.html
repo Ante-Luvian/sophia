@@ -3,6 +3,7 @@
 <title>Academy | Soφia</title>
 <link rel="icon" href="/logo.png">
 <link rel="stylesheet" href="/new/hexapla.css?v=58e35d43"><style>
+.courses { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 18px; font: 14px var(--sans); } .courses a { color: var(--muted) !important; text-decoration: none; padding: 0 0 5px; border-bottom: 2px solid transparent; } .courses a:hover { color: var(--ink) !important; } .courses a.on { color: var(--ink) !important; border-bottom-color: var(--red); }
 .pos .track { height: auto; } .pos .track a { height: 9px; min-width: 3px; } .pos .track a.done { background: var(--red); opacity: .45; } .pos .track a.here { background: var(--red); opacity: 1; }
 body.front .pos, body.front .side { display: none; } body.front { grid-template-rows: auto 1fr; } body.front .panes { grid-template-columns: 300px minmax(0, 1fr); }
 .panes { grid-template-columns: 300px minmax(0, 1fr) 46px; } .panes.wide { grid-template-columns: 300px minmax(0, 1fr) 520px; }
@@ -102,7 +103,7 @@ function front() {
   const all = pct(ORDER), [ak, ac] = (S.at || "").split("/"); let k = B[ak] ? ak : ORDER[0], x = B[k].l.find(q => q[0] === +ac) || nextIn(k);
   if (read(k, x)) { const nk = B[k].l.some(q => !read(k, q)) ? k : ORDER.find(q => count(q) < B[q].l.length); if (nk) { k = nk; x = nextIn(nk); } }
   const full = ORDER.filter(q => count(q) === B[q].l.length).length;
-  $(".read").innerHTML = `<div class="fr"><h1>${esc(D.title)}</h1><p class="desc">${esc(D.desc)}</p><p class="facts">${full} of ${ORDER.length} books read &#183; ${all}% of ${num(ORDER.reduce((n, q) => n + sum(q, 1), 0))} words</p>${bar(all)}
+  $(".read").innerHTML = `<div class="fr"><p class="courses"><a class="on" href="#">${esc(D.title)}</a><a href="/new/academy/fathers/">The Fathers in a Year</a></p><h1>${esc(D.title)}</h1><p class="desc">${esc(D.desc)}</p><p class="facts">${full} of ${ORDER.length} books read &#183; ${all}% of ${num(ORDER.reduce((n, q) => n + sum(q, 1), 0))} words</p>${bar(all)}
     <div class="go"><div><b>${esc(B[k].t)}</b><small>${esc(cite(k, x) || B[k].a)}</small></div><a class="btn" href="${link(k, x)}">${S.at ? "Continue" : "Begin"}</a></div>` +
     D.stages.map((s, i) => `<h2 id="s${i + 1}">${i + 1}. ${esc(s[0])}<span>${pct(s[2])}%</span></h2>` + (s[1] ? `<p class="line">${esc(s[1])}</p>` : "") + s[2].map(q => { const b = B[q], n = count(q), z = b.l.length;
       return `<div class="b"><div><h3><a href="${link(q, nextIn(q))}">${esc(b.t)}</a> <small>${b.a ? esc(b.a) + ", " : ""}${num(b.w)} words</small></h3><p>${esc(b.aim)}</p></div><div class="pr">${bar(pct([q]))}${z > 1 ? `${n} of ${z} lessons` : n ? "Read" : "1 lesson"}${b.c ? `<br>${b.c[5] ? "Commentary" : "Further reading"}: ${esc(b.c[2])}` : ""}</div></div>`; }).join("")).join("") +

@@ -149,11 +149,21 @@ addEventListener("pagehide", () => { const h = location.hash, r = document.getEl
   let lists = null;
   async function show() {
     document.querySelectorAll(".wlist").forEach(x => x.remove());
-    const m = /^#read\/([^/]+)/.exec(location.hash); if (!m) return;
+    const m = /^#read\/([^/]+)(?:\/(\d+)(?:\/(\d+))?)?/.exec(location.hash); if (!m) return;
+    const at = "#read/" + m[1], ch = +(m[2] || 1), sec = +(m[3] || 1);
     lists = lists || await fetch("/new/scriptorium/lists/lists.json").then(r => r.ok ? r.json() : []).catch(() => []);
-    if (!location.hash.startsWith(m[0])) return;
+    if (!location.hash.startsWith(at)) return;
     document.querySelectorAll(".wlist").forEach(x => x.remove());
-    for (const [slug, title, rs] of lists) {
+    for (const [slug, title, rs, days] of lists) {
+      if (days) {                      // (the last day to have begun by this chapter and section)
+        let i = -1;
+        rs.forEach((d, k) => d[1].forEach(r => { if (r[0] === decodeURIComponent(m[1]) && ch <= r[3] && (r[1] < ch || r[1] === ch && r[2] <= sec)) i = k; }));
+        if (i < 0) continue;
+        const day = (d, w) => d ? ` &#183; <a href="#read/${d[1][0][0]}/${d[1][0][1]}${d[1][0][2] > 1 ? "/" + d[1][0][2] : ""}">${w}</a>` : "";
+        const p = document.createElement("p"); p.className = "wcoll wlist";
+        p.innerHTML = `Day ${i + 1} of ${rs.length} in <a href="/new/scriptorium/lists/#day-${i + 1}">${esc(title)}</a>: ${rs[i][0]}${day(rs[i - 1], "Previous day")}${day(rs[i + 1], "Next day")}`;
+        head.after(p); continue;
+      }
       const i = rs.findIndex(r => r && r[0] === decodeURIComponent(m[1])); if (i < 0) continue;
       const go = (r, w) => r ? ` &#183; ${w}: <a href="#read/${r[0]}/1">${esc(r[1])}</a>` : "";
       const p = document.createElement("p"); p.className = "wcoll wlist";

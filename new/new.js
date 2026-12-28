@@ -45,7 +45,7 @@
     try { localStorage.setItem('design', 'classic'); } catch (x) {}
     location.href = classic();
   });
-  if (theme) theme.parentNode.insertBefore(a, theme);
+  if (theme && !/(carta|academy)(\/|\.html)/.test(location.pathname)) theme.parentNode.insertBefore(a, theme);      // (these two have no classic pages)
 })();
 
 /* the arrow keys turn the page: left to the previous chapter (or page), right to the next, as on every Sophia page

@@ -88,9 +88,9 @@ footer { border-top: 1px solid var(--rule); font: 13px "Segoe UI", system-ui, sa
 </style><header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a class="on" href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a><a href="/new/carta/">Carta</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
 <main class="scriptorium" id="scriptorium" data-texts="https://ante-luvian.github.io/scriptorium-texts/" data-catalogue="/scriptorium/catalogue.json?v=e80745a5">
 <section id="cat" class="cat" aria-label="The catalogue">
-<header class="shead"><h1>Scriptorium</h1><p>2,814 books from the ScriptureBot library</p></header>
+<header class="shead"><h1>Scriptorium</h1><p>2,971 books from the ScriptureBot library</p></header>
 <form class="csearch" id="c-search" role="search"><div class="qwrap"><input type="search" id="c-q" placeholder="Title or author" aria-label="Search titles and authors" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="c-sugg" aria-expanded="false"><ul class="sugg" id="c-sugg" role="listbox" hidden></ul></div>
-<select id="c-sort" aria-label="Order"><option value="shelf">Shelf</option><option value="date">Oldest first</option><option value="late">Newest first</option><option value="title">By title</option><option value="author">By author</option><option value="long">Longest first</option><option value="short">Shortest first</option></select><a class="azlink" href="#index">A&#8211;Z index</a></form>
+<select id="c-sort" aria-label="Order"><option value="shelf">Shelf</option><option value="date">Oldest first</option><option value="late">Newest first</option><option value="title">By title</option><option value="author">By author</option><option value="long">Longest first</option><option value="short">Shortest first</option></select><a class="azlink" href="#index">A&#8211;Z index</a><a class="azlink" href="#dates">Chronological index</a><a class="azlink" href="/new/scriptorium/lists/">Reading lists</a></form>
 <div class="cgrid">
 <div class="cmain"><p class="ccount" id="c-count"></p><div class="tagpage" id="c-tagpage"></div><ol class="works" id="c-works"></ol>
 <button type="button" class="more" id="c-more" hidden>Show more</button></div>
@@ -105,7 +105,7 @@ footer { border-top: 1px solid var(--rule); font: 13px "Segoe UI", system-ui, sa
 <button type="button" class="ffab" id="c-fab" aria-controls="facets">Narrow down by tags</button>
 </div>
 </section>
-<section id="index" class="azindex" hidden aria-label="Every title, A to Z">
+<section id="index" class="azindex" hidden aria-label="Every title">
 <div class="rbar"><a class="back" href="#">&#8592; Catalogue</a></div>
 <div id="z-body"></div>
 </section>
@@ -142,7 +142,29 @@ footer { border-top: 1px solid var(--rule); font: 13px "Segoe UI", system-ui, sa
 addEventListener("pagehide", () => { const h = location.hash, r = document.getElementById("reader");
   if (/^#read\//.test(h) && r && !r.hidden) try { localStorage.newScrPlace = JSON.stringify([h, document.title.split(" | ")[0]]); } catch (e) {} });
 </script>
-<script src="/scriptorium/scriptorium.js?v=e955d8e6" defer></script>
+<script>
+/* a book on a reading list: its place there, and the readings before and after it (lists.json, from make_lists.py) */
+(() => {
+  const head = document.getElementById("r-coll"), esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  let lists = null;
+  async function show() {
+    document.querySelectorAll(".wlist").forEach(x => x.remove());
+    const m = /^#read\/([^/]+)/.exec(location.hash); if (!m) return;
+    lists = lists || await fetch("/new/scriptorium/lists/lists.json").then(r => r.ok ? r.json() : []).catch(() => []);
+    if (!location.hash.startsWith(m[0])) return;
+    document.querySelectorAll(".wlist").forEach(x => x.remove());
+    for (const [slug, title, rs] of lists) {
+      const i = rs.findIndex(r => r && r[0] === decodeURIComponent(m[1])); if (i < 0) continue;
+      const go = (r, w) => r ? ` &#183; ${w}: <a href="#read/${r[0]}/1">${esc(r[1])}</a>` : "";
+      const p = document.createElement("p"); p.className = "wcoll wlist";
+      p.innerHTML = `Reading ${i + 1} of ${rs.length} in <a href="/new/scriptorium/lists/#${slug}">${esc(title)}</a>${go(rs[i - 1], "Previous")}${go(rs[i + 1], "Next")}`;
+      head.after(p);
+    }
+  }
+  addEventListener("hashchange", show); show();
+})();
+</script>
+<script src="/scriptorium/scriptorium.js?v=8da12132" defer></script>
 <style>a.plk { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, var(--red, #a3211b) 55%, transparent); text-underline-offset: 3px; } a.plk:hover { color: var(--red, #a3211b); }</style>
 <script>
 /* the places a section names, each a link to it in Carta */

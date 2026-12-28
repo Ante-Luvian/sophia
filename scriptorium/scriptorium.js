@@ -94,6 +94,8 @@
         collBy[o.slug] = o;
         return o;
       });
+      var np = MAIN.querySelector('.shead p');       // (the number of books, whatever the page was built with)
+      if (np) np.textContent = num(works.length) + ' books from the ScriptureBot library';
     });
   }
   function readHash() {

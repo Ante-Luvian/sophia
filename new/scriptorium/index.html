@@ -86,9 +86,9 @@ body { font-family: "EB Garamond", "Iowan Old Style", Palatino, "Palatino Linoty
 .pager { border-top: 1px solid var(--rule); }
 footer { border-top: 1px solid var(--rule); font: 13px "Segoe UI", system-ui, sans-serif; color: var(--muted); }
 </style><header class="mbar"><a class="home" href="/new/"><img src="/logo.png" width="600" height="600" alt=""><span class="wordmark">So<span class="phi">φ</span>ia</span></a><nav><a href="/new/hexapla/">Hexapla</a><a href="/new/glossa/">Glossa</a><a class="on" href="/new/scriptorium/">Scriptorium</a><a href="/new/lexica/">Lexica</a><a href="/new/carta/">Carta</a></nav><span class="sp"></span><button type="button" class="theme">Dark</button></header>
-<main class="scriptorium" id="scriptorium" data-texts="https://ante-luvian.github.io/scriptorium-texts/" data-catalogue="/scriptorium/catalogue.json?v=6a9dedd1">
+<main class="scriptorium" id="scriptorium" data-texts="https://ante-luvian.github.io/scriptorium-texts/" data-catalogue="/scriptorium/catalogue.json?v=6c27ca89">
 <section id="cat" class="cat" aria-label="The catalogue">
-<header class="shead"><h1>Scriptorium</h1><p>2,987 books from the ScriptureBot library</p></header>
+<header class="shead"><h1>Scriptorium</h1><p>2,996 books from the ScriptureBot library</p></header>
 <form class="csearch" id="c-search" role="search"><div class="qwrap"><input type="search" id="c-q" placeholder="Title or author" aria-label="Search titles and authors" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="c-sugg" aria-expanded="false"><ul class="sugg" id="c-sugg" role="listbox" hidden></ul></div>
 <select id="c-sort" aria-label="Order"><option value="shelf">Shelf</option><option value="date">Oldest first</option><option value="late">Newest first</option><option value="title">By title</option><option value="author">By author</option><option value="long">Longest first</option><option value="short">Shortest first</option></select><a class="azlink" href="#index">A&#8211;Z index</a><a class="azlink" href="#dates">Chronological index</a><a class="azlink" href="/new/scriptorium/lists/">Reading lists</a></form>
 <div class="cgrid">
@@ -161,7 +161,9 @@ addEventListener("pagehide", () => { const h = location.hash, r = document.getEl
         if (i < 0) continue;
         const day = (d, w) => d ? ` &#183; <a href="#read/${d[1][0][0]}/${d[1][0][1]}${d[1][0][2] > 1 ? "/" + d[1][0][2] : ""}">${w}</a>` : "";
         const p = document.createElement("p"); p.className = "wcoll wlist";
-        p.innerHTML = `Day ${i + 1} of ${rs.length} in <a href="/new/scriptorium/lists/#day-${i + 1}">${esc(title)}</a>: ${rs[i][0]}${day(rs[i - 1], "Previous day")}${day(rs[i + 1], "Next day")}`;
+        let s = null; try { s = /^(\d+)-(\d+)$/.exec(localStorage.getItem("scr-year") || ""); } catch (e) {}
+        const date = new Date(Date.UTC(2001, s ? s[1] - 1 : 0, (s ? +s[2] : 1) + i)).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+        p.innerHTML = `${date} in <a href="/new/scriptorium/lists/#day-${i + 1}">${esc(title)}</a>: ${rs[i][0]}${day(rs[i - 1], "Previous day")}${day(rs[i + 1], "Next day")}`;
         head.after(p); continue;
       }
       const i = rs.findIndex(r => r && r[0] === decodeURIComponent(m[1])); if (i < 0) continue;

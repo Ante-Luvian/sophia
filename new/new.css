@@ -89,3 +89,15 @@ html { zoom: .8; }
 .gres a small { font: 12px "Segoe UI", system-ui, sans-serif; color: var(--muted, #77716a); margin-left: 6px; }
 .gres a:hover, .gres a.on { background: var(--hover, #faf8f3); color: var(--red, #a3211b); }
 .gres p { margin: 8px 14px; color: var(--muted, #77716a); font-style: italic; }
+
+/* a narrow window: the tools on a line of their own under the search, sliding sideways if they don't fit */
+@media (max-width: 960px) { .mbar { gap: 16px; } .mbar nav { gap: 18px; } .mbar input { width: 180px; } }
+@media (max-width: 860px) {
+  .mbar { flex-wrap: wrap; align-content: flex-start; gap: 0 14px; height: 100px; padding: 0 14px; position: relative; overflow: visible; }
+  .mbar > * { height: 56px; flex: none; } .mbar .home img { width: 36px; height: 36px; } .mbar .wordmark, .mbar .sp { display: none; }
+  .mbar > button { height: auto; } .mbar .design { display: flex; align-items: center; }
+  .mbar .gq { flex: 1 1 0; min-width: 0; position: static; } .mbar .gq input { width: 100%; min-width: 0; }
+  .gres { top: 54px; left: 14px; right: 14px; width: auto; }
+  .mbar nav { order: 9; flex: 0 0 100%; height: 43px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; } .mbar nav a { flex: none; margin-bottom: 0; }
+  .opanel { top: 60px; right: 8px; left: 8px; width: auto; }
+}

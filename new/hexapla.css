@@ -201,3 +201,11 @@ sup.vx { font-size: .7em; color: var(--red); }
 #refpop { position: fixed; z-index: 60; background: var(--bg); color: var(--ink); border: 1px solid var(--rule); box-shadow: 0 6px 24px rgba(0,0,0,.16); padding: 10px 14px 12px; max-height: 50vh; overflow: auto; font: 16px/1.5 var(--serif); text-align: justify; hyphens: auto; }
 #refpop .rp-h { font: 600 12px var(--sans); color: var(--red); margin-bottom: 5px; text-align: left; }
 #refpop sup { color: var(--red); font-size: .65em; margin-right: 2px; }
+
+/* a narrow window: the study panel opens over the foot of the page, not beside it */
+@media (max-width: 860px) {
+  body { grid-template-columns: minmax(0, 1fr); }
+  .panes, .panes.wide { grid-template-columns: 150px minmax(0, 1fr) 46px; } .panes.wide { grid-template-columns: 150px minmax(0, 1fr); }
+  .panes.wide .side { position: fixed; left: 0; right: 0; bottom: 0; height: 50%; z-index: 5; box-shadow: 0 -8px 24px rgba(0,0,0,.2); }
+  .read { padding: 18px 14px 80px; } .panes.wide .read { padding-bottom: 60vh; } .head { flex-wrap: wrap; }
+}

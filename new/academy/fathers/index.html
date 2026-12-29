@@ -61,7 +61,7 @@ body { display: grid; grid-template-rows: auto 1fr; color: var(--ink); backgroun
 .xt .foot { font: 13px var(--sans); text-align: left; margin: 14px 0 4px; } .xt .foot a { border-bottom: 1px dotted var(--muted); margin-right: 16px; }
 @media (max-width: 760px) { .xt { grid-column: 1 / -1; padding-left: 12px; } }
 
-.xt a.ref { border-bottom: 1px dotted var(--muted); }
+.xt a.ref { color: var(--red); text-decoration: none; } .xt a.ref:hover { text-decoration: underline; }
 #refpop { position: fixed; z-index: 60; background: var(--bg); color: var(--ink); border: 1px solid var(--rule); box-shadow: 0 6px 24px rgba(0,0,0,.16); padding: 10px 14px 12px; max-height: 50vh; overflow: auto; font: 17px/1.5 var(--serif); text-align: justify; hyphens: auto; }
 #refpop[hidden] { display: none; } #refpop .rp-h { display: inline-block; font: 600 12px var(--sans); color: var(--red); margin-bottom: 5px; text-decoration: none; } #refpop .rp-h:hover { text-decoration: underline; }
 #refpop sup { font: 600 10.5px var(--sans); color: var(--red); margin-right: 3px; line-height: 0; }
